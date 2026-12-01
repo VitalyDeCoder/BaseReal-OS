@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Труба и золотое сечение</title>
+<style>
+:root{--ink:#1d2330;--muted:#6f7787;--line:#dfe2e7;--near:#2f45c8;--far:#d43a3a;--gold:#b97c0c;--goldbg:#fbf3df}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;color:var(--ink);font:15px/1.4 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+  background:radial-gradient(120% 90% at 45% 45%,#ffffff 0%,#f4f5f7 55%,#e6e8ec 100%)}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+#c:active{cursor:grabbing}
+.title{position:fixed;left:20px;top:16px;pointer-events:none}
+.title h1{margin:0;font:600 20px/1.2 "Segoe UI",system-ui,sans-serif}
+.title div{color:var(--muted);font-size:13px;margin-top:2px}
+.panel{position:fixed;right:18px;top:16px;width:300px;background:rgba(255,255,255,.88);backdrop-filter:blur(6px);
+  border:1px solid var(--line);border-radius:16px;padding:14px 16px;box-shadow:0 6px 24px rgba(30,40,60,.08)}
+.row{display:flex;justify-content:space-between;align-items:baseline;margin:2px 0}
+.row span{color:var(--muted);font-size:13.5px}
+.row b{font-size:18px;font-variant-numeric:tabular-nums}
+.split{font:600 30px/1.2 "Segoe UI",system-ui,sans-serif;text-align:center;margin:10px 0 2px;font-variant-numeric:tabular-nums}
+.near{color:var(--near)} .far{color:var(--far)}
+.ratio{text-align:center;font-size:14px;color:var(--muted)}
+.ratio b{color:var(--ink);font-variant-numeric:tabular-nums}
+.phi{color:var(--gold);font-weight:700;opacity:0;transition:opacity .25s}
+.phi.on{opacity:1}
+.f{text-align:center;font:15px/1.5 "Cambria Math","Times New Roman",serif;color:var(--muted);margin-top:6px}
+#gold{display:block;width:100%;margin-top:12px;font:600 16px "Segoe UI",system-ui,sans-serif;color:#fff;background:linear-gradient(#cf9520,#b07508);
+  border:0;border-radius:12px;padding:11px;cursor:pointer;box-shadow:0 3px 10px rgba(176,117,8,.3)}
+#gold:hover{filter:brightness(1.06)}
+.hint{color:var(--muted);font-size:12px;text-align:center;margin-top:8px}
+.side{position:fixed;left:18px;bottom:16px;width:310px;background:rgba(255,255,255,.88);backdrop-filter:blur(6px);
+  border:1px solid var(--line);border-radius:16px;padding:10px 12px;box-shadow:0 6px 24px rgba(30,40,60,.08)}
+#s{display:block;width:100%;height:170px}
+.cap{font-size:12.5px;color:var(--muted);margin-top:4px;min-height:34px}
+.cap b{color:var(--gold)}
+.lang{position:fixed;left:20px;top:70px;display:flex;gap:6px}
+.lang button{font:600 13px "Segoe UI",system-ui,sans-serif;color:var(--muted);background:rgba(255,255,255,.85);border:1px solid var(--line);
+  border-radius:8px;padding:5px 10px;cursor:pointer}
+.lang button.on{color:#fff;background:var(--gold);border-color:var(--gold)}
+@media (max-width:760px){
+  .lang{left:auto;right:10px;top:12px}
+  .panel{left:10px;right:10px;top:auto;bottom:10px;width:auto;padding:10px 12px}
+  .split{font-size:24px;margin:4px 0}
+  .side{left:10px;top:64px;bottom:auto;width:220px;padding:8px}
+  #s{height:120px} .cap{display:none} .hint{display:none}
+}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="title"><h1 data-k="title"></h1><div data-k="sub"></div></div>
+<div class="lang"><button type="button" data-l="en">EN</button><button type="button" data-l="ru">RU</button></div>
+
+<div class="panel">
+  <div class="row"><span data-k="rowA"></span><b id="pa"></b></div>
+  <div class="row"><span data-k="rowD"></span><b id="pd"></b></div>
+  <div class="split"><span class="near" id="pn"></span> : <span class="far" id="pf"></span></div>
+  <div class="ratio"><span data-k="ratio"></span> <b id="pr"></b> <span class="phi" id="pphi">= φ</span></div>
+  <div class="f" data-k="formula"></div>
+  <button id="gold" type="button" data-k="gold"></button>
+  <div class="hint" data-k="hint"></div>
+</div>
+
+<div class="side">
+  <canvas id="s"></canvas>
+  <div class="cap" id="cap"></div>
+</div>
+
+<script>
+const PHI=(1+Math.sqrt(5))/2, AG=Math.acos(1/PHI), DEG=180/Math.PI;
+const R=0.042, RI=0.035, NA=72, NL=10;
+const V=(x,y,z)=>({x,y,z}), sub=(a,b)=>V(a.x-b.x,a.y-b.y,a.z-b.z), add=(a,b)=>V(a.x+b.x,a.y+b.y,a.z+b.z),
+  scl=(a,s)=>V(a.x*s,a.y*s,a.z*s), dot=(a,b)=>a.x*b.x+a.y*b.y+a.z*b.z,
+  cross=(a,b)=>V(a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x), norm=a=>{const l=Math.hypot(a.x,a.y,a.z)||1;return V(a.x/l,a.y/l,a.z/l);};
+const st={yaw:0,pitch:0,d:1.25};
+const cv=document.getElementById('c'), cx=cv.getContext('2d'), sv=document.getElementById('s'), sx=sv.getContext('2d');
+let W=0,H=0,dirty=true;
+
+/* ---------- геометрия трубы ---------- */
+const quads=[];
+for(let j=0;j<NA;j++){
+  const a0=j/NA*2*Math.PI, a1=(j+1)/NA*2*Math.PI, am=(a0+a1)/2;
+  let h=Math.sin(j*12.9898+1.7)*43758.5453; h=h-Math.floor(h); const s=(h-0.5)*0.07;
+  const P=(x,r,a)=>V(x,r*Math.cos(a),r*Math.sin(a));
+  for(let i=0;i<NL;i++){const x0=i/NL,x1=(i+1)/NL;
+    quads.push({p:[P(x0,R,a0),P(x1,R,a0),P(x1,R,a1),P(x0,R,a1)],n:V(0,Math.cos(am),Math.sin(am)),k:0,s,xm:(x0+x1)/2});
+    quads.push({p:[P(x0,RI,a0),P(x1,RI,a0),P(x1,RI,a1),P(x0,RI,a1)],n:V(0,-Math.cos(am),-Math.sin(am)),k:1,s,xm:(x0+x1)/2});
+  }
+  for(const xe of [0,1]) quads.push({p:[P(xe,RI,a0),P(xe,R,a0),P(xe,R,a1),P(xe,RI,a1)],n:V(xe?1:-1,0,0),k:2,s,xm:xe});
+}
+const LK=norm(V(-0.35,0.9,0.45)), LF=norm(V(0.7,0.15,-0.6));
+function shade(q,Vd){
+  const n=q.n, dif=Math.max(0,dot(n,LK)), fil=Math.max(0,dot(n,LF));
+  const sp=Math.pow(Math.max(0,dot(n,norm(add(LK,Vd)))),55);
+  const rf=sub(scl(n,2*dot(n,Vd)),Vd), env=0.5+0.5*Math.max(-1,Math.min(1,rf.y*1.4));
+  let g=0.16+0.22*dif+0.08*fil+0.42*env+0.75*sp+q.s;
+  if(q.k===1){g=(0.12+0.25*env+0.1*dif)*(0.35+0.65*Math.pow(1-Math.min(q.xm,1-q.xm)*2,2));}
+  if(q.k===2) g=0.55+0.3*dif+0.1*env;
+  g=Math.max(0,Math.min(1,g)); const c=Math.round(38+g*208);
+  return `rgb(${c},${c+2},${Math.min(255,c+6)})`;
+}
+
+/* ---------- камера ---------- */
+function camVec(){const cp=Math.cos(st.pitch);return V(cp*Math.cos(st.yaw),Math.sin(st.pitch),cp*Math.sin(st.yaw));}
+function camera(){
+  const v=camVec(), C=scl(v,st.d), f=scl(v,-1), r=norm(cross(f,V(0,1,0))), u=cross(r,f);
+  return {v,C,f,r,u};
+}
+function fromAlphaPsi(a,psi){const v=V(-Math.cos(a),Math.sin(a)*Math.cos(psi),Math.sin(a)*Math.sin(psi));return {pitch:Math.asin(v.y),yaw:Math.atan2(v.z,v.x)};}
+function info(cam){
+  const zN=dot(scl(cam.C,-1),cam.f), zF=dot(sub(V(1,0,0),cam.C),cam.f);
+  const q=zF/zN, t=1/(1+q), a=Math.acos(Math.max(-1,Math.min(1,dot(V(1,0,0),cam.f))));
+  return {zN,zF,q,t,a};
+}
+
+/* ---------- рисование ---------- */
+function resize(){
+  const dpr=Math.min(devicePixelRatio||1,2); W=innerWidth; H=innerHeight;
+  cv.width=W*dpr; cv.height=H*dpr; cx.setTransform(dpr,0,0,dpr,0,0);
+  const sw=sv.clientWidth, sh=sv.clientHeight; sv.width=sw*dpr; sv.height=sh*dpr; sx.setTransform(dpr,0,0,dpr,0,0);
+  dirty=true;
+}
+function draw(){
+  dirty=false;
+  const cam=camera(), I=info(cam), narrow=W<760;
+  let focal=Math.min(W*1.15,H*1.9);
+  const pr0=p=>{const d=sub(p,cam.C), z=dot(d,cam.f); return {x:focal*dot(d,cam.r)/z, y:-focal*dot(d,cam.u)/z, z};};
+  let n0=pr0(V(0,0,0)), f0=pr0(V(1,0,0));
+  { // вписать трубу в кадр: отдаление уменьшает, приближение не выводит за край
+    const rn=focal*R/I.zN, rf=focal*R/I.zF;
+    const bw=Math.abs(f0.x-n0.x)+rn+rf, bh=Math.abs(f0.y-n0.y)+rn+rf+90;
+    const k=Math.min(1,(narrow?0.86:0.48)*W/bw,(narrow?0.42:0.56)*H/bh);
+    focal*=k; n0=pr0(V(0,0,0)); f0=pr0(V(1,0,0));
+  }
+  const ox=(narrow?0.5:0.54)*W-(n0.x+f0.x)/2, oy=(narrow?0.44:0.5)*H-(n0.y+f0.y)/2+30;
+  const pr=p=>{const q=pr0(p);return {x:q.x+ox,y:q.y+oy,z:q.z};};
+  cx.clearRect(0,0,W,H);
+  // тень под трубой
+  const sN=pr(V(0,0,0)), sF=pr(V(1,0,0)), sM=pr(V(I.t,0,0));
+  // меш
+  const vis=[];
+  for(const q of quads){
+    const c=scl(add(add(q.p[0],q.p[1]),add(q.p[2],q.p[3])),0.25), Vd=norm(sub(cam.C,c));
+    if(dot(q.n,Vd)<=0) continue;
+    const pts=q.p.map(pr); if(pts.some(p=>p.z<0.02)) continue;
+    vis.push({pts,z:(pts[0].z+pts[1].z+pts[2].z+pts[3].z)/4,col:shade(q,Vd)});
+  }
+  vis.sort((a,b)=>b.z-a.z);
+  cx.lineJoin='round'; cx.lineWidth=0.8;
+  for(const o of vis){const p=o.pts;cx.beginPath();cx.moveTo(p[0].x,p[0].y);cx.lineTo(p[1].x,p[1].y);cx.lineTo(p[2].x,p[2].y);cx.lineTo(p[3].x,p[3].y);cx.closePath();
+    cx.fillStyle=o.col;cx.strokeStyle=o.col;cx.fill();cx.stroke();}
+  // размерные линии, как на рисунке автора
+  const rN=focal*R/I.zN, rF=focal*R/I.zF, rM=focal*R/((I.zN*(1-I.t))+I.zF*I.t);
+  const dx=sF.x-sN.x, dy=sF.y-sN.y;
+  cx.strokeStyle='#8a8f98'; cx.lineWidth=1.3; cx.fillStyle='#1d2330';
+  const L=(x1,y1,x2,y2)=>{cx.beginPath();cx.moveTo(x1,y1);cx.lineTo(x2,y2);cx.stroke();};
+  const fs=Math.max(20,Math.min(40,Math.hypot(dx,dy)*0.07));
+  cx.font=`${fs}px Georgia,"Times New Roman",serif`; cx.textAlign='center';
+  if(Math.abs(dx)>=Math.abs(dy)){
+    const yL=Math.min(sN.y-rN,sF.y-rF)-Math.max(50,fs*1.6);
+    L(sN.x,sN.y,sN.x,yL-10); L(sF.x,sF.y-rF,sF.x,yL-10); L(sM.x,sM.y,sM.x,yL-10); L(sN.x,yL,sF.x,yL);
+    cx.fillText('0.5',(sN.x+sM.x)/2,yL-10); cx.fillText('0.5',(sM.x+sF.x)/2,yL-10);
+  }else{
+    const xL=Math.max(sN.x+rN,sF.x+rF)+Math.max(50,fs*1.6);
+    L(sN.x,sN.y,xL+10,sN.y); L(sF.x+rF,sF.y,xL+10,sF.y); L(sM.x,sM.y,xL+10,sM.y); L(xL,sN.y,xL,sF.y);
+    cx.textAlign='left'; cx.fillText('0.5',xL+12,(sN.y+sM.y)/2+fs*0.35); cx.fillText('0.5',xL+12,(sM.y+sF.y)/2+fs*0.35);
+  }
+  // числа на трубе
+  let ang=Math.atan2(dy,dx); let flip=false; if(ang>Math.PI/2||ang<-Math.PI/2){ang+=Math.PI;flip=true;}
+  let nx=-dy, ny=dx; const nl=Math.hypot(nx,ny)||1; nx/=nl; ny/=nl; if(ny>0){nx=-nx;ny=-ny;}
+  const label=(txt,col,f,r,size)=>{const px=sN.x+dx*f+nx*(r+size*0.62+8), py=sN.y+dy*f+ny*(r+size*0.62+8);
+    cx.save();cx.translate(px,py);cx.rotate(ang);cx.font=`${size}px "Segoe UI",Calibri,sans-serif`;cx.fillStyle=col;cx.textAlign='center';cx.textBaseline='middle';cx.fillText(txt,0,0);cx.restore();};
+  const near=I.t, far=1-I.t, sz=Math.max(16,Math.min(44,rN*1.15));
+  label(near.toFixed(3),'#2f45c8',near*0.58,(rN+rM)/2,sz);
+  label(far.toFixed(3),'#d43a3a',near+far*0.5,(rM+rF)/2,Math.max(14,sz*Math.sqrt(I.zN/I.zF)));
+  // панель
+  document.getElementById('pa').textContent=(I.a*DEG).toFixed(2)+'°';
+  document.getElementById('pd').textContent=(st.d).toFixed(2);
+  document.getElementById('pn').textContent=near.toFixed(3);
+  document.getElementById('pf').textContent=far.toFixed(3);
+  document.getElementById('pr').textContent=(far/near).toFixed(3);
+  document.getElementById('pphi').classList.toggle('on',Math.abs(far/near-PHI)<0.003);
+  drawSide(I);
+}
+
+/* ---------- вид сбоку: треугольник Кеплера ---------- */
+function drawSide(I){
+  const w=sv.clientWidth, h=sv.clientHeight; sx.clearRect(0,0,w,h);
+  const a=I.a, d=st.d, ca=Math.cos(a), sa=Math.sin(a);
+  const E={x:0,y:0}, N={x:d,y:0}, F={x:d+ca,y:sa}, Hh={x:d+ca,y:0}, M={x:d+I.t*ca,y:I.t*sa};
+  const xs=[E.x,N.x,F.x,Hh.x], ys=[0,F.y];
+  const x0=Math.min(...xs)-0.08, x1=Math.max(...xs)+0.12, y0=Math.min(...ys)-0.12, y1=Math.max(...ys)+0.1;
+  const k=Math.min((w-24)/(x1-x0),(h-16)/(y1-y0)), offx=(w-(x1-x0)*k)/2, offy=(h-(y1-y0)*k)/2;
+  const X=p=>offx+(p.x-x0)*k, Y=p=>h-offy-(p.y-y0)*k;
+  const kepler=Math.abs(a-AG)<0.003, golden=Math.abs((1-I.t)/I.t-PHI)<0.003;
+  const L=(p,q,col,lw,dash)=>{sx.strokeStyle=col;sx.lineWidth=lw;sx.setLineDash(dash||[]);sx.beginPath();sx.moveTo(X(p),Y(p));sx.lineTo(X(q),Y(q));sx.stroke();sx.setLineDash([]);};
+  // треугольник N H F
+  sx.fillStyle=kepler?'rgba(207,149,32,.28)':'rgba(140,150,165,.14)';
+  sx.beginPath();sx.moveTo(X(N),Y(N));sx.lineTo(X(Hh),Y(Hh));sx.lineTo(X(F),Y(F));sx.closePath();sx.fill();
+  L(E,{x:x1,y:0},'#b5bac3',1,[5,5]);
+  L(E,N,'#4b5363',1.6);
+  L(F,Hh,kepler?'#b97c0c':'#9aa1ad',1.3,[4,3]);
+  L(E,M,'#b97c0c',1.2,[3,3]);
+  // прямой угол
+  const s=7*Math.sign(ca||1); sx.strokeStyle=kepler?'#b97c0c':'#9aa1ad'; sx.lineWidth=1;
+  sx.beginPath();sx.moveTo(X(Hh)-s,Y(Hh));sx.lineTo(X(Hh)-s,Y(Hh)-7);sx.lineTo(X(Hh),Y(Hh)-7);sx.stroke();
+  // труба
+  sx.lineCap='round'; L(N,F,'#8e959f',7); L(N,F,'#c9ced5',2.5); sx.lineCap='butt';
+  sx.fillStyle='#1d2330'; sx.beginPath(); sx.arc(X(M),Y(M),3.2,0,7); sx.fill();
+  // глаз
+  sx.save();sx.translate(X(E),Y(E));sx.fillStyle='#1d2330';sx.beginPath();sx.moveTo(-11,0);sx.quadraticCurveTo(0,-9,10,0);sx.quadraticCurveTo(0,9,-11,0);sx.fill();
+  sx.fillStyle='#fff';sx.beginPath();sx.arc(2.5,0,3.4,0,7);sx.fill();sx.restore();
+  if(kepler){
+    sx.font='italic 14px "Cambria Math","Times New Roman",serif'; sx.fillStyle='#8a5b05'; sx.textAlign='center';
+    sx.fillText('1',(X(N)+X(Hh))/2,Y(N)+15);
+    sx.fillText('√φ',X(Hh)+14,(Y(Hh)+Y(F))/2+4);
+    sx.fillText('φ',(X(N)+X(F))/2-12,(Y(N)+Y(F))/2-4);
+  }
+  const tx=TX[LANG];
+  document.getElementById('cap').innerHTML = kepler ? (golden?tx.capG:tx.capK) : tx.cap0;
+}
+
+/* ---------- языки ---------- */
+const TX={
+  ru:{doc:'Труба и золотое сечение',title:'Труба и золотое сечение',sub:'видимая длина — пополам; настоящая — 0.382 : 0.618',
+    rowA:'угол α между трубой и взглядом',rowD:'расстояние d / L до ближнего конца',ratio:'дальняя / ближняя =',
+    formula:'дальняя / ближняя = 1 + (L/d)·cos α',gold:'Золотое сечение',hint:'тяните — повернуть · колесо — ближе / дальше',
+    cap0:'Вид сбоку: глаз, взгляд на ближний конец и труба. Закрашен треугольник «труба — её глубина».',
+    capG:'<b>Треугольник Кеплера 1 : √φ : φ.</b> Труба — гипотенуза, её глубина — короткий катет; середина картинки делит трубу золотым сечением.',
+    capK:'<b>Треугольник Кеплера 1 : √φ : φ</b> — угол верный, но для золотого деления нужно ещё d = L.'},
+  en:{doc:'The pipe and the golden section',title:'The pipe and the golden section',sub:'visible length halved; the real pipe splits 0.382 : 0.618',
+    rowA:'angle α to the line of sight',rowD:'distance d / L to the near end',ratio:'far / near =',
+    formula:'far / near = 1 + (L/d)·cos α',gold:'Golden section',hint:'drag to rotate · wheel to move closer / farther',
+    cap0:'Side view: the eye, the line of sight to the near end, and the pipe. Shaded: the triangle of the pipe and its depth.',
+    capG:'<b>Kepler triangle 1 : √φ : φ.</b> The pipe is the hypotenuse, its depth the short leg; the midpoint of the image cuts the pipe in the golden section.',
+    capK:'<b>Kepler triangle 1 : √φ : φ</b> — the angle is right, but the golden split also needs d = L.'}
+};
+let LANG='en';
+try{ const s=localStorage.getItem('pipe-lang'); if(s==='ru'||s==='en') LANG=s; }catch(e){}
+if(/lang=(ru|en)/.test(location.hash)) LANG=location.hash.match(/lang=(ru|en)/)[1];
+function setLang(l){
+  LANG=l; document.documentElement.lang=l; document.title=TX[l].doc;
+  document.querySelectorAll('[data-k]').forEach(el=>el.textContent=TX[l][el.dataset.k]);
+  document.querySelectorAll('.lang button').forEach(b=>b.classList.toggle('on',b.dataset.l===l));
+  try{localStorage.setItem('pipe-lang',l);}catch(e){}
+  dirty=true;
+}
+document.querySelectorAll('.lang button').forEach(b=>b.onclick=()=>setLang(b.dataset.l));
+
+/* ---------- управление ---------- */
+function loop(){ if(dirty) draw(); requestAnimationFrame(loop); }
+const ptrs=new Map(); let pinch0=0, d0=0;
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch0=Math.hypot(a.x-b.x,a.y-b.y);d0=st.d;} stopAnim();});
+cv.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;const p=ptrs.get(e.pointerId);
+  if(ptrs.size===1){ // труба всегда уходит от глаза: 8° ≤ α ≤ 89°
+    const DY=(e.clientX-p.x)*0.005, DP=(e.clientY-p.y)*0.005, n=Math.max(1,Math.ceil(Math.max(Math.abs(DY),Math.abs(DP))/0.01));
+    for(let i=0;i<n;i++){
+      const y0=st.yaw, p0=st.pitch;
+      st.yaw+=DY/n; st.pitch=Math.max(-1.45,Math.min(1.45,st.pitch+DP/n));
+      const vx=camVec().x; if(vx>-Math.cos(89/DEG)||vx<-Math.cos(8/DEG)){st.yaw=y0;st.pitch=p0;}
+    }
+  }
+  p.x=e.clientX;p.y=e.clientY;
+  if(ptrs.size===2){const [a,b]=[...ptrs.values()];const dd=Math.hypot(a.x-b.x,a.y-b.y);if(pinch0>0)st.d=Math.max(0.35,Math.min(4,d0*pinch0/dd));}
+  dirty=true;});
+const up=e=>{ptrs.delete(e.pointerId);pinch0=0;};
+cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',e=>{e.preventDefault();stopAnim();st.d=Math.max(0.35,Math.min(4,st.d*Math.exp(e.deltaY*0.0012)));dirty=true;},{passive:false});
+
+let anim=0;
+function stopAnim(){cancelAnimationFrame(anim);anim=0;}
+document.getElementById('gold').onclick=()=>{
+  stopAnim();
+  const v0=camVec(), d0_=st.d; let psi=Math.atan2(v0.z,v0.y);
+  if(Math.hypot(v0.y,v0.z)<1e-3) psi=1.0;
+  const tg=fromAlphaPsi(AG,psi), v1=V(Math.cos(tg.pitch)*Math.cos(tg.yaw),Math.sin(tg.pitch),Math.cos(tg.pitch)*Math.sin(tg.yaw));
+  const t0=performance.now(), D=1100;
+  const step=now=>{let k=Math.min(1,(now-t0)/D); k=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
+    const v=norm(add(scl(v0,1-k),scl(v1,k)));
+    st.pitch=Math.asin(v.y); st.yaw=Math.atan2(v.z,v.x); st.d=d0_+(1-d0_)*k;
+    if(k===1){st.pitch=tg.pitch;st.yaw=tg.yaw;st.d=1;}
+    dirty=true; if(k<1) anim=requestAnimationFrame(step); else anim=0;};
+  anim=requestAnimationFrame(step);
+};
+
+/* ---------- старт: ракурс как на рисунке автора ---------- */
+(function init(){
+  const a0=66/DEG; let best=null;
+  for(let i=0;i<360;i++){
+    const psi=i/DEG, o=fromAlphaPsi(a0,psi); st.yaw=o.yaw; st.pitch=o.pitch;
+    const cam=camera(), dF=sub(V(1,0,0),cam.C), z=dot(dF,cam.f), x=dot(dF,cam.r)/z, y=dot(dF,cam.u)/z;
+    const ang=Math.atan2(y,x)*DEG, err=Math.abs(ang-24)+(x<0?999:0)+(o.pitch<0?999:0);
+    if(!best||err<best.err) best={err,o};
+  }
+  st.yaw=best.o.yaw; st.pitch=best.o.pitch; st.d=1.3;
+  if(/golden/.test(location.hash)){ // #golden — сразу в золотом положении
+    const v=camVec(), g=fromAlphaPsi(AG,Math.atan2(v.z,v.y)); st.yaw=g.yaw; st.pitch=g.pitch; st.d=1;
+  }
+})();
+setLang(LANG);
+addEventListener('resize',resize); resize(); loop();
+</script>
+</body>
+</html>

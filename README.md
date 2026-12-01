@@ -16,6 +16,15 @@ A one-person, independent project, built in spare time. The papers below are pre
 
 ---
 
+## New observation: Halving by Eye
+
+Hold a pipe at arm's length, look at it at an angle and halve its **visible** length. The real pipe is not halved: the far part is longer, by exactly the ratio of the depths of its ends. The split becomes the golden section **0.382 : 0.618** when the far end is φ times deeper than the near end. With the near end one pipe-length away, that happens at **α = arccos(1/φ) = 51.83°**, and the pipe together with its depth forms a **Kepler triangle** (1 : √φ : φ). If the eye halves the visual angle instead, the golden angle is **72°** (a golden gnomon). First noticed by eye, now made exact; to our knowledge not stated before.
+
+[![Open demo](https://img.shields.io/badge/▶_Open-demo-ffb84d?style=for-the-badge)](https://vitalydecoder.github.io/BaseReal-OS/demo/halving-by-eye.html)
+[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.24728539-62d8ff?style=for-the-badge)](https://doi.org/10.5281/zenodo.24728539)
+
+---
+
 ## Interactive demos
 
 All demos are single HTML files: open them online or download and double-click.
@@ -26,6 +35,7 @@ All demos are single HTML files: open them online or download and double-click.
 | **[Kepler 3/2 tool](https://vitalydecoder.github.io/BaseReal-OS/demo/kepler-3-2-tool.html)** | Kepler's third law as geometry: arcs of radius n·R and length 2π/n^{3/2} show how far a body travels in one period T at each distance. |
 | **[Day · Orbit](https://vitalydecoder.github.io/BaseReal-OS/demo/day-sync.html)** | One slider sets the length of the day t; the synchronous orbit follows it, r̃ = (t/T)^{2/3}. The formula shows the relation by the size of its letters, not by numbers. When the day shrinks to T, the orbit touches the surface and the equator becomes weightless. Seven languages (EN, DE, ES, RO, UA, TT, RU). |
 | **[Bernoulli in LT cells](https://vitalydecoder.github.io/BaseReal-OS/demo/bernoulli-lt.html)** | An ideal fluid in a pipe written with R and T only: continuity, the LT clock T ∝ R³ and the constant head ½v² + p/ρ. Where the pipe narrows, the word *pressure* shrinks with the pressure. Seven languages (EN, DE, ES, RO, UA, TT, RU). |
+| **[Halving by Eye](https://vitalydecoder.github.io/BaseReal-OS/demo/halving-by-eye.html)** | 3D. The author's drawing of a steel pipe: halve its visible length and see how the real pipe divides. Rotate and zoom; the angle, the distance and the split follow what is on screen. The *Golden section* button turns the pipe to 51.83° and lights up the Kepler triangle. English and Russian. |
 | **[Galaxy Booster](https://vitalydecoder.github.io/BaseReal-OS/demo/galaxy-booster.html)** | 3D. One booster at the heart of a young galaxy slowly releases stars; it turns slowly and its nozzle precesses, and a spiral galaxy with star clusters, nebulae and dust lanes grows from nothing. Rotate, zoom, fly into the core. Seven languages (EN, DE, ES, RO, UA, TT, RU), phone-friendly. |
 
 ## Papers
@@ -40,6 +50,7 @@ Preprints on Zenodo. The English texts are in [`docs/`](docs/). The two papers o
 | Duet of Algorithms: a two-process architecture of threshold transitions (v2.0) | [MD](docs/Duet-of-Algorithms.md) · [code](code/duet-vix-replication/) | [10.5281/zenodo.20804271](https://doi.org/10.5281/zenodo.20804271) |
 | Adaptive Perception and Lazy Rendering | [MD](docs/Adaptive-Perception-Lazy-Rendering.md) | [10.5281/zenodo.21283080](https://doi.org/10.5281/zenodo.21283080) |
 | Adaptive Perceptual Resolution: a relative information scale for living systems | [MD](docs/Adaptive-Perceptual-Resolution.md) | [zenodo.org/records/20376632](https://zenodo.org/records/20376632) |
+| Halving by Eye: a perspective characterization of the Kepler triangle, and why the far half is bigger | [PDF](docs/Halving-by-Eye.pdf) · [demo](https://vitalydecoder.github.io/BaseReal-OS/demo/halving-by-eye.html) | [10.5281/zenodo.24728539](https://doi.org/10.5281/zenodo.24728539) |
 | Galaxy Booster v2: growing a spiral galaxy from one rotating, precessing source | [PDF](docs/Galaxy-Booster.pdf) · [MD](docs/Galaxy-Booster.md) · [code](code/galaxy-booster/) | [10.5281/zenodo.24406046](https://doi.org/10.5281/zenodo.24406046) |
 
 ![The 3/2 tail: arcs 2π/n^{3/2} turn into the inverse-square law](assets/inverse-3-2-tail.svg)
