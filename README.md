@@ -66,7 +66,7 @@ Preprints on Zenodo. The English texts are in [`docs/`](docs/). The two papers o
 | Stage | Status |
 |---|---|
 | **01 Sandbox** — build bodies from R and T, real celestial mechanics in the browser | open: [Genesis](https://basereal-os.dev) |
-| **02 Founders** — an interactive universe: ignite stars, push planets, send stars across the galaxy | design |
+| **02 Founders** — an interactive universe: ignite stars, push planets, send stars across the galaxy; school universes — a teacher runs a closed server for the class, and each graduating class leaves its universe and its chronicle to the next | design |
 | **03 Miners** — real matter: dig into planets; matter is defined by what players need for cities and ships | concept |
 | **04 State registry** — a universe that keeps a registry of states and computes only what is observed | concept |
 
