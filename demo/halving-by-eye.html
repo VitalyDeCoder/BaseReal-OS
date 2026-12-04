@@ -3,10 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <title>Труба и золотое сечение</title>
 <style>
 :root{--ink:#1d2330;--muted:#6f7787;--line:#dfe2e7;--near:#2f45c8;--far:#d43a3a;--gold:#b97c0c;--goldbg:#fbf3df}
 *{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%} /* iPhone browsers must not enlarge the small text on their own */
 html,body{margin:0;height:100%;overflow:hidden;color:var(--ink);font:15px/1.4 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
   background:radial-gradient(120% 90% at 45% 45%,#ffffff 0%,#f4f5f7 55%,#e6e8ec 100%)}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
@@ -41,6 +44,9 @@ html,body{margin:0;height:100%;overflow:hidden;color:var(--ink);font:15px/1.4 "S
 .lang button{font:600 13px "Segoe UI",system-ui,sans-serif;color:var(--muted);background:rgba(255,255,255,.85);border:1px solid var(--line);
   border-radius:8px;padding:5px 10px;cursor:pointer}
 .lang button.on{color:#fff;background:var(--gold);border-color:var(--gold)}
+#fs{display:none;padding:5px 8px;line-height:0} .fsok #fs{display:block}
+#fs svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#fs .x,#fs.on .e{display:none} #fs.on .x{display:inline}
 /* phones, portrait: title and languages in one row, the side view as a strip under them, a compact panel at the bottom;
    the pipe is fitted into the free space left between them (freeRect) */
 @media (max-width:759px){
@@ -48,7 +54,8 @@ html,body{margin:0;height:100%;overflow:hidden;color:var(--ink);font:15px/1.4 "S
   .title h1{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .title div{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .lang{left:auto;right:10px;top:10px}
-  .lang button{padding:4px 9px}
+  .lang button{padding:4px 9px} #fs{padding:4px 7px}
+  .fsok .title{right:146px}
   .side{left:10px;right:10px;top:58px;bottom:auto;width:auto;padding:4px 8px}
   #s{height:92px}
   .cap,.hint{display:none}
@@ -58,8 +65,19 @@ html,body{margin:0;height:100%;overflow:hidden;color:var(--ink);font:15px/1.4 "S
   .ratio{font-size:13px} .f{font-size:13.5px;margin-top:2px}
   .btns{margin-top:8px} .gb{font-size:14px;padding:9px 4px}
   .mode{font-size:12px;margin-top:4px}
+  /* every line of the panel stays one line: if the text comes out larger, the panel does not grow upwards */
+  .row span,.mode,.gb{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .row span{min-width:0;margin-right:8px} .row b{flex:none}
 }
 @media (max-width:759px) and (max-height:700px){ .f{display:none} #s{height:78px} }
+/* short screens (a browser with bars at the top and the bottom): no subtitle, a lower side view */
+@media (max-width:759px) and (max-height:600px){
+  .title div{display:none}
+  .side{top:42px}
+  #s{height:64px}
+  .split{font-size:20px}
+  .btns{margin-top:6px} .gb{padding:8px 4px}
+}
 /* phones and small windows, landscape: the title top left with the languages under it, the side view bottom left,
    the panel as a column on the right; the pipe goes into the middle */
 @media (max-height:520px) and (min-aspect-ratio:1/1){
@@ -69,6 +87,7 @@ html,body{margin:0;height:100%;overflow:hidden;color:var(--ink);font:15px/1.4 "S
   .side{left:8px;right:auto;top:auto;bottom:8px;width:min(240px,34vw);padding:4px 8px}
   #s{height:84px}
   .cap,.hint{display:none}
+  .fsok .title{right:auto}
   .panel{left:auto;right:8px;top:8px;bottom:auto;width:250px;padding:8px 12px;max-height:calc(100% - 16px);overflow:auto}
   .row span{font-size:12px} .row b{font-size:15px}
   .split{font-size:21px;margin:2px 0}
@@ -81,7 +100,7 @@ html,body{margin:0;height:100%;overflow:hidden;color:var(--ink);font:15px/1.4 "S
 <body>
 <canvas id="c"></canvas>
 <div class="title"><h1 data-k="title"></h1><div data-k="sub"></div></div>
-<div class="lang"><button type="button" data-l="en">EN</button><button type="button" data-l="ru">RU</button></div>
+<div class="lang"><button type="button" data-l="en">EN</button><button type="button" data-l="ru">RU</button><button type="button" id="fs" aria-label="Full screen"><svg class="e" viewBox="0 0 16 16"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg><svg class="x" viewBox="0 0 16 16"><path d="M6 2v4H2M14 6h-4V2M10 14v-4h4M2 10h4v4"/></svg></button></div>
 
 <div class="panel">
   <div class="row"><span data-k="rowA"></span><b id="pa"></b></div>
@@ -105,7 +124,7 @@ const R=0.042, RI=0.035, NA=72, NL=10;
 const V=(x,y,z)=>({x,y,z}), sub=(a,b)=>V(a.x-b.x,a.y-b.y,a.z-b.z), add=(a,b)=>V(a.x+b.x,a.y+b.y,a.z+b.z),
   scl=(a,s)=>V(a.x*s,a.y*s,a.z*s), dot=(a,b)=>a.x*b.x+a.y*b.y+a.z*b.z,
   cross=(a,b)=>V(a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x), norm=a=>{const l=Math.hypot(a.x,a.y,a.z)||1;return V(a.x/l,a.y/l,a.z/l);};
-const st={yaw:0,pitch:0,d:1.25}; let MODEL='plane';
+const st={yaw:0,pitch:0,d:1.25,lift:1}; let MODEL='plane'; // lift: 1 — глаз на уровне точки, которую видно посередине (плоская картинка), 0 — на уровне ближнего конца
 const cv=document.getElementById('c'), cx=cv.getContext('2d'), sv=document.getElementById('s'), sx=sv.getContext('2d');
 let W=0,H=0,dirty=true;
 let FREE=null; // phones and small windows: the part of the screen not covered by the panels, where the pipe is drawn
@@ -137,7 +156,13 @@ function shade(q,Vd){
 /* ---------- камера ---------- */
 function camVec(){const cp=Math.cos(st.pitch);return V(cp*Math.cos(st.yaw),Math.sin(st.pitch),cp*Math.sin(st.yaw));}
 function camera(){
-  const v=camVec(), C=scl(v,st.d), f=scl(v,-1), r=norm(cross(f,V(0,1,0))), u=cross(r,f);
+  const v=camVec(), f=scl(v,-1), r=norm(cross(f,V(0,1,0))), u=cross(r,f);
+  let C=scl(v,st.d);
+  if(MODEL!=='angle'&&st.lift>0){ // плоская картинка: глаз поднимается поперёк взгляда до уровня точки, которую видно посередине,
+    // и смотрит прямо на неё; глубины концов не меняются — значит, не меняется и деление
+    const zF=dot(sub(V(1,0,0),C),f), m=sub(V(st.d/(st.d+zF),0,0),C);
+    C=add(C,scl(sub(m,scl(f,dot(m,f))),st.lift));
+  }
   return {v,C,f,r,u};
 }
 function fromAlphaPsi(a,psi){const v=V(-Math.cos(a),Math.sin(a)*Math.cos(psi),Math.sin(a)*Math.sin(psi));return {pitch:Math.asin(v.y),yaw:Math.atan2(v.z,v.x)};}
@@ -176,20 +201,22 @@ function draw(){
   const pr0=p=>{const d=sub(p,cam.C), z=dot(d,cam.f), x=dot(d,cam.r), y=dot(d,cam.u); let s=focal/z;
     if(MODEL==='angle'){const r=Math.hypot(x,y); if(r>1e-9) s=focal*Math.atan2(r,z)/r;} // угол зрения: на экране — углы
     return {x:s*x, y:-s*y, z};};
+  // размеры подписей: на телефоне мельче, чтобы маленькая труба не теряла место под размерные линии
+  const TS=FREE?{f0:13,f1:30,fk:0.09,gap:26,gk:1.3,s0:11,s1:36,sF:10}:{f0:20,f1:40,fk:0.07,gap:50,gk:1.6,s0:16,s1:44,sF:14};
   let n0=pr0(V(0,0,0)), f0=pr0(V(1,0,0)), box=null;
   if(FREE){ // телефон: всё, что рисуется (труба, размерные линии, числа), помещается в свободную часть экрана
     const ext=()=>{
       const n=pr0(V(0,0,0)), f=pr0(V(1,0,0)), rn=focal*R/I.zN, rf=focal*R/I.zF, rm=focal*R/(I.zN*(1-I.t)+I.zF*I.t);
-      const dx=f.x-n.x, dy=f.y-n.y, len=Math.hypot(dx,dy)||1, fs=Math.max(20,Math.min(40,len*0.07));
+      const dx=f.x-n.x, dy=f.y-n.y, len=Math.hypot(dx,dy)||1, fs=Math.max(TS.f0,Math.min(TS.f1,len*TS.fk));
       const b={x0:1e9, x1:-1e9, y0:1e9, y1:-1e9};
       for(let e=0;e<=1;e++) for(let j=0;j<36;j++){ // the rims of both ends: up close an end seen from the side stretches into a long ellipse
         const t=j*Math.PI/18, q=pr0(V(e,R*Math.cos(t),R*Math.sin(t)));
         b.x0=Math.min(b.x0,q.x); b.x1=Math.max(b.x1,q.x); b.y0=Math.min(b.y0,q.y); b.y1=Math.max(b.y1,q.y);
       }
-      if(Math.abs(dx)>=Math.abs(dy)) b.y0=Math.min(b.y0,Math.min(n.y-rn,f.y-rf)-Math.max(50,fs*1.6)-10-fs*0.8);
-      else b.x1=Math.max(b.x1,Math.max(n.x+rn,f.x+rf)+Math.max(50,fs*1.6)+12+fs*1.5);
+      if(Math.abs(dx)>=Math.abs(dy)) b.y0=Math.min(b.y0,Math.min(n.y-rn,f.y-rf)-Math.max(TS.gap,fs*TS.gk)-10-fs*0.8);
+      else b.x1=Math.max(b.x1,Math.max(n.x+rn,f.x+rf)+Math.max(TS.gap,fs*TS.gk)+12+fs*1.5);
       let nx=-dy/len, ny=dx/len; if(ny>0){nx=-nx;ny=-ny;}
-      const c=Math.abs(dx)/len, s=Math.abs(dy)/len, sz=Math.max(16,Math.min(44,rn*1.15)), szF=Math.max(14,sz*Math.sqrt(I.zN/I.zF));
+      const c=Math.abs(dx)/len, s=Math.abs(dy)/len, sz=Math.max(TS.s0,Math.min(TS.s1,rn*1.15)), szF=Math.max(TS.sF,sz*Math.sqrt(I.zN/I.zF));
       for(const [t,r,z] of [[I.t*0.58,(rn+rm)/2,sz],[I.t+(1-I.t)*0.5,(rm+rf)/2,szF]]){ // числа на трубе
         const px=n.x+dx*t+nx*(r+z*0.62+8), py=n.y+dy*t+ny*(r+z*0.62+8), hx=c*1.4*z+s*0.55*z, hy=s*1.4*z+c*0.55*z;
         b.x0=Math.min(b.x0,px-hx); b.x1=Math.max(b.x1,px+hx); b.y0=Math.min(b.y0,py-hy); b.y1=Math.max(b.y1,py+hy);
@@ -227,14 +254,14 @@ function draw(){
   const dx=sF.x-sN.x, dy=sF.y-sN.y;
   cx.strokeStyle='#8a8f98'; cx.lineWidth=1.3; cx.fillStyle='#1d2330';
   const L=(x1,y1,x2,y2)=>{cx.beginPath();cx.moveTo(x1,y1);cx.lineTo(x2,y2);cx.stroke();};
-  const fs=Math.max(20,Math.min(40,Math.hypot(dx,dy)*0.07));
+  const fs=Math.max(TS.f0,Math.min(TS.f1,Math.hypot(dx,dy)*TS.fk));
   cx.font=`${fs}px Georgia,"Times New Roman",serif`; cx.textAlign='center';
   if(Math.abs(dx)>=Math.abs(dy)){
-    const yL=Math.min(sN.y-rN,sF.y-rF)-Math.max(50,fs*1.6);
+    const yL=Math.min(sN.y-rN,sF.y-rF)-Math.max(TS.gap,fs*TS.gk);
     L(sN.x,sN.y,sN.x,yL-10); L(sF.x,sF.y-rF,sF.x,yL-10); L(sM.x,sM.y,sM.x,yL-10); L(sN.x,yL,sF.x,yL);
     cx.fillText('0.5',(sN.x+sM.x)/2,yL-10); cx.fillText('0.5',(sM.x+sF.x)/2,yL-10);
   }else{
-    const xL=Math.max(sN.x+rN,sF.x+rF)+Math.max(50,fs*1.6);
+    const xL=Math.max(sN.x+rN,sF.x+rF)+Math.max(TS.gap,fs*TS.gk);
     L(sN.x,sN.y,xL+10,sN.y); L(sF.x+rF,sF.y,xL+10,sF.y); L(sM.x,sM.y,xL+10,sM.y); L(xL,sN.y,xL,sF.y);
     cx.textAlign='left'; cx.fillText('0.5',xL+12,(sN.y+sM.y)/2+fs*0.35); cx.fillText('0.5',xL+12,(sM.y+sF.y)/2+fs*0.35);
   }
@@ -243,9 +270,9 @@ function draw(){
   let nx=-dy, ny=dx; const nl=Math.hypot(nx,ny)||1; nx/=nl; ny/=nl; if(ny>0){nx=-nx;ny=-ny;}
   const label=(txt,col,f,r,size)=>{const px=sN.x+dx*f+nx*(r+size*0.62+8), py=sN.y+dy*f+ny*(r+size*0.62+8);
     cx.save();cx.translate(px,py);cx.rotate(ang);cx.font=`${size}px "Segoe UI",Calibri,sans-serif`;cx.fillStyle=col;cx.textAlign='center';cx.textBaseline='middle';cx.fillText(txt,0,0);cx.restore();};
-  const near=I.t, far=1-I.t, sz=Math.max(16,Math.min(44,rN*1.15));
+  const near=I.t, far=1-I.t, sz=Math.max(TS.s0,Math.min(TS.s1,rN*1.15));
   label(near.toFixed(3),'#2f45c8',near*0.58,(rN+rM)/2,sz);
-  label(far.toFixed(3),'#d43a3a',near+far*0.5,(rM+rF)/2,Math.max(14,sz*Math.sqrt(I.zN/I.zF)));
+  label(far.toFixed(3),'#d43a3a',near+far*0.5,(rM+rF)/2,Math.max(TS.sF,sz*Math.sqrt(I.zN/I.zF)));
   // панель
   document.getElementById('pa').textContent=(I.a*DEG).toFixed(2)+'°';
   document.getElementById('pd').textContent=(st.d).toFixed(2);
@@ -264,7 +291,8 @@ function draw(){
 function drawSide(I){
   const w=sv.clientWidth, h=sv.clientHeight; sx.clearRect(0,0,w,h);
   const a=I.a, d=st.d, ca=Math.cos(a), sa=Math.sin(a);
-  const E={x:0,y:0}, N={x:d,y:0}, F={x:d+ca,y:sa}, Hh={x:d+ca,y:0}, M={x:d+I.t*ca,y:I.t*sa};
+  const up=st.lift*I.t; // глаз поднят до уровня точки, которую видно посередине; взгляд — горизонтально, в точку G на трубе
+  const E={x:0,y:up*sa}, N={x:d,y:0}, F={x:d+ca,y:sa}, Hh={x:d+ca,y:0}, M={x:d+I.t*ca,y:I.t*sa}, G={x:d+up*ca,y:up*sa};
   const xs=[E.x,N.x,F.x,Hh.x], ys=[0,F.y];
   const x0=Math.min(...xs)-0.08, x1=Math.max(...xs)+0.12, y0=Math.min(...ys)-0.12, y1=Math.max(...ys)+0.1;
   const k=Math.min((w-24)/(x1-x0),(h-16)/(y1-y0)), offx=(w-(x1-x0)*k)/2, offy=(h-(y1-y0)*k)/2;
@@ -275,11 +303,12 @@ function drawSide(I){
   sx.fillStyle=kepler?'rgba(207,149,32,.28)':'rgba(140,150,165,.14)';
   sx.beginPath();sx.moveTo(X(N),Y(N));sx.lineTo(X(Hh),Y(Hh));sx.lineTo(X(F),Y(F));sx.closePath();sx.fill();
   if(gnomon){sx.fillStyle='rgba(19,148,136,.22)';sx.beginPath();sx.moveTo(X(E),Y(E));sx.lineTo(X(N),Y(N));sx.lineTo(X(F),Y(F));sx.closePath();sx.fill();}
-  L(E,{x:x1,y:0},'#b5bac3',1,[5,5]);
+  L(E,{x:x1,y:E.y},'#b5bac3',1,[5,5]);
+  if(st.lift>0.001) L(N,Hh,kepler?'#b97c0c':'#9aa1ad',1.3,[4,3]);
   if(gnomon) L(E,F,'#0f7e70',1.4);
-  L(E,N,'#4b5363',1.6);
+  L(E,G,'#4b5363',1.6);
   L(F,Hh,kepler?'#b97c0c':'#9aa1ad',1.3,[4,3]);
-  L(E,M,ang?'#0f7e70':'#b97c0c',1.2,[3,3]);
+  if(st.lift<0.999) L(E,M,ang?'#0f7e70':'#b97c0c',1.2,[3,3]);
   // прямой угол
   const s=7*Math.sign(ca||1); sx.strokeStyle=kepler?'#b97c0c':'#9aa1ad'; sx.lineWidth=1;
   sx.beginPath();sx.moveTo(X(Hh)-s,Y(Hh));sx.lineTo(X(Hh)-s,Y(Hh)-7);sx.lineTo(X(Hh),Y(Hh)-7);sx.stroke();
@@ -303,7 +332,7 @@ function drawSide(I){
     sx.font='12px "Segoe UI",sans-serif'; sx.fillText('108°',X(N)-22,Y(N)-7);
   }
   const tx=TX[LANG];
-  document.getElementById('cap').innerHTML = (kepler&&!ang&&golden)?tx.capG : (gnomon&&ang&&golden)?tx.capGn : kepler?tx.capK : gnomon?tx.capGk : tx.cap0;
+  document.getElementById('cap').innerHTML = (kepler&&!ang&&golden)?tx.capG : (gnomon&&ang&&golden)?tx.capGn : kepler?tx.capK : gnomon?tx.capGk : ang?tx.cap0A : tx.cap0;
 }
 
 /* ---------- языки ---------- */
@@ -311,21 +340,23 @@ const TX={
   ru:{doc:'Труба и золотое сечение',title:'Труба и золотое сечение',sub:'видимая длина — пополам; настоящая — 0.382 : 0.618',
     rowA:'угол α между трубой и взглядом',rowD:'расстояние d / L до ближнего конца',ratio:'дальняя / ближняя =',
     formula:'дальняя / ближняя = 1 + (L/d)·cos α',gold:'Золотое сечение',hint:'тяните — повернуть · колесо — ближе / дальше',
-    cap0:'Вид сбоку: глаз, взгляд на ближний конец и труба. Закрашен треугольник «труба — её глубина».',
-    capG:'<b>Треугольник Кеплера 1 : √φ : φ.</b> Труба — гипотенуза, её глубина — короткий катет; середина картинки делит трубу золотым сечением.',
+    cap0:'Вид сбоку: глаз на уровне точки, которую видно посередине, и смотрит прямо на неё. Закрашен треугольник «труба — её глубина».',
+    cap0A:'Вид сбоку: глаз, взгляд на ближний конец и труба. Закрашен треугольник «труба — её глубина».',
+    capG:'<b>Треугольник Кеплера 1 : √φ : φ.</b> Труба — гипотенуза, её глубина — короткий катет; глаз смотрит прямо на точку посередине картинки, и она делит трубу золотым сечением.',
     capK:'<b>Треугольник Кеплера 1 : √φ : φ.</b> Золотое деление он даёт для плоской картинки при d = L.',
     capGn:'<b style="color:#0f7e70">Золотой гномон 36° – 36° – 108°.</b> Глаз, ближний и дальний концы: стороны 1 : 1 : φ; биссектриса угла зрения делит трубу золотым сечением.',
     capGk:'<b style="color:#0f7e70">Золотой гномон 36° – 36° – 108°.</b> Золотое деление он даёт, когда глаз делит пополам угол зрения.',
-    bK:'51.83° · Кеплер',bG:'72° · гномон',modeP:'плоская картинка — как фото',modeA:'угол зрения — как поворот глаза',formulaA:'дальняя / ближняя = |EF| / d'},
+    bK:'51.83° · Кеплер',bG:'72° · гномон',modeP:'плоская картинка — как фото',modeA:'угол зрения — как поворот глаза',formulaA:'дальняя / ближняя = |EF| / d',fs:'Полный экран (F)'},
   en:{doc:'The pipe and the golden section',title:'The pipe and the golden section',sub:'visible length halved; the real pipe splits 0.382 : 0.618',
     rowA:'angle α to the line of sight',rowD:'distance d / L to the near end',ratio:'far / near =',
     formula:'far / near = 1 + (L/d)·cos α',gold:'Golden section',hint:'drag to rotate · wheel to move closer / farther',
-    cap0:'Side view: the eye, the line of sight to the near end, and the pipe. Shaded: the triangle of the pipe and its depth.',
-    capG:'<b>Kepler triangle 1 : √φ : φ.</b> The pipe is the hypotenuse, its depth the short leg; the midpoint of the image cuts the pipe in the golden section.',
+    cap0:'Side view: the eye is level with the point seen in the middle and looks straight at it. Shaded: the triangle of the pipe and its depth.',
+    cap0A:'Side view: the eye, the line of sight to the near end, and the pipe. Shaded: the triangle of the pipe and its depth.',
+    capG:'<b>Kepler triangle 1 : √φ : φ.</b> The pipe is the hypotenuse, its depth the short leg; the eye looks straight at the point in the middle of the image, and it cuts the pipe in the golden section.',
     capK:'<b>Kepler triangle 1 : √φ : φ.</b> It gives the golden split for a flat picture at d = L.',
     capGn:'<b style="color:#0f7e70">Golden gnomon 36° – 36° – 108°.</b> Eye, near end and far end: sides 1 : 1 : φ; the bisector of the visual angle cuts the pipe in the golden section.',
     capGk:'<b style="color:#0f7e70">Golden gnomon 36° – 36° – 108°.</b> It gives the golden split when the eye halves the visual angle.',
-    bK:'51.83° · Kepler',bG:'72° · gnomon',modeP:'flat picture — like a photo',modeA:'visual angle — like turning the eye',formulaA:'far / near = |EF| / d'}
+    bK:'51.83° · Kepler',bG:'72° · gnomon',modeP:'flat picture — like a photo',modeA:'visual angle — like turning the eye',formulaA:'far / near = |EF| / d',fs:'Full screen (F)'}
 };
 let LANG='en';
 try{ const s=localStorage.getItem('pipe-lang'); if(s==='ru'||s==='en') LANG=s; }catch(e){}
@@ -333,11 +364,12 @@ if(/lang=(ru|en)/.test(location.hash)) LANG=location.hash.match(/lang=(ru|en)/)[
 function setLang(l){
   LANG=l; document.documentElement.lang=l; document.title=TX[l].doc;
   document.querySelectorAll('[data-k]').forEach(el=>el.textContent=TX[l][el.dataset.k]);
-  document.querySelectorAll('.lang button').forEach(b=>b.classList.toggle('on',b.dataset.l===l));
+  document.querySelectorAll('.lang button[data-l]').forEach(b=>b.classList.toggle('on',b.dataset.l===l));
+  document.getElementById('fs').title=TX[l].fs;
   try{localStorage.setItem('pipe-lang',l);}catch(e){}
   FREE=freeRect(); dirty=true;
 }
-document.querySelectorAll('.lang button').forEach(b=>b.onclick=()=>setLang(b.dataset.l));
+document.querySelectorAll('.lang button[data-l]').forEach(b=>b.onclick=()=>setLang(b.dataset.l));
 
 /* ---------- управление ---------- */
 function loop(){ if(dirty) draw(); requestAnimationFrame(loop); }
@@ -364,14 +396,14 @@ let anim=0;
 function stopAnim(){cancelAnimationFrame(anim);anim=0;}
 function goGold(mdl,A){
   stopAnim(); MODEL=mdl;
-  const v0=camVec(), d0_=st.d; let psi=Math.atan2(v0.z,v0.y);
+  const v0=camVec(), d0_=st.d, l0=st.lift, l1=mdl==='angle'?0:1; let psi=Math.atan2(v0.z,v0.y);
   if(Math.hypot(v0.y,v0.z)<1e-3) psi=1.0;
   const tg=fromAlphaPsi(A,psi), v1=V(Math.cos(tg.pitch)*Math.cos(tg.yaw),Math.sin(tg.pitch),Math.cos(tg.pitch)*Math.sin(tg.yaw));
   const t0=performance.now(), D=1100;
   const step=now=>{let k=Math.min(1,(now-t0)/D); k=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
     const v=norm(add(scl(v0,1-k),scl(v1,k)));
-    st.pitch=Math.asin(v.y); st.yaw=Math.atan2(v.z,v.x); st.d=d0_+(1-d0_)*k;
-    if(k===1){st.pitch=tg.pitch;st.yaw=tg.yaw;st.d=1;}
+    st.pitch=Math.asin(v.y); st.yaw=Math.atan2(v.z,v.x); st.d=d0_+(1-d0_)*k; st.lift=l0+(l1-l0)*k;
+    if(k===1){st.pitch=tg.pitch;st.yaw=tg.yaw;st.d=1;st.lift=l1;}
     dirty=true; if(k<1) anim=requestAnimationFrame(step); else anim=0;};
   anim=requestAnimationFrame(step);
 }
@@ -389,11 +421,22 @@ document.getElementById('gG').onclick=()=>goGold('angle',72/DEG);
   }
   st.yaw=best.o.yaw; st.pitch=best.o.pitch; st.d=1.3;
   if(/gnomon/.test(location.hash)){ // #gnomon — сразу 72°, угол зрения
-    MODEL='angle'; const v=camVec(), g=fromAlphaPsi(72/DEG,Math.atan2(v.z,v.y)); st.yaw=g.yaw; st.pitch=g.pitch; st.d=1;
+    MODEL='angle'; st.lift=0; const v=camVec(), g=fromAlphaPsi(72/DEG,Math.atan2(v.z,v.y)); st.yaw=g.yaw; st.pitch=g.pitch; st.d=1;
   }
   if(/golden/.test(location.hash)){ // #golden — сразу в золотом положении
     const v=camVec(), g=fromAlphaPsi(AG,Math.atan2(v.z,v.y)); st.yaw=g.yaw; st.pitch=g.pitch; st.d=1;
   }
+})();
+// полный экран — где страница это умеет (на iPhone браузер даёт его только видео: там кнопки нет)
+(()=>{ const btn=document.getElementById('fs'), de=document.documentElement, req=de.requestFullscreen||de.webkitRequestFullscreen;
+  if(!req||!(document.fullscreenEnabled||document.webkitFullscreenEnabled)) return;
+  de.classList.add('fsok');
+  const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
+  const toggle=()=>{ try{ if(fsEl()) (document.exitFullscreen||document.webkitExitFullscreen).call(document);
+    else { const p=req.call(de,{navigationUI:'hide'}); if(p&&p.catch) p.catch(()=>{}); } }catch(e){} };
+  btn.onclick=toggle;
+  addEventListener('keydown',e=>{ if(e.code==='KeyF'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey) toggle(); });
+  ['fullscreenchange','webkitfullscreenchange'].forEach(ev=>document.addEventListener(ev,()=>btn.classList.toggle('on',!!fsEl())));
 })();
 setLang(LANG);
 addEventListener('resize',resize); resize(); loop();
