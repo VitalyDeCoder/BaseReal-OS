@@ -41,12 +41,40 @@ html,body{margin:0;height:100%;overflow:hidden;color:var(--ink);font:15px/1.4 "S
 .lang button{font:600 13px "Segoe UI",system-ui,sans-serif;color:var(--muted);background:rgba(255,255,255,.85);border:1px solid var(--line);
   border-radius:8px;padding:5px 10px;cursor:pointer}
 .lang button.on{color:#fff;background:var(--gold);border-color:var(--gold)}
-@media (max-width:760px){
-  .lang{left:auto;right:10px;top:12px}
-  .panel{left:10px;right:10px;top:auto;bottom:10px;width:auto;padding:10px 12px}
-  .split{font-size:24px;margin:4px 0}
-  .side{left:10px;top:64px;bottom:auto;width:220px;padding:8px}
-  #s{height:120px} .cap{display:none} .hint{display:none}
+/* phones, portrait: title and languages in one row, the side view as a strip under them, a compact panel at the bottom;
+   the pipe is fitted into the free space left between them (freeRect) */
+@media (max-width:759px){
+  .title{left:12px;top:10px;right:104px}
+  .title h1{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .title div{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .lang{left:auto;right:10px;top:10px}
+  .lang button{padding:4px 9px}
+  .side{left:10px;right:10px;top:58px;bottom:auto;width:auto;padding:4px 8px}
+  #s{height:92px}
+  .cap,.hint{display:none}
+  .panel{left:10px;right:10px;top:auto;bottom:10px;width:auto;padding:8px 12px}
+  .row span{font-size:12.5px} .row b{font-size:15px}
+  .split{font-size:22px;margin:2px 0}
+  .ratio{font-size:13px} .f{font-size:13.5px;margin-top:2px}
+  .btns{margin-top:8px} .gb{font-size:14px;padding:9px 4px}
+  .mode{font-size:12px;margin-top:4px}
+}
+@media (max-width:759px) and (max-height:700px){ .f{display:none} #s{height:78px} }
+/* phones and small windows, landscape: the title top left with the languages under it, the side view bottom left,
+   the panel as a column on the right; the pipe goes into the middle */
+@media (max-height:520px) and (min-aspect-ratio:1/1){
+  .title{left:12px;top:8px;right:auto;max-width:calc(100% - 290px)}
+  .title h1{font-size:16px} .title div{display:none}
+  .lang{left:12px;right:auto;top:36px}
+  .side{left:8px;right:auto;top:auto;bottom:8px;width:min(240px,34vw);padding:4px 8px}
+  #s{height:84px}
+  .cap,.hint{display:none}
+  .panel{left:auto;right:8px;top:8px;bottom:auto;width:250px;padding:8px 12px;max-height:calc(100% - 16px);overflow:auto}
+  .row span{font-size:12px} .row b{font-size:15px}
+  .split{font-size:21px;margin:2px 0}
+  .ratio{font-size:12.5px} .f{display:none}
+  .btns{margin-top:6px} .gb{font-size:13.5px;padding:8px 4px}
+  .mode{font-size:11.5px;margin-top:3px}
 }
 </style>
 </head>
@@ -80,6 +108,7 @@ const V=(x,y,z)=>({x,y,z}), sub=(a,b)=>V(a.x-b.x,a.y-b.y,a.z-b.z), add=(a,b)=>V(
 const st={yaw:0,pitch:0,d:1.25}; let MODEL='plane';
 const cv=document.getElementById('c'), cx=cv.getContext('2d'), sv=document.getElementById('s'), sx=sv.getContext('2d');
 let W=0,H=0,dirty=true;
+let FREE=null; // phones and small windows: the part of the screen not covered by the panels, where the pipe is drawn
 
 /* ---------- геометрия трубы ---------- */
 const quads=[];
@@ -120,11 +149,25 @@ function info(cam){
 }
 
 /* ---------- рисование ---------- */
+// largest free rectangle between the title, languages, side view and panel (on a big screen: null, the old layout)
+function freeRect(){
+  if(!W||(W>=760&&H>=560)) return null;
+  const obs=['.title','.lang','.side','.panel'].map(s=>document.querySelector(s).getBoundingClientRect()).filter(r=>r.width>0&&r.height>0);
+  const xs=[0,W,...obs.flatMap(r=>[r.left,r.right])], ys=[0,H,...obs.flatMap(r=>[r.top,r.bottom])], m=6;
+  let best=null;
+  for(const x0 of xs)for(const x1 of xs)for(const y0 of ys)for(const y1 of ys){
+    const r={x:x0+m,y:y0+m,w:x1-x0-2*m,h:y1-y0-2*m}; if(r.w<60||r.h<60) continue;
+    if(obs.some(o=>o.left<r.x+r.w&&o.right>r.x&&o.top<r.y+r.h&&o.bottom>r.y)) continue;
+    const s=Math.min(r.w/1.6,r.h); // the pipe with its dimension lines is about 1.6 : 1
+    if(!best||s>best.s) best={...r,s};
+  }
+  return best;
+}
 function resize(){
   const dpr=Math.min(devicePixelRatio||1,2); W=innerWidth; H=innerHeight;
   cv.width=W*dpr; cv.height=H*dpr; cx.setTransform(dpr,0,0,dpr,0,0);
   const sw=sv.clientWidth, sh=sv.clientHeight; sv.width=sw*dpr; sv.height=sh*dpr; sx.setTransform(dpr,0,0,dpr,0,0);
-  dirty=true;
+  FREE=freeRect(); dirty=true;
 }
 function draw(){
   dirty=false;
@@ -133,14 +176,36 @@ function draw(){
   const pr0=p=>{const d=sub(p,cam.C), z=dot(d,cam.f), x=dot(d,cam.r), y=dot(d,cam.u); let s=focal/z;
     if(MODEL==='angle'){const r=Math.hypot(x,y); if(r>1e-9) s=focal*Math.atan2(r,z)/r;} // угол зрения: на экране — углы
     return {x:s*x, y:-s*y, z};};
-  let n0=pr0(V(0,0,0)), f0=pr0(V(1,0,0));
-  { // вписать трубу в кадр: отдаление уменьшает, приближение не выводит за край
+  let n0=pr0(V(0,0,0)), f0=pr0(V(1,0,0)), box=null;
+  if(FREE){ // телефон: всё, что рисуется (труба, размерные линии, числа), помещается в свободную часть экрана
+    const ext=()=>{
+      const n=pr0(V(0,0,0)), f=pr0(V(1,0,0)), rn=focal*R/I.zN, rf=focal*R/I.zF, rm=focal*R/(I.zN*(1-I.t)+I.zF*I.t);
+      const dx=f.x-n.x, dy=f.y-n.y, len=Math.hypot(dx,dy)||1, fs=Math.max(20,Math.min(40,len*0.07));
+      const b={x0:1e9, x1:-1e9, y0:1e9, y1:-1e9};
+      for(let e=0;e<=1;e++) for(let j=0;j<36;j++){ // the rims of both ends: up close an end seen from the side stretches into a long ellipse
+        const t=j*Math.PI/18, q=pr0(V(e,R*Math.cos(t),R*Math.sin(t)));
+        b.x0=Math.min(b.x0,q.x); b.x1=Math.max(b.x1,q.x); b.y0=Math.min(b.y0,q.y); b.y1=Math.max(b.y1,q.y);
+      }
+      if(Math.abs(dx)>=Math.abs(dy)) b.y0=Math.min(b.y0,Math.min(n.y-rn,f.y-rf)-Math.max(50,fs*1.6)-10-fs*0.8);
+      else b.x1=Math.max(b.x1,Math.max(n.x+rn,f.x+rf)+Math.max(50,fs*1.6)+12+fs*1.5);
+      let nx=-dy/len, ny=dx/len; if(ny>0){nx=-nx;ny=-ny;}
+      const c=Math.abs(dx)/len, s=Math.abs(dy)/len, sz=Math.max(16,Math.min(44,rn*1.15)), szF=Math.max(14,sz*Math.sqrt(I.zN/I.zF));
+      for(const [t,r,z] of [[I.t*0.58,(rn+rm)/2,sz],[I.t+(1-I.t)*0.5,(rm+rf)/2,szF]]){ // числа на трубе
+        const px=n.x+dx*t+nx*(r+z*0.62+8), py=n.y+dy*t+ny*(r+z*0.62+8), hx=c*1.4*z+s*0.55*z, hy=s*1.4*z+c*0.55*z;
+        b.x0=Math.min(b.x0,px-hx); b.x1=Math.max(b.x1,px+hx); b.y0=Math.min(b.y0,py-hy); b.y1=Math.max(b.y1,py+hy);
+      }
+      return b;
+    };
+    for(let i=0;i<10;i++){ box=ext(); const k=Math.min(1,0.96*FREE.w/(box.x1-box.x0),0.96*FREE.h/(box.y1-box.y0)); if(k>0.998) break; focal*=k; }
+    box=ext();
+  }else{ // вписать трубу в кадр: отдаление уменьшает, приближение не выводит за край
     const rn=focal*R/I.zN, rf=focal*R/I.zF;
     const bw=Math.abs(f0.x-n0.x)+rn+rf, bh=Math.abs(f0.y-n0.y)+rn+rf+90;
     const k=Math.min(1,(narrow?0.86:0.48)*W/bw,(narrow?0.42:0.56)*H/bh);
     focal*=k; n0=pr0(V(0,0,0)); f0=pr0(V(1,0,0));
   }
-  const ox=(narrow?0.5:0.54)*W-(n0.x+f0.x)/2, oy=(narrow?0.44:0.5)*H-(n0.y+f0.y)/2+30;
+  const ox=box?FREE.x+FREE.w/2-(box.x0+box.x1)/2:(narrow?0.5:0.54)*W-(n0.x+f0.x)/2,
+        oy=box?FREE.y+FREE.h/2-(box.y0+box.y1)/2:(narrow?0.44:0.5)*H-(n0.y+f0.y)/2+30;
   const pr=p=>{const q=pr0(p);return {x:q.x+ox,y:q.y+oy,z:q.z};};
   cx.clearRect(0,0,W,H);
   // тень под трубой
@@ -270,7 +335,7 @@ function setLang(l){
   document.querySelectorAll('[data-k]').forEach(el=>el.textContent=TX[l][el.dataset.k]);
   document.querySelectorAll('.lang button').forEach(b=>b.classList.toggle('on',b.dataset.l===l));
   try{localStorage.setItem('pipe-lang',l);}catch(e){}
-  dirty=true;
+  FREE=freeRect(); dirty=true;
 }
 document.querySelectorAll('.lang button').forEach(b=>b.onclick=()=>setLang(b.dataset.l));
 
@@ -332,6 +397,9 @@ document.getElementById('gG').onclick=()=>goGold('angle',72/DEG);
 })();
 setLang(LANG);
 addEventListener('resize',resize); resize(); loop();
+// a panel grows when its numbers and captions are filled in or the language changes: find the free part of the screen again
+if(window.ResizeObserver){ const ro=new ResizeObserver(()=>{ const f=freeRect(); if(JSON.stringify(f)!==JSON.stringify(FREE)){ FREE=f; dirty=true; } });
+  ['.title','.lang','.side','.panel'].forEach(s=>ro.observe(document.querySelector(s))); }
 </script>
 </body>
 </html>
