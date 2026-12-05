@@ -1,0 +1,1152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0b1016">
+<title>BaseReal-OS · Sail and Pressure</title>
+<meta name="description" content="3D. A sailboat beating to windward on a stormy sea, one slider for the wind: the air rushes round the curved side of the sail and the pressure there falls. The word pressure printed on each face of the sail grows or shrinks.">
+<style>
+:root{
+  --glass:rgba(7,13,24,.66);
+  --line:rgba(120,200,255,.16);
+  --line2:rgba(120,200,255,.34);
+  --cyan:#62d8ff;
+  --cyan2:#b4efff;
+  --amber:#ffb84d;
+  --amber2:#ffe0a8;
+  --text:#e8f0fa;
+  --mut:#8b9cb4;
+  --dim:#5d6b80;
+  --ui:'Exo 2',system-ui,'Segoe UI',Roboto,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,'Cascadia Mono',Consolas,monospace;
+  --r:12px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#0b1016;color:var(--text);font-family:var(--ui);-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none;touch-action:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0;touch-action:none;cursor:grab}
+#gl.drag{cursor:grabbing}
+#vign{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse 80% 75% at 50% 46%,rgba(0,0,0,0) 58%,rgba(2,5,9,.5) 100%)}
+#ui{position:fixed;inset:0;z-index:2;pointer-events:none}
+.pe{pointer-events:auto}
+.fade{transition:opacity 1s ease}
+.off{opacity:0!important;pointer-events:none!important}
+
+/* ---------- glass + buttons (Genesis) ---------- */
+.glass{background:var(--glass);border:1px solid var(--line);border-radius:var(--r);backdrop-filter:blur(12px) saturate(140%);-webkit-backdrop-filter:blur(12px) saturate(140%);box-shadow:0 8px 32px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.04)}
+.btn{font-family:var(--ui);font-size:13px;font-weight:600;letter-spacing:.06em;color:var(--text);background:rgba(10,20,36,.62);border:1px solid var(--line2);border-radius:999px;padding:9px 16px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;white-space:nowrap;transition:background .2s,border-color .2s,box-shadow .2s,transform .12s,color .2s;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.btn:hover{background:rgba(40,90,140,.38);border-color:var(--cyan);box-shadow:0 0 18px rgba(98,216,255,.28)}
+.btn:active{transform:scale(.96)}
+.btn:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.btn .ic{font-size:15px;line-height:1;opacity:.95}
+.btn.icon{padding:0;width:38px;height:38px;justify-content:center;font-size:15px}
+.btn.amber{border-color:rgba(255,184,77,.7);color:var(--amber2);background:rgba(60,34,6,.5)}
+.btn.amber:hover{background:rgba(120,70,10,.55);border-color:var(--amber);box-shadow:0 0 26px rgba(255,184,77,.45)}
+.btn.cyan{border-color:rgba(98,216,255,.75);color:var(--cyan2);background:rgba(6,40,60,.5)}
+.btn.big{font-size:15px;padding:13px 28px;letter-spacing:.12em;text-transform:uppercase}
+@keyframes pulseC{0%,100%{box-shadow:0 0 14px rgba(98,216,255,.25),inset 0 0 10px rgba(98,216,255,.08)}50%{box-shadow:0 0 38px rgba(98,216,255,.75),0 0 70px rgba(60,160,255,.3),inset 0 0 18px rgba(98,216,255,.2)}}
+.btn.cyan.ready{animation:pulseC 1.5s ease-in-out infinite}
+
+/* ---------- top ---------- */
+#topR{position:absolute;top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));display:flex;gap:8px;align-items:center;z-index:5}
+#crumb{position:absolute;top:18px;left:50%;transform:translateX(-50%);text-align:center;max-width:42vw}
+#crumb .l1{font-size:11px;letter-spacing:.32em;text-transform:uppercase;color:var(--mut);white-space:nowrap}
+#crumb .l2{font-size:16px;font-weight:600;letter-spacing:.08em;color:var(--text);margin-top:2px;white-space:nowrap;text-shadow:0 0 18px rgba(98,216,255,.35)}
+#langs{display:flex;gap:2px;padding:3px;border-radius:999px;background:rgba(10,20,36,.62);border:1px solid var(--line2);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#langs button{font:600 11.5px var(--ui);letter-spacing:.08em;color:var(--mut);background:transparent;border:1px solid transparent;border-radius:999px;min-width:32px;height:30px;padding:0 7px;cursor:pointer;transition:color .2s,background .2s,border-color .2s,box-shadow .2s}
+#langs button:hover{color:var(--text);background:rgba(98,216,255,.1)}
+#langs button:focus-visible{outline:2px solid var(--cyan);outline-offset:1px}
+#langs button.on{color:var(--cyan2);background:rgba(98,216,255,.18);border-color:rgba(98,216,255,.6);box-shadow:0 0 12px rgba(98,216,255,.35)}
+#btnFS svg,#btnHome svg{display:block}
+#btnFS.on{border-color:var(--cyan);color:var(--cyan2);box-shadow:0 0 14px rgba(98,216,255,.35)}
+
+
+/* ---------- one vertical slider: the wind ---------- */
+#slider{position:absolute;right:max(16px,env(safe-area-inset-right));top:50%;transform:translateY(-44%);display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px}
+.vs{display:flex;flex-direction:column;align-items:center;gap:6px;outline:none;width:86px;touch-action:none;cursor:grab}
+.vs.drag{cursor:grabbing}
+.wico{width:44px;height:44px;overflow:visible;color:#cfe6ff}
+.wico path{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.vs .vw{font:600 10.5px var(--ui);letter-spacing:.18em;text-transform:uppercase;color:var(--mut);text-align:center;line-height:1.3}
+.vs .tr{position:relative;width:64px;height:clamp(200px,46vh,440px);margin:12px 0 14px}
+.vs .rail{position:absolute;left:0;right:0;top:15px;bottom:15px}
+.vs .wedge{position:absolute;left:50%;top:-15px;bottom:-15px;width:22px;transform:translateX(-50%);clip-path:polygon(0 0,100% 0,61% 100%,39% 100%);opacity:.9;background:linear-gradient(0deg,rgb(96,112,136),rgb(150,190,225) 40%,rgb(205,236,255) 75%,rgb(255,255,255))}
+.vs .pm{position:absolute;left:50%;transform:translate(-50%,-50%);font:500 10.5px/1 var(--ui);letter-spacing:.06em;color:#9fb0c6;pointer-events:none;white-space:nowrap}
+.vs .pm.p{top:-25px} .vs .pm.m{bottom:-38px}
+.vs .th{position:absolute;left:50%;top:50%;width:32px;height:32px;margin:-16px 0 0 -16px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,rgb(var(--tc,190,225,255)) 52%,rgba(var(--tc,190,225,255),.6));border:1px solid rgba(255,255,255,.85);box-shadow:0 0 16px rgba(var(--tc,190,225,255),.85),0 0 36px rgba(var(--tc,190,225,255),.35);pointer-events:none}
+.vs:focus-visible .th{outline:2px solid #fff;outline-offset:3px}
+#btnView{font-size:12px;padding:7px 13px}
+#btnView svg{display:block}
+
+
+/* ---------- title ---------- */
+#title{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:radial-gradient(ellipse at center,rgba(3,6,11,.42) 0%,rgba(3,6,11,.58) 60%,rgba(3,6,11,.78) 100%);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);transition:opacity 1.2s;z-index:4}
+#title .k1{font-size:12px;letter-spacing:.5em;color:var(--mut);text-transform:uppercase;padding-left:.5em}
+#title h1{font-size:clamp(30px,6.2vw,78px);font-weight:200;letter-spacing:.24em;padding-left:.24em;margin:14px 0 34px;text-transform:uppercase;background:linear-gradient(90deg,#8fd8ff 0%,#ffffff 50%,#ff9a5a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 24px rgba(200,220,255,.35))}
+#title .k3{margin-top:22px;font-size:12px;color:#8696ab;letter-spacing:.06em;max-width:620px;line-height:1.6;text-shadow:0 0 6px rgba(0,0,0,.9),0 0 2px rgba(0,0,0,.9)}
+#nogl{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:30px;font-size:16px;color:#cfdcec;z-index:9;pointer-events:auto}
+
+/* ---------- phones and narrow windows ---------- */
+body.portrait #crumb{display:none}
+body.portrait #slider{top:auto;transform:none;bottom:max(10px,env(safe-area-inset-bottom));right:max(8px,env(safe-area-inset-right));padding:10px 8px;gap:8px}
+body.portrait .vs{width:70px;gap:4px}
+body.portrait .wico{width:34px;height:34px}
+body.portrait .vs .tr{height:clamp(130px,27vh,260px)}
+body.portrait #btnView span:not(.ic){display:none}
+body.portrait #btnView{padding:7px 10px}
+@media (max-height:520px){
+  #slider{padding:8px 10px;gap:6px;top:56px;transform:none}
+  .wico{width:30px;height:30px}
+  .vs .tr{height:clamp(100px,calc(100vh - 230px),300px)}
+  #crumb{display:none}
+}
+@media (max-width:600px){
+  #langs{position:relative;z-index:60}
+  #langs button{min-width:36px;padding:0 6px}
+  #langs:not(.open) button:not(.on){display:none}
+  #langs.open{flex-direction:column;align-items:stretch;gap:3px}
+  #langs.open button{height:34px;background:rgba(10,20,36,.96);border-color:var(--line2)}
+  #topR{gap:6px}
+  #topR .btn.icon{width:34px;height:34px}
+}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="vign"></div>
+<div id="ui">
+  <div id="crumb" class="fade off"><div class="l1" data-i="crumb1"></div><div class="l2" data-i="crumb2"></div></div>
+  <div id="topR">
+    <button id="btnHome" class="btn icon amber pe" aria-label="Back to the site" title="Back to the site"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 8H2.5M7 3.2 2.2 8 7 12.8"/></svg></button>
+    <div id="langs" class="pe" role="group" aria-label="Language"><button data-lang="en" lang="en" title="English">EN</button><button data-lang="de" lang="de" title="Deutsch">DE</button><button data-lang="es" lang="es" title="Español">ES</button><button data-lang="ro" lang="ro" title="Română">RO</button><button data-lang="uk" lang="uk" title="Українська">UA</button><button data-lang="tt" lang="tt" title="Татарча">TT</button><button data-lang="ru" lang="ru" title="Русский">RU</button></div>
+    <button id="btnSound" class="btn icon pe" aria-label="Sound" aria-pressed="true">🔊</button>
+    <button id="btnFS" class="btn icon pe" aria-label="Full screen"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg></button>
+  </div>
+
+  <div id="slider" class="glass pe fade off">
+    <div class="vs" id="sW" role="slider" aria-orientation="vertical" tabindex="0" aria-valuemin="0" aria-valuemax="100" aria-valuenow="60">
+      <svg class="wico" viewBox="0 0 44 44" aria-hidden="true"><path d="M5 15h22a5.5 5.5 0 1 0-5.5-5.5"/><path d="M5 22.5h31a5 5 0 1 1-5 5"/><path d="M5 30h15"/></svg>
+      <div class="tr"><div class="rail" id="rail"><div class="wedge"></div><span class="pm p" data-i="more"></span><span class="pm m" data-i="less"></span><div class="th"></div></div></div>
+      <div class="vw" data-i="wind"></div>
+    </div>
+    <button id="btnView" class="btn pe"><span class="ic"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M13.2 6.2A5.6 5.6 0 1 0 13.6 9.6"/><path d="M13.6 2.6v3.8H9.8"/><circle cx="8" cy="8" r="1.3" fill="currentColor" stroke="none"/></svg></span><span data-i="view"></span></button>
+  </div>
+
+
+  <div id="title" class="pe">
+    <div class="k1" data-i="k1"></div>
+    <h1 data-i="h1"></h1>
+    <button id="btnStart" class="btn cyan big ready pe"><span class="ic">▶</span><span data-i="start"></span></button>
+    <div class="k3" data-i="note"></div>
+  </div>
+  <div id="nogl" data-i="nogl"></div>
+</div>
+<script>
+'use strict';
+/* =====================================================================
+ *  Sail · Pressure — one sail in a rough sea. The wind flows round the
+ *  sail; where the flow slows down the pressure rises, where it speeds
+ *  up the pressure falls. The word «pressure» on each side of the sail
+ *  grows or shrinks with it and takes its colour.
+ *  Plain WebGL, no libraries. Flow: ideal (potential) flow round a
+ *  Joukowski section with the Kutta condition, one section per height.
+ * ===================================================================== */
+const $ = id => document.getElementById(id);
+const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
+const lerp = (a, b, t) => a + (b - a) * t;
+const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const mixc = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+const D2R = Math.PI / 180, TAU = Math.PI * 2;
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const scl = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const len = a => Math.hypot(a[0], a[1], a[2]);
+const norm = a => { const l = len(a); return l > 1e-12 ? [a[0] / l, a[1] / l, a[2] / l] : [0, 1, 0]; };
+
+/* ---- the colour of pressure: higher — orange to dark red, lower — light blue to sky blue ---- */
+const PC = { n: [.93, .95, .98], o: [1, .56, .16], r: [.62, .04, .04], b1: [.42, .62, 1], b2: [.36, .86, 1] };
+function pcol(P) {
+  P = clamp(P, -1, 1);
+  if (P >= 0) return P < .5 ? mixc(PC.n, PC.o, P * 2) : mixc(PC.o, PC.r, P * 2 - 1);
+  const m = -P; return m < .5 ? mixc(PC.n, PC.b1, m * 2) : mixc(PC.b1, PC.b2, m * 2 - 1);
+}
+const CP_HI = 1, CP_LO = 4; // typical pressure coefficients on the windward (+) and the leeward (−) face of this deep sail: the tint of each face shows ±1 of them at full wind
+
+/* =====================================================================
+ *  The flow round one section of the sail (complex potential)
+ *  z = ζ + 1/ζ maps a circle through ζ = 1 onto a thin cambered section;
+ *  the mast makes its rounded leading edge, the leech its sharp trailing edge.
+ * ===================================================================== */
+const FOIL = (() => {
+  const EX = .035, EY = .57;                     // thickness and camber (≈ 28 % of the chord: a full, deep sail)
+  const mx = -EX, my = EY, a = Math.hypot(1 - mx, my), thTE = Math.atan2(-my, 1 - mx), a2 = a * a;
+  const J = (r, i) => { const d = r * r + i * i; return [r + r / d, i - i / d]; };
+  let le = [1e9, 0];
+  for (let i = 0; i < 4000; i++) { const th = i / 4000 * TAU, p = J(mx + a * Math.cos(th), my + a * Math.sin(th)); if (p[0] < le[0]) le = p; }
+  const cl = Math.hypot(2 - le[0], -le[1]), gam = Math.atan2(-le[1], 2 - le[0]), cg = Math.cos(gam), sg = Math.sin(gam);
+  const toC = (x, y) => { const dx = x - le[0], dy = y - le[1]; return [(dx * cg + dy * sg) / cl, (-dx * sg + dy * cg) / cl]; };
+  const fromC = (X, Y) => [le[0] + (X * cg - Y * sg) * cl, le[1] + (X * sg + Y * cg) * cl];
+  // alc — angle of the free stream to the chord; Γ from the Kutta condition (smooth flow off the leech)
+  function make(alc) { const al = alc + gam; return { al, ca: Math.cos(al), sa: Math.sin(al), G: -4 * Math.PI * a * Math.sin(thTE - al) }; }
+  function zeta(x, y) {
+    const wr = x * x - y * y - 4, wi = 2 * x * y, m = Math.hypot(wr, wi);
+    const sr = Math.sqrt(Math.max(0, (m + wr) / 2)); let si = Math.sqrt(Math.max(0, (m - wr) / 2)); if (wi < 0) si = -si;
+    const z1r = (x + sr) / 2, z1i = (y + si) / 2, z2r = (x - sr) / 2, z2i = (y - si) / 2;
+    return Math.hypot(z1r - mx, z1i - my) >= Math.hypot(z2r - mx, z2i - my) ? [z1r, z1i] : [z2r, z2i];
+  }
+  function dW(f, zr, zi) { // dW/dζ
+    const wr = zr - mx, wi = zi - my, w2r = wr * wr - wi * wi, w2i = 2 * wr * wi, w2m = w2r * w2r + w2i * w2i, wm = wr * wr + wi * wi, g = f.G / TAU;
+    return [f.ca - a2 * (f.ca * w2r + f.sa * w2i) / w2m + g * wi / wm, -f.sa - a2 * (f.sa * w2r - f.ca * w2i) / w2m + g * wr / wm];
+  }
+  function velZ(f, zr, zi) { // velocity (u, v) at the image of ζ
+    const d = dW(f, zr, zi), z2r = zr * zr - zi * zi, z2i = 2 * zr * zi, z2m = z2r * z2r + z2i * z2i, dzr = 1 - z2r / z2m, dzi = z2i / z2m, dm = dzr * dzr + dzi * dzi;
+    return [(d[0] * dzr + d[1] * dzi) / dm, -(d[1] * dzr - d[0] * dzi) / dm];
+  }
+  const vel = (f, x, y) => { const z = zeta(x, y); return velZ(f, z[0], z[1]); };
+  function psi(f, x, y) { const z = zeta(x, y), wr = z[0] - mx, wi = z[1] - my, wm = wr * wr + wi * wi; return wi * f.ca - wr * f.sa + a2 * (f.sa * wr - f.ca * wi) / wm + f.G / (2 * TAU) * Math.log(wm); }
+  // pressure on both faces of the section, as functions of the chord fraction X
+  const NSURF = 720, SURF = [];
+  for (let i = 1; i < NSURF; i++) { const th = thTE + i / NSURF * TAU; SURF.push([mx + a * Math.cos(th), my + a * Math.sin(th)]); }
+  const SXY = SURF.map(z => toC(...J(z[0], z[1])));
+  let iLE = 0; SXY.forEach((p, i) => { if (p[0] < SXY[iLE][0]) iLE = i; });
+  function faces(alc) { // → {X:[], up:[Y,Cp], lo:[Y,Cp]} sampled on a common X grid
+    const f = make(alc), cp = SURF.map(z => { const v = velZ(f, z[0], z[1]); return 1 - v[0] * v[0] - v[1] * v[1]; });
+    const half = (from, to, step) => { const r = []; for (let i = from; i !== to; i += step) r.push([SXY[i][0], SXY[i][1], cp[i]]); return r; };
+    const up = half(iLE, -1, -1), lo = half(iLE, SXY.length, 1); // both from the leading edge to the trailing edge
+    return { up, lo };
+  }
+  function at(arr, X) { // linear interpolation along a face (X grows from the leading edge)
+    if (X <= arr[0][0]) return arr[0]; const n = arr.length; if (X >= arr[n - 1][0]) return arr[n - 1];
+    let lo = 0, hi = n - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (arr[m][0] < X) lo = m; else hi = m; }
+    const t = (X - arr[lo][0]) / (arr[hi][0] - arr[lo][0] || 1); return [X, lerp(arr[lo][1], arr[hi][1], t), lerp(arr[lo][2], arr[hi][2], t)];
+  }
+  return { make, vel, psi, toC, fromC, faces, at, cl };
+})();
+
+/* =====================================================================
+ *  The boat (metres; x — to the bow, y — up, z — to starboard)
+ *  The wind comes from the starboard bow; the boom is eased to port.
+ * ===================================================================== */
+const XS = -5, XB = 5, HL = XB - XS, BEAM = 3.3;
+const BETA = 32 * D2R;                     // close-hauled: the wind blows from 32° off the bow
+const DELTA0 = 19 * D2R, TWIST = 8 * D2R;  // boom sheeted in close to the centreline; the sail opens up a little with height
+const XM = 1.6;                            // the mast
+const halfW = t => { t = clamp(t, 0, 1); return BEAM / 2 * (.64 + .36 * Math.sin(Math.PI * Math.min(1, t * .95))) * Math.sqrt(Math.max(0, 1 - Math.pow(t, 3.2))); };
+const deckY = t => .95 + .42 * (t - .42) * (t - .42);
+const depth = t => .62 * Math.pow(Math.sin(Math.PI * (.08 + .86 * t)), .7) - .12 * (1 - t) - .55 * sstep(.8, 1, t);
+const tOf = x => (x - XS) / HL;
+const DECK_M = deckY(tOf(XM)), TACK_Y = DECK_M + 1.05, SAIL_H = 11.8, MAST_TOP = TACK_Y + SAIL_H + .35, C0 = 5.6;
+const sailF = v => { const dl = DELTA0 + TWIST * Math.pow(v, 1.2); return { y: TACK_Y + v * SAIL_H, c: C0 * ((1 - v) * (1 + .25 * v) + .06 * v), d: [-Math.cos(dl), 0, -Math.sin(dl)], n: [Math.sin(dl), 0, -Math.cos(dl)], alc: BETA - dl }; };
+const sailP = (X, Y, v) => { const F = sailF(v); return [XM + (X * F.d[0] + Y * F.n[0]) * F.c, F.y, (X * F.d[2] + Y * F.n[2]) * F.c]; };
+const WORDS = { hi: .235, lo: .405 }, WORD_W0 = 3.5; // the two words are printed on the cloth: the windward one low (it grows), the leeward one higher; height on the luff, label width at calm (m)
+
+/* ---- geometry builder ---- */
+function GB() { return { p: [], n: [], m: [], i: [] }; }
+function gbGrid(g, R, C, fn, mat, hint) {
+  const base = g.p.length / 3, P = [];
+  for (let i = 0; i < R; i++) for (let j = 0; j < C; j++) P.push(fn(i, j));
+  for (let i = 0; i < R; i++) for (let j = 0; j < C; j++) {
+    const du = sub(P[Math.min(i + 1, R - 1) * C + j], P[Math.max(i - 1, 0) * C + j]), dv = sub(P[i * C + Math.min(j + 1, C - 1)], P[i * C + Math.max(j - 1, 0)]);
+    const h = hint(P[i * C + j], i, j); let nn = cross(du, dv);
+    nn = len(nn) < 1e-10 ? norm(h) : norm(nn); if (dot(nn, h) < 0) nn = scl(nn, -1);
+    g.p.push(...P[i * C + j]); g.n.push(...nn); g.m.push(mat);
+  }
+  for (let i = 0; i < R - 1; i++) for (let j = 0; j < C - 1; j++) { const a = base + i * C + j; g.i.push(a, a + C, a + 1, a + 1, a + C, a + C + 1); }
+}
+function gbFan(g, c, pts, mat, nrm) {
+  const base = g.p.length / 3; g.p.push(...c); g.n.push(...nrm); g.m.push(mat);
+  pts.forEach(p => { g.p.push(...p); g.n.push(...nrm); g.m.push(mat); });
+  for (let k = 0; k < pts.length - 1; k++) g.i.push(base, base + 1 + k, base + 2 + k);
+}
+function gbCyl(g, p0, p1, r0, r1, seg, mat) {
+  const ax = norm(sub(p1, p0)), t = Math.abs(ax[1]) < .9 ? [0, 1, 0] : [1, 0, 0], u = norm(cross(ax, t)), w = cross(ax, u);
+  const ring = (j, r) => { const a = j / seg * TAU; return add(scl(u, Math.cos(a) * r), scl(w, Math.sin(a) * r)); };
+  gbGrid(g, 2, seg + 1, (i, j) => add(i ? p1 : p0, ring(j, i ? r1 : r0)), mat, (p, i, j) => ring(j, 1));
+  gbFan(g, p1, Array.from({ length: seg + 1 }, (_, j) => add(p1, ring(j, r1))), mat, ax);
+}
+const MAT = { paint: 0, teak: 1, wood: 2, dark: 3, metal: 4, flag: 5 };
+function buildBoat() {
+  const g = GB(), NS = 64, Q1 = .085;
+  const tS = i => { const u = i / (NS - 1); return 1 - Math.pow(1 - u, 1.25); }; // denser towards the bow
+  const sect = (t, q, side) => {
+    const hw = halfW(t), dY = deckY(t), dp = depth(t), th = q * Math.PI / 2;
+    return [XS + t * HL, dY - (dY + dp) * Math.pow(Math.sin(th), .62), side * hw * Math.pow(Math.cos(th), .75)];
+  };
+  for (const side of [1, -1]) {
+    gbGrid(g, NS, 3, (i, j) => sect(tS(i), Q1 * j / 2, side), MAT.wood, p => [0, 0, side]);                    // the wooden rubbing strake
+    gbGrid(g, NS, 17, (i, j) => sect(tS(i), Q1 + (1 - Q1) * j / 16, side), MAT.paint, p => [0, -.25, side]); // white topsides and bottom
+    gbGrid(g, NS, 2, (i, j) => { const t = tS(i); return [XS + t * HL, deckY(t) + .075 * j, side * halfW(t) * .985]; }, MAT.wood, () => [0, 0, side]); // toe rail
+  }
+  // transom
+  const tp = []; for (let j = 0; j <= 16; j++) tp.push(sect(0, j / 16, 1)); for (let j = 16; j >= 0; j--) tp.push(sect(0, j / 16, -1));
+  gbFan(g, [XS, (deckY(0) - depth(0)) / 2, 0], tp, MAT.paint, [-1, 0, 0]);
+  // deck with a little crown
+  gbGrid(g, NS, 11, (i, j) => { const t = tS(i), hw = halfW(t) * .985, z = hw * (j / 5 - 1); return [XS + t * HL, deckY(t) + .05 * (1 - (z / Math.max(hw, 1e-3)) ** 2), z]; }, MAT.teak, () => [0, 1, 0]);
+  // cockpit: a dark well with a wooden coaming
+  const ck0 = -4.25, ck1 = -1.55, ckW = x => halfW(tOf(x)) * .56, dk = x => deckY(tOf(x)) + .055;
+  gbGrid(g, 2, 2, (i, j) => { const x = i ? ck1 : ck0; return [x, dk(x) + .004, (j ? 1 : -1) * ckW(x)]; }, MAT.dark, () => [0, 1, 0]);
+  for (const side of [1, -1]) gbGrid(g, 2, 2, (i, j) => { const x = i ? ck1 : ck0; return [x, dk(x) + .16 * j, side * ckW(x)]; }, MAT.wood, () => [0, 0, side]);
+  gbGrid(g, 2, 2, (i, j) => [ck0, dk(ck0) + .16 * j, (i ? 1 : -1) * ckW(ck0)], MAT.wood, () => [-1, 0, 0]);
+  // helm: a wheel in the cockpit
+  { const c = [-3.55, dk(-3.55) + .62, 0], R = .46; const ring = [];
+    for (let k = 0; k <= 28; k++) { const a = k / 28 * TAU; ring.push([c[0], c[1] + Math.cos(a) * R, c[2] + Math.sin(a) * R]); }
+    for (let k = 0; k < 28; k++) gbCyl(g, ring[k], ring[k + 1], .028, .028, 5, MAT.wood);
+    for (let k = 0; k < 4; k++) { const a = k / 4 * TAU + .4; gbCyl(g, c, [c[0], c[1] + Math.cos(a) * R, c[2] + Math.sin(a) * R], .018, .018, 4, MAT.wood); }
+    gbCyl(g, [c[0], dk(c[0]), 0], c, .05, .05, 8, MAT.metal); }
+  // cabin: varnished sides, white roof, dark windows
+  const cb0 = -1.45, cb1 = 1.12, NC = 14, cbW = x => halfW(tOf(x)) * .64, cbX = i => lerp(cb0, cb1, i / (NC - 1));
+  const cbH = x => .5 - .1 * sstep(.6, 1, (x - cb0) / (cb1 - cb0));
+  for (const side of [1, -1]) {
+    gbGrid(g, NC, 2, (i, j) => { const x = cbX(i), w = cbW(x); return [x, dk(x) + cbH(x) * .84 * j, side * w * (1 - .07 * j)]; }, MAT.wood, () => [0, .15, side]);
+    gbGrid(g, 2, 2, (i, j) => { const x = lerp(-.95, .7, i), w = cbW(x); return [x, dk(x) + cbH(x) * (.3 + .3 * j), side * (w * (1 - .07 * (.3 + .3 * j)) + .012)]; }, MAT.dark, () => [0, .15, side]);
+  }
+  gbGrid(g, NC, 7, (i, j) => { const x = cbX(i), w = cbW(x) * .93, z = w * (j / 3 - 1); return [x, dk(x) + cbH(x) * (.84 + .16 * (1 - (z / w) ** 2)), z]; }, MAT.paint, () => [0, 1, 0]);
+  for (const [x, nx] of [[cb0, -1], [cb1, 1]]) {
+    const w = cbW(x), pts = []; for (let j = 0; j <= 6; j++) { const z = w * .93 * (j / 3 - 1); pts.push([x, dk(x) + cbH(x) * (.84 + .16 * (1 - (z / (w * .93)) ** 2)), z]); }
+    pts.push([x, dk(x), -w], [x, dk(x), w]); pts.unshift([x, dk(x), w]);
+    gbFan(g, [x, dk(x) + cbH(x) * .45, 0], pts, nx > 0 ? MAT.wood : MAT.wood, [nx, 0, 0]);
+  }
+  // mast, spreaders, boom
+  gbCyl(g, [XM, DECK_M, 0], [XM, MAST_TOP, 0], .095, .055, 14, MAT.wood);
+  const SPR_Y = TACK_Y + SAIL_H * .55;
+  gbCyl(g, [XM, SPR_Y, -.9], [XM, SPR_Y, .9], .022, .022, 6, MAT.metal);
+  const F0 = sailF(0);
+  gbCyl(g, [XM - .02, TACK_Y - .09, 0], add([XM, TACK_Y - .09, 0], scl(F0.d, C0 + .25)), .07, .055, 10, MAT.wood);
+  // pulpit at the bow
+  { const xb = XB - .5, y0 = deckY(tOf(xb)) + .05, pts = [];
+    for (let k = 0; k <= 12; k++) { const a = -Math.PI / 2 + k / 12 * Math.PI, x = xb - .55 + Math.cos(a) * .5, w = halfW(tOf(x)) * .9 * Math.sin(a); pts.push([x + .3, y0 + .62, w]); }
+    for (let k = 0; k < 12; k++) gbCyl(g, pts[k], pts[k + 1], .018, .018, 4, MAT.metal);
+    gbCyl(g, [pts[0][0], y0, pts[0][2]], pts[0], .018, .018, 4, MAT.metal); gbCyl(g, [pts[12][0], y0, pts[12][2]], pts[12], .018, .018, 4, MAT.metal); }
+  return g;
+}
+const RIG = () => {
+  const bow = [XB - .06, deckY(1) + .05, 0], stern = [XS + .12, deckY(0) + .1, 0], SPR_Y = TACK_Y + SAIL_H * .55, ch = halfW(tOf(XM - .15)) * .96;
+  const F0 = sailF(0), boomEnd = add([XM, TACK_Y - .09, 0], scl(F0.d, C0 * .92));
+  const L = [
+    [[XM, MAST_TOP - .45, 0], bow],
+    [[XM, MAST_TOP, 0], stern],
+    [boomEnd, [boomEnd[0] - .1, deckY(tOf(boomEnd[0])) + .12, -halfW(tOf(boomEnd[0])) * .2]],
+  ];
+  for (const s of [1, -1]) {
+    L.push([[XM, MAST_TOP - .7, 0], [XM, SPR_Y, .9 * s], [XM - .15, DECK_M + .06, ch * s]]);
+    L.push([[XM, SPR_Y - .05, 0], [XM - .55, DECK_M + .06, ch * .98 * s]]);
+    L.push([[XM + .55, DECK_M + .06, ch * .98 * s], [XM, SPR_Y - .05, 0]]);
+  }
+  // lifelines on stanchions
+  for (const s of [1, -1]) { const pts = []; for (let k = 0; k <= 8; k++) { const x = lerp(XS + .45, XB - 1.15, k / 8), t = tOf(x); pts.push([x, deckY(t) + .62, s * halfW(t) * .93]); } L.push(pts); }
+  return L;
+};
+
+/* =====================================================================
+ *  WebGL
+ * ===================================================================== */
+const cv = $('gl');
+let gl = null;
+try { gl = cv.getContext('webgl', { antialias: true, alpha: false, premultipliedAlpha: false, powerPreference: 'high-performance' }) || cv.getContext('experimental-webgl'); } catch (e) { gl = null; }
+const HIGHP = gl ? gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT).precision > 0 : false;
+const GLSL_HEAD = `precision ${HIGHP ? 'highp' : 'mediump'} float;
+vec3 pcol(float P){
+  P = clamp(P, -1., 1.);
+  vec3 n = vec3(.93,.95,.98), o = vec3(1.,.56,.16), r = vec3(.62,.04,.04), b1 = vec3(.42,.62,1.), b2 = vec3(.36,.86,1.);
+  if (P >= 0.) return P < .5 ? mix(n, o, P * 2.) : mix(o, r, P * 2. - 1.);
+  float m = -P; return m < .5 ? mix(n, b1, m * 2.) : mix(b1, b2, m * 2. - 1.);
+}
+float h21(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+float vn(vec2 p){ vec2 i = floor(p), f = fract(p), u = f * f * (3. - 2. * f); return mix(mix(h21(i), h21(i + vec2(1., 0.)), u.x), mix(h21(i + vec2(0., 1.)), h21(i + vec2(1., 1.)), u.x), u.y); }
+uniform vec3 uSun; uniform float uStorm;
+vec3 horizonCol(vec3 rd){
+  float sd = max(dot(normalize(vec3(rd.x, 0., rd.z)), normalize(vec3(uSun.x, 0., uSun.z))), 0.);
+  vec3 h = mix(vec3(.52,.56,.59), vec3(.38,.41,.44), uStorm);
+  return h + vec3(.40,.35,.27) * pow(sd, 7.) * mix(.6, .3, uStorm);
+}
+vec3 skyBase(vec3 rd){ // an overcast sky without detail (also what the sea reflects)
+  float y = max(rd.y, 0.);
+  vec3 zen = mix(vec3(.24,.27,.31), vec3(.13,.145,.17), uStorm);
+  vec3 c = mix(horizonCol(rd), zen, pow(y, .42));
+  float sd = max(dot(rd, uSun), 0.);
+  c += vec3(1.,.9,.74) * pow(sd, 18.) * .16 * mix(1., .45, uStorm);
+  return c;
+}
+vec3 fogCol(vec3 d){ return skyBase(normalize(vec3(d.x, 0., d.z) + vec3(0., 1e-4, 0.))); }
+`;
+const VS_SKY = `attribute vec2 aP; varying vec2 vN; void main(){ vN = aP; gl_Position = vec4(aP, .9999, 1.); }`;
+const FS_SKY = `
+uniform vec3 uCR, uCU, uCF; uniform vec2 uTan, uCloud;
+varying vec2 vN;
+float fbm(vec2 p){ float s = 0., a = .5; for (int i = 0; i < 5; i++){ s += a * vn(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p; a *= .5; } return s; }
+void main(){
+  vec3 rd = normalize(uCF + vN.x * uTan.x * uCR + vN.y * uTan.y * uCU);
+  vec3 c = skyBase(rd);
+  if (rd.y > 0.) {
+    vec2 uv = rd.xz / (rd.y + .11) * .4 + uCloud;
+    float w = fbm(uv * .5 + vec2(1.7, 9.2) - uCloud * .5);
+    float n = fbm(uv * .85 + w * 1.5), n2 = fbm(uv * 3.1 + w + uCloud * 1.4);
+    float dens = n * .8 + n2 * .3 + uStorm * .1;
+    float k = smoothstep(.3, .8, dens);
+    vec3 lite = mix(vec3(.56,.59,.62), vec3(.40,.42,.46), uStorm), dark = mix(vec3(.22,.24,.27), vec3(.11,.12,.14), uStorm);
+    vec3 cl = mix(lite, dark, k);
+    float sd = max(dot(rd, uSun), 0.);
+    cl += vec3(1.,.88,.7) * pow(sd, 5.) * (1. - k) * (1. - k) * mix(.55, .22, uStorm); // silver light where the cloud is thin, towards the hidden sun
+    float hf = smoothstep(0., .2, rd.y);
+    c = mix(c, cl, mix(.3, 1., hf));
+  }
+  c = mix(c, fogCol(rd), exp(-abs(rd.y) * 30.));
+  gl_FragColor = vec4(c, 1.);
+}`;
+const VS_SEA = `
+attribute vec2 aP;
+uniform mat4 uVP; uniform vec2 uOff; uniform float uT;
+uniform vec4 uW[8]; uniform vec4 uW2[8];
+varying vec3 vPos, vNw; varying vec2 vXZ; varying float vJ, vH;
+void main(){
+  vec2 p = aP + uOff;
+  float fade = exp(-length(aP) * .0028);
+  vec3 d = vec3(0.), dx = vec3(1., 0., 0.), dz = vec3(0., 0., 1.);
+  float hs = 0.;
+  for (int i = 0; i < 8; i++){
+    vec4 w = uW[i], w2 = uW2[i];
+    float A = w.w * fade, k = w.z, Q = w2.z;
+    float th = k * dot(w.xy, p) - w2.x * uT + w2.y, c = cos(th), s = sin(th), WA = k * A;
+    d += vec3(Q * A * w.x * c, A * s, Q * A * w.y * c);
+    dx += vec3(-Q * w.x * w.x * WA * s, w.x * WA * c, -Q * w.x * w.y * WA * s);
+    dz += vec3(-Q * w.x * w.y * WA * s, w.y * WA * c, -Q * w.y * w.y * WA * s);
+    hs += A;
+  }
+  vec3 wp = vec3(aP.x + d.x, d.y, aP.y + d.z);
+  vNw = normalize(cross(dz, dx));
+  vJ = dx.x * dz.z - dx.z * dz.x;
+  vH = d.y / max(hs, .05);
+  vPos = wp; vXZ = p;
+  gl_Position = uVP * vec4(wp, 1.);
+}`;
+const FS_SEA = `
+uniform vec3 uCam; uniform float uT, uFoam, uSpeed, uRip; uniform vec4 uR[6]; uniform vec2 uCloud;
+varying vec3 vPos, vNw; varying vec2 vXZ; varying float vJ, vH;
+float hullW(float x){ float t = clamp((x + 5.) / 10., 0., 1.); return 1.65 * (.64 + .36 * sin(3.14159 * min(1., t * .95))) * sqrt(max(0., 1. - pow(t, 3.2))); }
+void main(){
+  float dist = length(uCam - vPos);
+  vec2 g = vec2(0.);
+  for (int i = 0; i < 6; i++){ vec4 r = uR[i]; float th = r.z * dot(r.xy, vXZ) - sqrt(9.81 * r.z) * uT + float(i) * 1.7; g += r.xy * (r.z * r.w * cos(th)); }
+  float near = 1. - smoothstep(12., 120., dist);
+  vec3 N = normalize(vNw + vec3(-g.x, 0., -g.y) * uRip * near);
+  N = normalize(mix(N, vec3(0., 1., 0.), smoothstep(150., 1400., dist) * .85));
+  vec3 V = normalize(uCam - vPos);
+  float NdV = max(dot(N, V), 0.);
+  float F = .02 + .98 * pow(1. - NdV, 5.);
+  vec3 R = reflect(-V, N); R.y = abs(R.y) + .015; R = normalize(R);
+  float cs = vn(vXZ * .0035 + uCloud * 3.);
+  vec3 refl = skyBase(R) * mix(.86, .62, uStorm) * mix(.8, 1.05, cs);
+  vec3 deep = mix(vec3(.035,.095,.105), vec3(.03,.075,.085), uStorm);
+  float crest = clamp(vH * .5 + .5, 0., 1.);
+  float back = pow(max(dot(-V, normalize(vec3(uSun.x, .25, uSun.z))), 0.), 3.);
+  vec3 sss = vec3(.035,.2,.18) * (crest * crest) * (.25 + .9 * back) * (.45 + .55 * uStorm);
+  vec3 col = mix(deep + sss, refl, F);
+  float spec = pow(max(dot(R, uSun), 0.), 60.) * .5 + pow(max(dot(R, uSun), 0.), 10.) * .07;
+  col += vec3(1.,.9,.74) * spec * mix(.9, .45, uStorm) * (.4 + .6 * cs);
+  // foam: crests that fold over, the wake and the bow wave
+  float fn = vn(vXZ * .62 + vec2(uT * .05, 0.)) * .55 + vn(vXZ * 2.1 - vec2(0., uT * .08)) * .3 + vn(vXZ * 6.3) * .15;
+  float foam = smoothstep(.97, .5, vJ) * smoothstep(.36, .72, fn) * uFoam;
+  vec2 lp = vPos.xz;
+  float wx = -lp.x - 4.8;
+  if (wx > 0.) {
+    float kel = abs(lp.y) - (1.25 + wx * .33);
+    float wk = exp(-wx * .03) * (smoothstep(1.4, .0, abs(kel)) * .55 + smoothstep(1.3 + wx * .06, .2, abs(lp.y)) * .8);
+    foam = max(foam, wk * smoothstep(.3, .75, fn) * uSpeed);
+  }
+  if (lp.x > -5.2 && lp.x < 5.6) {
+    float e = abs(abs(lp.y) - hullW(lp.x) * .96);
+    float bw = smoothstep(.55, .05, e) * (.35 + .65 * smoothstep(-2., 4.5, lp.x));
+    foam = max(foam, bw * smoothstep(.25, .7, fn) * uSpeed);
+  }
+  float lit = .55 + .45 * max(N.y, 0.);
+  col = mix(col, vec3(.80,.84,.86) * mix(1., .72, uStorm) * lit, clamp(foam, 0., 1.) * .92);
+  float fog = 1. - exp(-dist * mix(.0013, .0019, uStorm));
+  col = mix(col, fogCol(-V), fog);
+  gl_FragColor = vec4(col, 1.);
+}`;
+const VS_SOLID = `
+attribute vec3 aP, aN; attribute float aM;
+uniform mat4 uVP, uM;
+varying vec3 vW, vNr, vL; varying float vMat;
+void main(){ vec4 w = uM * vec4(aP, 1.); vW = w.xyz; vNr = (uM * vec4(aN, 0.)).xyz; vL = aP; vMat = aM; gl_Position = uVP * w; }`;
+const FS_SOLID = `
+uniform vec3 uCam;
+varying vec3 vW, vNr, vL; varying float vMat;
+void main(){
+  vec3 base; float sp = .05, sh = 30.;
+  if (vMat < .5) { base = vec3(.80,.80,.77); sp = .28; sh = 60.; }
+  else if (vMat < 1.5) { float pl = fract(vL.z * 8.5); float seam = smoothstep(0., .07, pl) * smoothstep(1., .93, pl);
+    base = mix(vec3(.16,.11,.07), vec3(.50,.36,.22), seam) * (.86 + .22 * vn(vL.xz * vec2(1.3, 8.5))); }
+  else if (vMat < 2.5) { base = vec3(.40,.22,.10) * (.9 + .2 * vn(vL.xy * vec2(2., 22.) + vL.z * 3.)); sp = .4; sh = 50.; }
+  else if (vMat < 3.5) { base = vec3(.035,.045,.055); sp = .5; sh = 90.; }
+  else if (vMat < 4.5) { base = vec3(.58,.60,.63); sp = .6; sh = 40.; }
+  else { base = vec3(.70,.10,.08); }
+  vec3 V = normalize(uCam - vW);
+  vec3 N = normalize(vNr); if (vMat > 4.5 && dot(N, V) < 0.) N = -N;
+  float dif = max(dot(N, uSun), 0.);
+  vec3 amb = mix(vec3(.09,.12,.13), vec3(.42,.46,.51) * mix(1., .72, uStorm), N.y * .5 + .5);
+  vec3 col = base * (amb + vec3(1.,.9,.76) * dif * mix(.62, .42, uStorm));
+  vec3 H = normalize(uSun + V);
+  col += vec3(1.,.93,.82) * pow(max(dot(N, H), 0.), sh) * sp * mix(.8, .5, uStorm);
+  col *= mix(.55, 1., smoothstep(-.3, .7, vW.y));
+  float dist = length(uCam - vW);
+  col = mix(col, fogCol(-V), 1. - exp(-dist * .0016));
+  gl_FragColor = vec4(col, 1.);
+}`;
+const VS_SAIL = `
+attribute vec3 aP, aN; attribute vec2 aUV, aCp;
+uniform mat4 uVP, uM;
+varying vec3 vW, vNr; varying vec2 vUV, vCp;
+void main(){ vec4 w = uM * vec4(aP, 1.); vW = w.xyz; vNr = (uM * vec4(aN, 0.)).xyz; vUV = aUV; vCp = aCp; gl_Position = uVP * w; }`;
+const FS_SAIL = `
+uniform vec3 uCam; uniform float uQ, uTint, uWA, uArc, uPass; uniform sampler2D uWord; uniform vec4 uWH, uWL; uniform vec3 uColH, uColL;
+varying vec3 vW, vNr; varying vec2 vUV, vCp;
+// a label printed on the cloth: r — letters, g — dark rim, b — soft halo; R = (centre along the cloth, centre height, width, height) in metres
+vec4 label(vec4 R, vec2 sy, float dir, float bias){ return texture2D(uWord, vec2(.5 + dir * (sy.x - R.x) / R.z, .5 - (sy.y - R.y) / R.w), bias); }
+void main(){
+  vec3 N = normalize(vNr), V = normalize(uCam - vW);
+  float side = dot(N, V);
+  vec3 Nf = side > 0. ? N : -N;
+  float cp = side > 0. ? vCp.y : vCp.x;           // y — the front (leeward) face, x — the back (windward) face
+  float P = cp > 0. ? cp * uQ / ${CP_HI.toFixed(2)} : cp * uQ / ${CP_LO.toFixed(2)};
+  vec3 cloth = vec3(.90,.89,.86);
+  float sv = fract(vUV.y * 12. + vUV.x * .9);
+  float seam = 1. - .2 * (1. - smoothstep(0., .035, min(sv, 1. - sv)));
+  float tape = 1. - .22 * (1. - smoothstep(.0, .02, min(vUV.x, 1. - vUV.x))) - .18 * (1. - smoothstep(0., .015, vUV.y));
+  float dif = max(dot(Nf, uSun), 0.), trans = max(dot(-Nf, uSun), 0.);
+  vec3 amb = mix(vec3(.22,.25,.28), vec3(.56,.60,.65) * mix(1., .76, uStorm), Nf.y * .5 + .5);
+  vec3 col = cloth * (amb + vec3(1.,.9,.76) * (dif * .5 + trans * .42) * mix(1., .7, uStorm)) * seam * tape;
+  float w = clamp(abs(P), 0., 1.);
+  vec3 tint = pcol(P);
+  col = mix(col, tint * (.45 + .55 * dot(col, vec3(.333))), w * .55 * uTint);
+  col += tint * w * .06 * uTint;
+  // the two words: each is printed on its own face and reads correctly from that side (the windward reader has the bow on the right);
+  // the word on the other face shows through the cloth, mirrored and soft
+  vec2 sy = vec2(vUV.x * uArc * ${C0.toFixed(3)} * ((1. - vUV.y) * (1. + .25 * vUV.y) + .06 * vUV.y), vUV.y * ${SAIL_H.toFixed(3)});
+  vec4 tH = label(uWH, sy, -1., 0.), tL = label(uWL, sy, 1., 0.), gH = label(uWH, sy, -1., 1.3), gL = label(uWL, sy, 1., 1.3);
+  bool lee = side > 0.;
+  vec4 own = lee ? tL : tH, gh = lee ? gH : gL; vec3 oc = lee ? uColL : uColH, gc = lee ? uColH : uColL;
+  col = mix(col, col * mix(vec3(1.), gc, .75) * .6, clamp(gh.r + .5 * gh.g, 0., 1.) * .55 * uWA);
+  col = mix(col, mix(vec3(1.), oc, .3) * (.6 + .4 * dot(col, vec3(.333))), own.b * .3 * uWA);
+  col = mix(col, vec3(.03,.045,.065), own.g * .9 * uWA);
+  col = mix(col, oc * (.95 + .1 * dif), own.r * uWA);
+  float dist = length(uCam - vW), fg = 1. - exp(-dist * .0016);
+  if (uPass > .5) { // second pass, after the flow: the letters of the near word stay readable through the streamlines
+    float ar = own.g * .9 * (1. - own.r), A = (own.r + ar) * uWA * .92;
+    vec3 wc = (oc * (.95 + .1 * dif) * own.r + vec3(.03,.045,.065) * ar) / max(own.r + ar, 1e-3);
+    gl_FragColor = vec4(mix(wc, fogCol(-V), fg), A); return;
+  }
+  col = mix(col, fogCol(-V), fg);
+  gl_FragColor = vec4(col, 1.);
+}`;
+const VS_RIB = `
+attribute vec3 aP, aQ; attribute vec4 aD; attribute float aF;
+uniform mat4 uVP, uM; uniform vec2 uRes; uniform float uFoc, uWw, uMinPx, uMaxPx, uMode, uPh, uQ, uVis; uniform vec3 uCol;
+varying vec4 vC; varying float vS;
+void main(){
+  vec4 c0 = uVP * uM * vec4(aP, 1.), c1 = uVP * uM * vec4(aQ, 1.);
+  vec2 s0 = c0.xy / c0.w * uRes, s1 = c1.xy / c1.w * uRes, d = s1 - s0;
+  d = dot(d, d) > 1e-8 ? normalize(d) : vec2(1., 0.);
+  float px = clamp(uWw * uFoc / max(c0.w, .1), uMinPx, uMaxPx);
+  c0.xy += vec2(-d.y, d.x) * aD.x * px / uRes * c0.w;
+  gl_Position = c0; vS = aD.x;
+  if (uMode < .5) {
+    float f = fract((uPh - aD.y) / 3.2 + aD.w);
+    float head = f < .4 ? pow(1. - f / .4, 1.5) : smoothstep(.93, 1., f);  // a soft comet that runs with the air: faster and longer where the air is faster
+    vC = vec4(head, 0., 0., aF * uVis);
+  } else vC = vec4(uCol, uVis);
+}`;
+const FS_RIB = `
+uniform float uAlpha, uMode;
+varying vec4 vC; varying float vS;
+void main(){
+  float a = abs(vS);
+  if (uMode < .5) {
+    float h = vC.r;
+    vec3 core = mix(vec3(.15,.21,.31), vec3(.36,.48,.66), h);
+    vec3 col = mix(core, vec3(.66,.73,.82), smoothstep(.52, .8, a) * (1. - .6 * h));
+    gl_FragColor = vec4(col, vC.a * uAlpha * smoothstep(1., .84, a) * (.7 + .3 * h));
+  } else gl_FragColor = vec4(vC.rgb, vC.a * uAlpha * smoothstep(1., .3, abs(vS)));
+}`;
+
+let PR = {}, MESH = {}, enabledAttr = 0;
+function mkProg(vs, fs) {
+  const p = gl.createProgram();
+  for (const [t, src] of [[gl.VERTEX_SHADER, GLSL_HEAD + vs], [gl.FRAGMENT_SHADER, GLSL_HEAD + fs]]) {
+    const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { console.error(gl.getShaderInfoLog(s) + '\n' + src.split('\n').map((l, i) => (i + 1) + ': ' + l).join('\n')); throw new Error('shader'); }
+    gl.attachShader(p, s);
+  }
+  gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { console.error(gl.getProgramInfoLog(p)); throw new Error('link'); }
+  const u = {}, a = {};
+  for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i < n; i++) { const inf = gl.getActiveUniform(p, i); u[inf.name.replace(/\[0\]$/, '')] = gl.getUniformLocation(p, inf.name); }
+  for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_ATTRIBUTES); i < n; i++) { const inf = gl.getActiveAttrib(p, i); a[inf.name] = gl.getAttribLocation(p, inf.name); }
+  return { p, u, a };
+}
+function mkMesh(layout, data, idx, dynamic) {
+  const stride = layout.reduce((s, l) => s + l[1], 0);
+  const vbo = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.bufferData(gl.ARRAY_BUFFER, data, dynamic ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW);
+  let ibo = null, count = data.length / stride;
+  if (idx) { ibo = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW); count = idx.length; }
+  return { vbo, ibo, count, layout, stride, data };
+}
+function drawMesh(prog, m, mode) {
+  gl.bindBuffer(gl.ARRAY_BUFFER, m.vbo);
+  let off = 0, mask = 0;
+  for (const [nm, sz] of m.layout) { const loc = prog.a[nm]; if (loc !== undefined && loc >= 0) { gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, sz, gl.FLOAT, false, m.stride * 4, off * 4); mask |= 1 << loc; } off += sz; }
+  for (let i = 0; i < 16; i++) if ((enabledAttr & (1 << i)) && !(mask & (1 << i))) gl.disableVertexAttribArray(i);
+  enabledAttr = mask;
+  if (m.ibo) { gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.ibo); gl.drawElements(mode === undefined ? gl.TRIANGLES : mode, m.count, gl.UNSIGNED_SHORT, 0); }
+  else gl.drawArrays(mode === undefined ? gl.TRIANGLES : mode, 0, m.count);
+}
+/* ribbons: a polyline becomes a strip that always faces the camera */
+function ribbons(lines) { // lines: [{pts:[[x,y,z],...], t:[], cp:[], ph, fade:[]}]
+  let nv = 0; for (const L of lines) nv += L.pts.length * 2;
+  const data = new Float32Array(nv * 11), idx = [];
+  let o = 0, v = 0;
+  for (const L of lines) {
+    const P = L.pts, n = P.length;
+    for (let i = 0; i < n; i++) {
+      const q = i < n - 1 ? P[i + 1] : add(P[i], sub(P[i], P[i - 1]));
+      for (const s of [-1, 1]) { data.set([P[i][0], P[i][1], P[i][2], q[0], q[1], q[2], s, L.t ? L.t[i] : 0, L.cp ? L.cp[i] : 0, L.ph || 0, L.fade ? L.fade[i] : 1], o); o += 11; }
+      if (i < n - 1) { const a = v + i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+    }
+    v += n * 2;
+  }
+  return mkMesh([['aP', 3], ['aQ', 3], ['aD', 4], ['aF', 1]], data, new Uint16Array(idx));
+}
+
+/* ---- matrices (column-major) ---- */
+function mPersp(fy, asp, n, f) { const t = 1 / Math.tan(fy / 2), nf = 1 / (n - f); return new Float32Array([t / asp, 0, 0, 0, 0, t, 0, 0, 0, 0, (f + n) * nf, -1, 0, 0, 2 * f * n * nf, 0]); }
+function mLook(e, c, u) { const z = norm(sub(e, c)), x = norm(cross(u, z)), y = cross(z, x); return new Float32Array([x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -dot(x, e), -dot(y, e), -dot(z, e), 1]); }
+function mMul(a, b) { const o = new Float32Array(16); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { let s = 0; for (let k = 0; k < 4; k++) s += a[i + 4 * k] * b[k + 4 * j]; o[i + 4 * j] = s; } return o; }
+function mBoat(heave, roll, pitch) { // T(0,heave,0)·Rx(roll)·Rz(pitch)
+  const cr = Math.cos(roll), sr = Math.sin(roll), cp = Math.cos(pitch), sp = Math.sin(pitch);
+  // Rz(pitch): x' = x cp − y sp, y' = x sp + y cp ; then Rx(roll): y'' = y' cr − z sr, z'' = y' sr + z cr
+  return new Float32Array([cp, sp * cr, sp * sr, 0, -sp, cp * cr, cp * sr, 0, 0, -sr, cr, 0, 0, heave, 0, 1]);
+}
+const xform = (m, p) => [m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12], m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13], m[2] * p[0] + m[6] * p[1] + m[10] * p[2] + m[14]];
+const xformInv = (m, p) => { const d = [p[0] - m[12], p[1] - m[13], p[2] - m[14]]; return [m[0] * d[0] + m[1] * d[1] + m[2] * d[2], m[4] * d[0] + m[5] * d[1] + m[6] * d[2], m[8] * d[0] + m[9] * d[1] + m[10] * d[2]]; };
+
+/* =====================================================================
+ *  State
+ * ===================================================================== */
+const S = {
+  phase: 'title', t: 0, dt: 0, s: .32, w: .32, sea: .3, speed: 1.2, off: [0, 0], cloud: [0, 0],
+  heel: 0, roll: 0, pitch: 0, heave: 0, vRoll: 0, vPitch: 0, vHeave: 0,
+  moved: false, toast: null, toastEnd: 0, quality: 1, fpsAcc: 0, fpsN: 0, introT: 0, wordsA: 0, uiOn: false, reduce: false
+};
+const DEF = { az: 145 * D2R, el: 24 * D2R, dist: 25 };
+// the «view» button walks round three telling views: the windward word · along the flow from astern (the air wraps the belly) · the leeward word
+const VIEWS = [DEF, { az: 210 * D2R, el: 26 * D2R, dist: 25 }, { az: 300 * D2R, el: 18 * D2R, dist: 25 }];
+let viewI = 0;
+const CAM = { az: 116 * D2R, el: 7 * D2R, dist: 40, vAz: 0, vEl: 0, target: [-.4, 5.4, -1.6], look: 7 * D2R, tween: null };
+const LV = [.15, .32, .49, .66, .83];       // heights of the stream sheets (fraction of the luff)
+
+/* ---- waves: two long swells that never stop and a wind sea that grows with the wind ---- */
+const WAVES = (() => {
+  const wd = Math.atan2(-Math.sin(BETA), -Math.cos(BETA)); // waves run with the wind
+  const W = [];
+  const sw = Math.atan2(-.3, -.95);
+  W.push({ a: sw, L: 64, A: .42, sw: 1 }, { a: sw + .25, L: 43, A: .26, sw: 1 });
+  [[27, -.35], [17, .3], [11, -.12], [7.2, .48], [4.6, -.55], [2.9, .18]].forEach(([L, da], i) => W.push({ a: wd + da, L, A: .031 * L, sw: 0 }));
+  return W.map((w, i) => { const k = TAU / w.L; return { dx: Math.cos(w.a), dz: Math.sin(w.a), k, A: w.A, om: Math.sqrt(9.81 * k), ph: i * 1.93, Q: Math.min(1, .11 / (k * w.A)), sw: w.sw }; });
+})();
+const RIPS = (() => { const wd = Math.atan2(-Math.sin(BETA), -Math.cos(BETA)); return [[2.6, .2], [1.7, -.5], [1.15, .7], [.8, -.15], [.55, .95], [.4, -.8]].map(([L, da]) => ({ dx: Math.cos(wd + da), dz: Math.sin(wd + da), k: TAU / L })); })();
+const uW = new Float32Array(32), uW2 = new Float32Array(32), uR = new Float32Array(24);
+function waveAmp(w) { return w.sw ? w.A * (.55 + .45 * S.sea) : w.A * Math.pow(S.sea, 1.5); }
+function seaH(x, z) { let h = 0; for (const w of WAVES) h += waveAmp(w) * Math.sin(w.k * (w.dx * (x + S.off[0]) + w.dz * (z + S.off[1])) - w.om * S.t + w.ph); return h; }
+
+/* =====================================================================
+ *  Build the scene
+ * ===================================================================== */
+let SAIL = null, PEN = null, SAIL_ARC = 1;
+const SR = 24, SC = 28; // sail grid: rows up the luff, columns along the chord
+function buildFlow() {
+  const sheets = [];
+  for (const v of LV) {
+    const F = sailF(v), f = FOIL.make(F.alc), k = F.c / FOIL.cl; // metres per unit of the section plane
+    const ps = FOIL.psi(f, 2.002, 0), e = [f.ca, f.sa], p = [-f.sa, f.ca], lines = [];
+    const R0 = 6.2, R1 = 6.8, ds = .045;
+    for (const dps of [-1.75, -1.25, -.82, -.46, -.2, .09, .22, .4, .64, .95, 1.35, 1.85]) {
+      const target = ps + dps;
+      let lo = -12, hi = 12;
+      for (let it = 0; it < 48; it++) { const m = (lo + hi) / 2; if (FOIL.psi(f, -R0 * e[0] + m * p[0], -R0 * e[1] + m * p[1]) < target) lo = m; else hi = m; }
+      let x = -R0 * e[0] + lo * p[0], y = -R0 * e[1] + lo * p[1], t = 0;
+      const pts = [], ts = [], cps = [];
+      const dir = (x, y) => { const u = FOIL.vel(f, x, y), s = Math.hypot(u[0], u[1]) || 1e-6; return [u[0] / s, u[1] / s, s]; };
+      for (let n = 0; n < 900; n++) {
+        const d1 = dir(x, y);
+        const C = FOIL.toC(x, y), wp = sailP(C[0], C[1], v);
+        pts.push(wp); ts.push(t * k); cps.push(1 - d1[2] * d1[2]);
+        if (x * e[0] + y * e[1] > R1) break;
+        const d2 = dir(x + d1[0] * ds / 2, y + d1[1] * ds / 2), d3 = dir(x + d2[0] * ds / 2, y + d2[1] * ds / 2), d4 = dir(x + d3[0] * ds, y + d3[1] * ds);
+        x += ds / 6 * (d1[0] + 2 * d2[0] + 2 * d3[0] + d4[0]); y += ds / 6 * (d1[1] + 2 * d2[1] + 2 * d3[1] + d4[1]);
+        t += ds / Math.max(d2[2], .02);
+      }
+      const N = pts.length, fade = pts.map((_, i) => sstep(0, .14, i / N) * sstep(1, .8, i / N));
+      lines.push({ pts, t: ts, cp: cps, ph: Math.random(), fade });
+    }
+    sheets.push(ribbons(lines));
+  }
+  return sheets;
+}
+function buildSailStatic() {
+  const nV = SR * SC, data = new Float32Array(nV * 10), idx = [];
+  const rows = [];
+  for (let i = 0; i < SR; i++) {
+    const v = i / (SR - 1), F = sailF(v), fc = FOIL.faces(F.alc), row = [];
+    for (let j = 0; j < SC; j++) {
+      const X = j / (SC - 1), up = FOIL.at(fc.up, X), lo = FOIL.at(fc.lo, X);
+      row.push({ X, Ym: (up[1] + lo[1]) / 2, cpW: X < .06 ? Math.max(lo[2], 0) : lo[2], cpL: up[2] });
+    }
+    rows.push(row);
+  }
+  // distance along the cloth from the mast (a fraction of the whole arc): the letters printed on it keep their shape
+  const r0 = rows[0], arc = [0];
+  for (let j = 1; j < SC; j++) arc.push(arc[j - 1] + Math.hypot(r0[j].X - r0[j - 1].X, r0[j].Ym - r0[j - 1].Ym));
+  SAIL_ARC = arc[SC - 1];
+  for (let i = 0; i < SR; i++) for (let j = 0; j < SC; j++) { const o = (i * SC + j) * 10, r = rows[i][j]; data[o + 6] = arc[j] / SAIL_ARC; data[o + 7] = i / (SR - 1); data[o + 8] = r.cpW; data[o + 9] = r.cpL; }
+  for (let i = 0; i < SR - 1; i++) for (let j = 0; j < SC - 1; j++) { const a = i * SC + j; idx.push(a, a + SC, a + 1, a + 1, a + SC, a + SC + 1); }
+  return { rows, mesh: mkMesh([['aP', 3], ['aN', 3], ['aUV', 2], ['aCp', 2]], data, new Uint16Array(idx), true), pos: new Array(nV) };
+}
+function updateSail() {
+  const fill = sstep(.0, .3, S.w), camb = .22 + .78 * fill, flap = (1 - fill) * .9, d = SAIL.mesh.data, P = SAIL.pos;
+  for (let i = 0; i < SR; i++) {
+    const v = i / (SR - 1);
+    for (let j = 0; j < SC; j++) {
+      const r = SAIL.rows[i][j];
+      const fl = flap * .06 * Math.sin(r.X * 9 - S.t * 6.5 + v * 3) * r.X * (1 - .5 * v) + flap * .03 * Math.sin(S.t * 2.3 + v * 5);
+      P[i * SC + j] = sailP(r.X, r.Ym * camb * (.5 + .5 * sstep(0, .12, v)) + fl, v); // the foot is held flatter by the boom
+    }
+  }
+  for (let i = 0; i < SR; i++) for (let j = 0; j < SC; j++) {
+    const k = i * SC + j, p = P[k];
+    const du = sub(P[i * SC + Math.min(j + 1, SC - 1)], P[i * SC + Math.max(j - 1, 0)]), dv = sub(P[Math.min(i + 1, SR - 1) * SC + j], P[Math.max(i - 1, 0) * SC + j]);
+    let n = norm(cross(du, dv)); const F = sailF(i / (SR - 1)); if (dot(n, F.n) < 0) n = scl(n, -1); // normal points to the front (leeward) face
+    const o = k * 10; d[o] = p[0]; d[o + 1] = p[1]; d[o + 2] = p[2]; d[o + 3] = n[0]; d[o + 4] = n[1]; d[o + 5] = n[2];
+  }
+  gl.bindBuffer(gl.ARRAY_BUFFER, SAIL.mesh.vbo); gl.bufferSubData(gl.ARRAY_BUFFER, 0, d);
+}
+function buildPennant() { const NP = 14; return { n: NP, mesh: mkMesh([['aP', 3], ['aN', 3], ['aM', 1]], new Float32Array(NP * 2 * 7), (() => { const ix = []; for (let i = 0; i < NP - 1; i++) { const a = i * 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } return new Uint16Array(ix); })(), true) }; }
+function updatePennant() {
+  const NP = PEN.n, d = PEN.mesh.data, wv = [-Math.cos(BETA), 0, -Math.sin(BETA)], sw = sstep(0, .25, S.w);
+  const dir = norm(add(scl(wv, sw), [0, -(1 - sw) - .12 * sw, 0])), side = norm(cross(dir, [0, 1, 0])), up = norm(cross(side, dir));
+  const L = 1.9, top = [XM, MAST_TOP + .08, 0], amp = .07 + .22 * S.w, om = 4 + 10 * S.w;
+  for (let i = 0; i < NP; i++) {
+    const u = i / (NP - 1), wob = Math.sin(u * 7 - S.t * om) * amp * u, hgt = .26 * (1 - u) + .015;
+    const c = add(add(top, scl(dir, u * L)), scl(side, wob));
+    for (const s of [0, 1]) { const p = add(c, scl(up, s ? -hgt : 0)), o = (i * 2 + s) * 7; d[o] = p[0]; d[o + 1] = p[1]; d[o + 2] = p[2]; d[o + 3] = side[0]; d[o + 4] = side[1]; d[o + 5] = side[2]; d[o + 6] = MAT.flag; }
+  }
+  gl.bindBuffer(gl.ARRAY_BUFFER, PEN.mesh.vbo); gl.bufferSubData(gl.ARRAY_BUFFER, 0, d);
+}
+function buildSea() {
+  const R = [0]; let r = 0, dr = .3;
+  for (let i = 0; i < 74; i++) { r += dr; R.push(r); }
+  for (let i = 0; i < 96; i++) { dr *= 1.05; r += dr; R.push(r); }
+  R.push(1800, 7000);
+  const NA = 200, data = [0, 0], idx = [];
+  for (let i = 1; i < R.length; i++) for (let j = 0; j < NA; j++) { const a = j / NA * TAU; data.push(Math.cos(a) * R[i], Math.sin(a) * R[i]); }
+  for (let j = 0; j < NA; j++) idx.push(0, 1 + j, 1 + (j + 1) % NA);
+  for (let i = 1; i < R.length - 1; i++) for (let j = 0; j < NA; j++) {
+    const a = 1 + (i - 1) * NA + j, b = 1 + (i - 1) * NA + (j + 1) % NA, c = a + NA, e = b + NA; idx.push(a, c, b, b, c, e);
+  }
+  return mkMesh([['aP', 2]], new Float32Array(data), new Uint16Array(idx));
+}
+function initGL() {
+  PR.sky = mkProg(VS_SKY, FS_SKY); PR.sea = mkProg(VS_SEA, FS_SEA); PR.solid = mkProg(VS_SOLID, FS_SOLID); PR.sail = mkProg(VS_SAIL, FS_SAIL); PR.rib = mkProg(VS_RIB, FS_RIB);
+  MESH.sky = mkMesh([['aP', 2]], new Float32Array([-1, -1, 3, -1, -1, 3]));
+  MESH.sea = buildSea();
+  const g = buildBoat(), nv = g.p.length / 3, bd = new Float32Array(nv * 7);
+  for (let i = 0; i < nv; i++) bd.set([g.p[i * 3], g.p[i * 3 + 1], g.p[i * 3 + 2], g.n[i * 3], g.n[i * 3 + 1], g.n[i * 3 + 2], g.m[i]], i * 7);
+  MESH.boat = mkMesh([['aP', 3], ['aN', 3], ['aM', 1]], bd, new Uint16Array(g.i));
+  MESH.rig = ribbons(RIG().map(pts => ({ pts })));
+  MESH.flow = buildFlow();
+  SAIL = buildSailStatic(); PEN = buildPennant();
+  buildWordTex(WTX.text);
+}
+
+/* =====================================================================
+ *  Camera and frame
+ * ===================================================================== */
+let VW = 1, VH = 1, DPR = 1;
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  document.body.classList.toggle('portrait', w / h < .82 || w < 600);
+  DPR = Math.min(devicePixelRatio || 1, w * h > 1.6e6 ? 1.5 : 2) * S.quality;
+  VW = Math.max(1, Math.round(w * DPR)); VH = Math.max(1, Math.round(h * DPR));
+  if (cv.width !== VW || cv.height !== VH) { cv.width = VW; cv.height = VH; }
+}
+const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+function camFrame() {
+  const asp = VW / VH, port = asp < .82;
+  const fovY = port ? 60 * D2R : asp < 1.2 ? 54 * D2R : 48 * D2R;
+  const dist = CAM.dist * (port ? 1.28 : asp < 1.2 ? 1.08 : 1);
+  const ce = Math.cos(CAM.el), T = CAM.target;
+  const eye = [T[0] + dist * ce * Math.cos(CAM.az), T[1] + dist * Math.sin(CAM.el), T[2] + dist * ce * Math.sin(CAM.az)];
+  // look a little above the boat, so that the sky and the horizon stay in the picture (less so from high above)
+  const th = CAM.look * (1 - sstep(38 * D2R, 70 * D2R, CAM.el)), lift = dist * Math.sin(CAM.el) - dist * ce * Math.tan(CAM.el - th), aim = [T[0], T[1] + lift, T[2]];
+  const P = mPersp(fovY, asp, .3, 8000);
+  // on a phone the slider takes the lower right corner: shift the picture up a little
+  if (port) P[9] = -.1;
+  const V = mLook(eye, aim, [0, 1, 0]);
+  const f = norm(sub(aim, eye)), r = norm(cross(f, [0, 1, 0])), u = cross(r, f);
+  return { eye, VP: mMul(P, V), f, r, u, tanY: Math.tan(fovY / 2), asp, fovY, shiftY: port ? -.1 : 0 };
+}
+function stepCam(dt) {
+  if (CAM.tween) {
+    const tw = CAM.tween; tw.t += dt / tw.dur; const k = ease(Math.min(1, tw.t));
+    let da = tw.az1 - tw.az0; da = ((da + Math.PI) % TAU + TAU) % TAU - Math.PI;
+    CAM.az = tw.az0 + da * k; CAM.el = lerp(tw.el0, tw.el1, k); CAM.dist = lerp(tw.d0, tw.d1, k);
+    if (tw.t >= 1) CAM.tween = null;
+  } else if (!PTR.size) {
+    CAM.az += CAM.vAz * dt; CAM.el += CAM.vEl * dt; const k = Math.exp(-dt * 3.2); CAM.vAz *= k; CAM.vEl *= k;
+  }
+  if (S.phase === 'title') CAM.az += dt * .045;
+  CAM.el = clamp(CAM.el, 3 * D2R, 87 * D2R); CAM.dist = clamp(CAM.dist, 11, 95);
+}
+function camTo(az, el, dist, dur) { CAM.tween = { t: 0, dur, az0: CAM.az, az1: az, el0: CAM.el, el1: el, d0: CAM.dist, d1: dist }; CAM.vAz = CAM.vEl = 0; }
+
+function stepWorld(dt) {
+  S.t += dt;
+  S.w += (S.s - S.w) * (1 - Math.exp(-dt * 4.5));
+  const q = S.w * S.w;
+  S.sea += (S.w - S.sea) * (1 - Math.exp(-dt * .5));   // the sea builds up slowly
+  S.speed += (.15 + 4.3 * S.w - S.speed) * (1 - Math.exp(-dt * .45));
+  S.off[0] += S.speed * dt;
+  const wv = [-Math.cos(BETA), -Math.sin(BETA)];
+  S.cloud[0] += wv[0] * dt * (.004 + .03 * S.w); S.cloud[1] += wv[1] * dt * (.004 + .03 * S.w);
+  // heel from the pressure difference, plus the waves
+  const hb = seaH(4, 0), hs = seaH(-4, 0), hp = seaH(.3, -1.45), hst = seaH(.3, 1.45), hc = (hb + hs + hp + hst) / 4;
+  const tgtRoll = -(26 * D2R) * q + Math.atan2(hst - hp, 2.9) * .55 + Math.sin(S.t * .9) * .012 * (1 - S.w);
+  const tgtPitch = Math.atan2(hb - hs, 8) * .65, tgtHeave = hc * .85 - .02;
+  const spring = (x, v, tg, k, c) => { const a = (tg - x) * k - v * c; v += a * dt; return [x + v * dt, v]; };
+  [S.roll, S.vRoll] = spring(S.roll, S.vRoll, tgtRoll, 9, 4.2);
+  [S.pitch, S.vPitch] = spring(S.pitch, S.vPitch, tgtPitch, 10, 4.5);
+  [S.heave, S.vHeave] = spring(S.heave, S.vHeave, tgtHeave, 12, 5);
+  // wave uniforms
+  for (let i = 0; i < 8; i++) { const w = WAVES[i]; uW.set([w.dx, w.dz, w.k, waveAmp(w)], i * 4); uW2.set([w.om, w.ph, w.Q, 0], i * 4); }
+  for (let i = 0; i < 6; i++) { const r = RIPS[i]; uR.set([r.dx, r.dz, r.k, (.045 + .2 * S.w) / r.k / 2.4], i * 4); }
+}
+
+let lastCam = null, MB = null;
+function render() {
+  resize();
+  const C = camFrame(); lastCam = C;
+  const q = S.w * S.w, storm = sstep(.15, 1, S.w) * .85 + .1;
+  const sun = norm([.83, .12, -.54]);
+  gl.viewport(0, 0, VW, VH);
+  gl.clearColor(.1, .12, .14, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  const common = p => { gl.useProgram(p.p); if (p.u.uSun) gl.uniform3fv(p.u.uSun, sun); if (p.u.uStorm) gl.uniform1f(p.u.uStorm, storm); if (p.u.uCam) gl.uniform3fv(p.u.uCam, C.eye); if (p.u.uVP) gl.uniformMatrix4fv(p.u.uVP, false, C.VP); };
+  // sky
+  gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.disable(gl.BLEND);
+  let p = PR.sky; common(p);
+  gl.uniform3fv(p.u.uCR, C.r); gl.uniform3fv(p.u.uCU, C.u); gl.uniform3fv(p.u.uCF, add(C.f, scl(C.u, C.shiftY * C.tanY)));
+  gl.uniform2f(p.u.uTan, C.tanY * C.asp, C.tanY); gl.uniform2fv(p.u.uCloud, S.cloud);
+  drawMesh(p, MESH.sky);
+  // sea
+  gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.depthFunc(gl.LEQUAL);
+  p = PR.sea; common(p);
+  gl.uniform2fv(p.u.uOff, S.off); gl.uniform1f(p.u.uT, S.t); gl.uniform4fv(p.u.uW, uW); gl.uniform4fv(p.u.uW2, uW2); gl.uniform4fv(p.u.uR, uR);
+  gl.uniform1f(p.u.uFoam, sstep(.3, 1, S.sea) * 1.1); gl.uniform1f(p.u.uSpeed, sstep(.4, 4.5, S.speed)); gl.uniform1f(p.u.uRip, 1); gl.uniform2fv(p.u.uCloud, S.cloud);
+  drawMesh(p, MESH.sea);
+  // boat
+  MB = mBoat(S.heave, S.roll, S.pitch);
+  p = PR.solid; common(p); gl.uniformMatrix4fv(p.u.uM, false, MB);
+  drawMesh(p, MESH.boat);
+  updatePennant(); drawMesh(p, PEN.mesh);
+  // sail
+  updateSail();
+  p = PR.sail; common(p); gl.uniformMatrix4fv(p.u.uM, false, MB); gl.uniform1f(p.u.uQ, q); gl.uniform1f(p.u.uTint, S.wordsA);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, WTX.tex); gl.uniform1i(p.u.uWord, 0); gl.uniform1f(p.u.uWA, S.wordsA); gl.uniform1f(p.u.uArc, SAIL_ARC);
+  gl.uniform4fv(p.u.uWH, wordRect('hi', q)); gl.uniform4fv(p.u.uWL, wordRect('lo', q)); gl.uniform3fv(p.u.uColH, pcol(q)); gl.uniform3fv(p.u.uColL, pcol(-q));
+  drawMesh(p, SAIL.mesh);
+  // rigging and the flow
+  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+  p = PR.rib; common(p); gl.uniformMatrix4fv(p.u.uM, false, MB);
+  const foc = (VH / 2) / C.tanY;
+  gl.uniform2f(p.u.uRes, VW / 2, VH / 2); gl.uniform1f(p.u.uFoc, foc); gl.uniform1f(p.u.uQ, q); gl.uniform1f(p.u.uPh, S.ph || 0);
+  gl.uniform1f(p.u.uMode, 1); gl.uniform3f(p.u.uCol, .09, .085, .08); gl.uniform1f(p.u.uVis, .9); gl.uniform1f(p.u.uWw, .022); gl.uniform1f(p.u.uMinPx, .9 * DPR); gl.uniform1f(p.u.uMaxPx, 4 * DPR); gl.uniform1f(p.u.uAlpha, 1);
+  drawMesh(p, MESH.rig);
+  const vis = sstep(0, .08, S.w) * S.wordsA * (1 - .45 * sstep(55 * D2R, 80 * D2R, CAM.el));
+  if (vis > .002) {
+    gl.uniform1f(p.u.uMode, 0); gl.uniform1f(p.u.uVis, vis); gl.uniform1f(p.u.uWw, .085); gl.uniform1f(p.u.uMinPx, 2.6 * DPR); gl.uniform1f(p.u.uMaxPx, 7 * DPR);
+    gl.depthFunc(gl.GREATER); gl.uniform1f(p.u.uAlpha, .3);   // behind the sail: seen faintly through the cloth
+    for (const m of MESH.flow) drawMesh(p, m);
+    gl.depthFunc(gl.LEQUAL); gl.uniform1f(p.u.uAlpha, 1);
+    for (const m of MESH.flow) drawMesh(p, m);
+  }
+  // the near word once more, over the streamlines (same sail surface, so the depth test keeps it on the cloth)
+  p = PR.sail; gl.useProgram(p.p); gl.uniform1f(p.u.uPass, 1); drawMesh(p, SAIL.mesh); gl.uniform1f(p.u.uPass, 0);
+  gl.depthMask(true); gl.disable(gl.BLEND);
+}
+
+/* ---- the two words: one label texture (letters, dark rim, soft halo), printed on both faces of the sail ---- */
+const WTX = { tex: null, tw: .7, text: 'pressure', aniso: null };
+function buildWordTex(text) {
+  WTX.text = text; if (!gl) return;
+  const TW = 1024, TH = 256, fam = getComputedStyle(document.body).fontFamily || "system-ui, 'Segoe UI', Roboto, sans-serif";
+  const layer = draw => { const c = document.createElement('canvas'); c.width = TW; c.height = TH; const x = c.getContext('2d'); x.textAlign = 'center'; x.textBaseline = 'middle'; draw(x); return x.getImageData(0, 0, TW, TH).data; };
+  let m100 = 400; layer(x => { x.font = `800 100px ${fam}`; m100 = x.measureText(text).width || 400; });
+  const fs = Math.min(150, .8 * TW / (m100 / 100)), font = `800 ${fs.toFixed(1)}px ${fam}`, y = TH / 2 + fs * .03;
+  WTX.tw = m100 / 100 * fs / TW;
+  const A = layer(x => { x.font = font; x.fillStyle = '#fff'; x.fillText(text, TW / 2, y); });
+  const B = layer(x => { x.font = font; x.lineJoin = 'round'; x.lineWidth = fs * .19; x.strokeStyle = '#fff'; x.fillStyle = '#fff'; x.strokeText(text, TW / 2, y); x.fillText(text, TW / 2, y); });
+  const G = layer(x => { x.font = font; x.shadowColor = '#fff'; x.shadowBlur = fs * .32; x.shadowOffsetX = TW * 4; x.lineJoin = 'round'; x.lineWidth = fs * .2; x.strokeStyle = '#fff'; x.fillStyle = '#fff'; for (let k = 0; k < 2; k++) { x.strokeText(text, TW / 2 - TW * 4, y); x.fillText(text, TW / 2 - TW * 4, y); } });
+  const out = new Uint8Array(TW * TH * 4);
+  for (let i = 0; i < TW * TH; i++) { out[i * 4] = A[i * 4 + 3]; out[i * 4 + 1] = B[i * 4 + 3]; out[i * 4 + 2] = G[i * 4 + 3]; out[i * 4 + 3] = 255; }
+  if (!WTX.tex) WTX.tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, WTX.tex);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, TW, TH, 0, gl.RGBA, gl.UNSIGNED_BYTE, out);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  if (WTX.aniso === null) WTX.aniso = gl.getExtension('EXT_texture_filter_anisotropic') || gl.getExtension('WEBKIT_EXT_texture_filter_anisotropic') || false;
+  if (WTX.aniso) gl.texParameterf(gl.TEXTURE_2D, WTX.aniso.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(WTX.aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+}
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => buildWordTex(WTX.text));
+// each label on the cloth: centre along the cloth, centre height, width, height (m); the width follows the pressure on its face
+function wordRect(key, q) {
+  const v = WORDS[key], arcAt = v => sailF(v).c * SAIL_ARC;
+  let W = WORD_W0 * (key === 'hi' ? Math.exp(.5 * q) : Math.exp(-.62 * q));
+  const vTop = v + .32 * W / 4 / SAIL_H;                       // the top of the letters: the sail is narrower there
+  W = Math.min(W, .8 * arcAt(vTop) / WTX.tw);
+  return [.5 * arcAt(v), v * SAIL_H, W, W / 4];
+}
+
+/* =====================================================================
+ *  Sound: wind in the rigging and the sea
+ * ===================================================================== */
+const Snd = (() => {
+  let ac = null, master, wF, wG, h1, h2, hG, sG, sF, on = true;
+  function init() {
+    if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+    try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+    const n = ac.sampleRate * 4, buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
+    let b0 = 0, b1 = 0, b2 = 0;
+    for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; b0 = .99765 * b0 + w * .099046; b1 = .963 * b1 + w * .2965164; b2 = .57 * b2 + w * 1.0526913; d[i] = (b0 + b1 + b2 + w * .1848) * .16; }
+    const src = rate => { const s = ac.createBufferSource(); s.buffer = buf; s.loop = true; s.playbackRate.value = rate; s.start(0, Math.random() * 3); return s; };
+    master = ac.createGain(); master.gain.value = on ? .8 : 0; master.connect(ac.destination);
+    wF = ac.createBiquadFilter(); wF.type = 'bandpass'; wF.Q.value = .8; wG = ac.createGain(); wG.gain.value = 0; src(1).connect(wF); wF.connect(wG); wG.connect(master);
+    hG = ac.createGain(); hG.gain.value = 0; hG.connect(master);
+    h1 = ac.createBiquadFilter(); h1.type = 'bandpass'; h1.Q.value = 22; h1.frequency.value = 760; src(1.03).connect(h1); h1.connect(hG);
+    h2 = ac.createBiquadFilter(); h2.type = 'bandpass'; h2.Q.value = 26; h2.frequency.value = 1180; src(.97).connect(h2); h2.connect(hG);
+    sF = ac.createBiquadFilter(); sF.type = 'lowpass'; sF.frequency.value = 420; sG = ac.createGain(); sG.gain.value = 0; src(.5).connect(sF); sF.connect(sG); sG.connect(master);
+  }
+  function update(w, t) {
+    if (!ac) return; const now = ac.currentTime;
+    const gust = .8 + .2 * Math.sin(t * .7) + .12 * Math.sin(t * 1.9 + 1) + .08 * Math.sin(t * 4.3);
+    wF.frequency.setTargetAtTime(220 + 900 * w * gust, now, .15);
+    wG.gain.setTargetAtTime((.015 + .55 * w * w) * gust, now, .15);
+    hG.gain.setTargetAtTime(Math.max(0, w - .55) * .5 * gust * gust, now, .2);
+    h1.frequency.setTargetAtTime(700 + 260 * w * gust, now, .2); h2.frequency.setTargetAtTime(1100 + 380 * w * gust, now, .2);
+    sG.gain.setTargetAtTime((.1 + .22 * w) * (.75 + .25 * Math.sin(t * .55)), now, .3); sF.frequency.setTargetAtTime(300 + 500 * w, now, .3);
+  }
+  function tick() { if (!ac || !on) return; const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.frequency.value = 1320; o.type = 'sine'; g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.05, t + .005); g.gain.exponentialRampToValueAtTime(.0001, t + .09); o.connect(g); g.connect(master); o.start(t); o.stop(t + .1); }
+  function toggle() { on = !on; if (ac) master.gain.setTargetAtTime(on ? .8 : 0, ac.currentTime, .05); return on; }
+  function sleep(s) { if (!ac) return; if (s) ac.suspend(); else ac.resume(); }
+  return { init, update, tick, toggle, sleep };
+})();
+
+/* =====================================================================
+ *  UI: the wind slider, the camera, languages, full screen
+ * ===================================================================== */
+const EL = { sW: $('sW'), rail: $('rail'), th: document.querySelector('#sW .th') };
+function updateSliderDOM() {
+  EL.th.style.top = ((1 - S.s) * 100).toFixed(2) + '%';
+  const c = mixc([110, 128, 152], [225, 245, 255], S.s);
+  EL.sW.style.setProperty('--tc', `${c[0] | 0},${c[1] | 0},${c[2] | 0}`);
+}
+function setS(v, user) {
+  v = clamp(v, 0, 1); if (Math.abs(v - S.s) < 1e-7) return;
+  S.s = v;
+  if (user) S.tw = null;
+  EL.sW.setAttribute('aria-valuenow', Math.round(v * 100)); EL.sW.setAttribute('aria-valuetext', Math.round(v * 100) + '%');
+  updateSliderDOM();
+}
+// the whole column takes the finger; past an end the value stops at once and the first move back moves it back (no dead zone)
+(function slider() {
+  const vs = EL.sW; let drag = false, pid = null, off = 0;
+  const raw = y => { const r = EL.rail.getBoundingClientRect(); return 1 - (y - r.top) / r.height; };
+  vs.addEventListener('pointerdown', e => {
+    if (drag) return; drag = true; pid = e.pointerId; vs.setPointerCapture(pid); vs.classList.add('drag'); vs.focus({ preventScroll: true }); Snd.init();
+    const r = EL.rail.getBoundingClientRect(), v = raw(e.clientY), half = 22 / Math.max(1, r.height);
+    off = Math.abs(v - S.s) < half ? S.s - v : 0; setS(v + off, true); e.preventDefault();
+  });
+  vs.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== pid) return;
+    let v = raw(e.clientY) + off;
+    if (v > 1) { off -= v - 1; v = 1; } else if (v < 0) { off -= v; v = 0; }
+    setS(v, true);
+  });
+  const up = e => { if (e.pointerId !== pid) return; drag = false; pid = null; vs.classList.remove('drag'); };
+  vs.addEventListener('pointerup', up); vs.addEventListener('pointercancel', up);
+  vs.addEventListener('lostpointercapture', () => { drag = false; pid = null; vs.classList.remove('drag'); });
+  vs.addEventListener('keydown', e => {
+    const st = { ArrowUp: .02, ArrowRight: .02, ArrowDown: -.02, ArrowLeft: -.02, PageUp: .1, PageDown: -.1 }[e.key];
+    if (st) { setS(S.s + st, true); e.preventDefault(); }
+    else if (e.key === 'Home') { setS(0, true); e.preventDefault(); }
+    else if (e.key === 'End') { setS(1, true); e.preventDefault(); }
+  });
+})();
+$('btnView').addEventListener('click', () => {
+  Snd.init(); Snd.tick();
+  // if the camera has been moved away, first come back to the current view; otherwise go on to the next one
+  const v = VIEWS[viewI], da = Math.abs(((CAM.az - v.az + Math.PI) % TAU + TAU) % TAU - Math.PI);
+  if (da < 4 * D2R && Math.abs(CAM.el - v.el) < 4 * D2R && Math.abs(CAM.dist - v.dist) < 2) viewI = (viewI + 1) % VIEWS.length;
+  const n = VIEWS[viewI]; camTo(n.az, n.el, n.dist, 1.6);
+});
+
+/* ---- camera: drag to turn, wheel or two fingers to zoom, double click — back to the start view ---- */
+const PTR = new Map(); let pinch0 = 0, dist0 = 0, lastTap = 0;
+cv.addEventListener('pointerdown', e => {
+  cv.setPointerCapture(e.pointerId); PTR.set(e.pointerId, { x: e.clientX, y: e.clientY }); cv.classList.add('drag'); CAM.tween = null; CAM.vAz = CAM.vEl = 0;
+  if (PTR.size === 2) { const [a, b] = [...PTR.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); dist0 = CAM.dist; }
+  if (PTR.size === 1) { const now = performance.now(); if (now - lastTap < 320 && S.phase === 'live') { viewI = 0; camTo(DEF.az, DEF.el, DEF.dist, 1.1); } lastTap = now; }
+});
+cv.addEventListener('pointermove', e => {
+  const p = PTR.get(e.pointerId); if (!p) return;
+  const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
+  if (PTR.size === 1) {
+    const k = 3.4 / Math.max(innerWidth, innerHeight);
+    CAM.az += dx * k * 1.3; CAM.el += dy * k;
+    const dt = Math.max(S.dt, 1 / 120); CAM.vAz = dx * k * 1.3 / dt * .5; CAM.vEl = dy * k / dt * .5;
+  } else if (PTR.size === 2) {
+    const [a, b] = [...PTR.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
+    if (pinch0 > 10) CAM.dist = clamp(dist0 * pinch0 / d, 11, 95);
+  }
+  if (S.phase === 'live' && !S.looked) S.looked = true;
+});
+const ptrUp = e => { PTR.delete(e.pointerId); if (!PTR.size) cv.classList.remove('drag'); if (PTR.size < 2) pinch0 = 0; };
+cv.addEventListener('pointerup', ptrUp); cv.addEventListener('pointercancel', ptrUp); cv.addEventListener('lostpointercapture', ptrUp);
+cv.addEventListener('wheel', e => { e.preventDefault(); CAM.tween = null; CAM.dist = clamp(CAM.dist * Math.exp(e.deltaY * .0012), 11, 95); }, { passive: false });
+
+
+/* =====================================================================
+ *  Languages: EN · DE · ES · RO · UA · TT · RU
+ * ===================================================================== */
+const I18N = {
+  en: { k1: 'BaseReal-OS', h1: 'Sail · Pressure', start: 'Start', note: 'Sound turns on after the click · drag to turn the scene, wheel or two fingers to zoom', crumb1: 'BaseReal-OS', crumb2: 'Wind and pressure on a sail', wind: 'wind', more: 'stronger', less: 'weaker', view: 'View', viewT: 'Next view: windward · from astern · leeward (double click — the first one)', title: 'BaseReal-OS · Sail and Pressure', aria: 'Wind strength', press: 'pressure', home: 'Back to the site', fs: 'Full screen (F)', snd: 'Sound (M)', nogl: 'This demo needs WebGL. Please open it in a recent Chrome, Edge, Firefox or Safari.' },
+  de: { k1: 'BaseReal-OS', h1: 'Segel · Druck', start: 'Start', note: 'Der Ton startet nach dem Klick · ziehen dreht die Szene, Mausrad oder zwei Finger zoomen', crumb1: 'BaseReal-OS', crumb2: 'Wind und Druck am Segel', wind: 'Wind', more: 'stärker', less: 'schwächer', view: 'Ansicht', viewT: 'Nächste Ansicht: Luv · von achtern · Lee (Doppelklick — die erste)', title: 'BaseReal-OS · Segel und Druck', aria: 'Windstärke', press: 'Druck', home: 'Zurück zur Website', fs: 'Vollbild (F)', snd: 'Ton (M)', nogl: 'Diese Demo braucht WebGL. Öffne sie bitte in einem aktuellen Chrome, Edge, Firefox oder Safari.' },
+  es: { k1: 'BaseReal-OS', h1: 'Vela · Presión', start: 'Empezar', note: 'El sonido se activa tras el clic · arrastra para girar la escena, rueda o dos dedos para acercar', crumb1: 'BaseReal-OS', crumb2: 'Viento y presión en una vela', wind: 'viento', more: 'más fuerte', less: 'más débil', view: 'Vista', viewT: 'Siguiente vista: barlovento · desde popa · sotavento (doble clic — la primera)', title: 'BaseReal-OS · Vela y presión', aria: 'Fuerza del viento', press: 'presión', home: 'Volver al sitio', fs: 'Pantalla completa (F)', snd: 'Sonido (M)', nogl: 'Esta demo necesita WebGL. Ábrela en un Chrome, Edge, Firefox o Safari recientes.' },
+  ro: { k1: 'BaseReal-OS', h1: 'Velă · Presiune', start: 'Start', note: 'Sunetul pornește după clic · trage ca să rotești scena, rotița sau două degete pentru zoom', crumb1: 'BaseReal-OS', crumb2: 'Vântul și presiunea pe velă', wind: 'vânt', more: 'mai tare', less: 'mai slab', view: 'Vedere', viewT: 'Vederea următoare: din vânt · dinspre pupă · din sub vânt (dublu clic — prima)', title: 'BaseReal-OS · Vela și presiunea', aria: 'Tăria vântului', press: 'presiune', home: 'Înapoi la site', fs: 'Ecran complet (F)', snd: 'Sunet (M)', nogl: 'Această demonstrație are nevoie de WebGL. Deschide-o într-un Chrome, Edge, Firefox sau Safari recent.' },
+  uk: { k1: 'BaseReal-OS', h1: 'Вітрило · Тиск', start: 'Почати', note: 'Звук увімкнеться після натискання · тягни, щоб повернути сцену, коліщатко або два пальці — наблизити', crumb1: 'BaseReal-OS', crumb2: 'Вітер і тиск на вітрилі', wind: 'вітер', more: 'сильніше', less: 'слабше', view: 'Вигляд', viewT: 'Наступний вигляд: навітряний · з корми · підвітряний (подвійне натискання — перший)', title: 'BaseReal-OS · Вітрило і тиск', aria: 'Сила вітру', press: 'тиск', home: 'Назад на сайт', fs: 'На весь екран (F)', snd: 'Звук (M)', nogl: 'Для цієї демки потрібен WebGL. Відкрий її в сучасному Chrome, Edge, Firefox або Safari.' },
+  tt: { k1: 'BaseReal-OS', h1: 'Җилкән · Басым', start: 'Башларга', note: 'Тавыш басканнан соң кабына · күренешне әйләндерү өчен тарт, якынайту өчен тәгәрмәч яки ике бармак', crumb1: 'BaseReal-OS', crumb2: 'Җилкәндә җил һәм басым', wind: 'җил', more: 'көчлерәк', less: 'көчсезрәк', view: 'Күренеш', viewT: 'Киләсе күренеш: җил ягы · арттан · җилсез як (ике тапкыр басу — беренчесе)', title: 'BaseReal-OS · Җилкән һәм басым', aria: 'Җил көче', press: 'басым', home: 'Сайтка кайту', fs: 'Тулы экранга (F)', snd: 'Тавыш (M)', nogl: 'Бу демога WebGL кирәк. Аны яңа Chrome, Edge, Firefox яки Safari браузерында ач.' },
+  ru: { k1: 'BaseReal-OS', h1: 'Парус · Давление', start: 'Начать', note: 'Звук включится после нажатия · тяни, чтобы повернуть сцену, колесо или два пальца — приблизить', crumb1: 'BaseReal-OS', crumb2: 'Ветер и давление на парусе', wind: 'ветер', more: 'сильнее', less: 'слабее', view: 'Вид', viewT: 'Следующий вид: с наветра · с кормы · с подветра (двойное нажатие — первый)', title: 'BaseReal-OS · Парус и давление', aria: 'Сила ветра', press: 'давление', home: 'Назад на сайт', fs: 'Во весь экран (F)', snd: 'Звук (M)', nogl: 'Для этой демки нужен WebGL. Открой её в свежем Chrome, Edge, Firefox или Safari.' }
+};
+let LANG = 'en';
+function applyLang(l) {
+  if (l === 'ua') l = 'uk';
+  LANG = I18N[l] ? l : 'en'; const D = I18N[LANG];
+  document.documentElement.lang = LANG; document.title = D.title;
+  document.querySelectorAll('[data-i]').forEach(el => { const v = D[el.dataset.i]; if (v != null) el.innerHTML = v; });
+  document.querySelectorAll('#langs button').forEach(b => b.classList.toggle('on', b.dataset.lang === LANG));
+  for (const [id, k] of [['btnHome', 'home'], ['btnFS', 'fs'], ['btnSound', 'snd'], ['btnView', 'viewT']]) { const b = $(id); b.title = D[k]; b.setAttribute('aria-label', D[k]); }
+  buildWordTex(D.press.replace(/<[^>]*>/g, ''));
+  EL.sW.setAttribute('aria-label', D.aria);
+  try { localStorage.setItem('spLang', LANG); } catch (e) { }
+}
+$('langs').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const box = $('langs');
+  if (innerWidth <= 600 && !box.classList.contains('open')) { box.classList.add('open'); return; }
+  box.classList.remove('open'); applyLang(b.dataset.lang); Snd.tick();
+});
+document.addEventListener('pointerdown', e => { if (!e.target.closest('#langs')) $('langs').classList.remove('open'); });
+
+/* ---- the amber arrow of Genesis: back to the page of the site the visitor came from ---- */
+function goHome() {
+  let ref = null; try { ref = document.referrer ? new URL(document.referrer) : null; } catch (e) { }
+  if (ref && /^https?:$/.test(ref.protocol) && ref.href.split('#')[0] !== location.href.split('#')[0]) {
+    if (ref.origin === location.origin && history.length > 1) { history.back(); return; } // the site page comes back as it was left
+    location.href = ref.href; return;
+  }
+  location.href = /(^|\.)basereal-os\.dev$/.test(location.hostname) ? location.origin + '/' : 'https://basereal-os.dev/'; // opened directly: the home page of the site
+}
+$('btnHome').addEventListener('click', () => { Snd.tick(); goHome(); });
+
+/* ---- sound, full screen, keys ---- */
+$('btnSound').addEventListener('click', () => { Snd.init(); const on = Snd.toggle(); $('btnSound').textContent = on ? '🔊' : '🔇'; $('btnSound').setAttribute('aria-pressed', on); });
+const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+const fsOK = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+if (!fsOK) $('btnFS').style.display = 'none'; // the iPhone gives full screen to video only
+function toggleFS() {
+  const d = document.documentElement;
+  try {
+    if (fsEl()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    else { const p = (d.requestFullscreen || d.webkitRequestFullscreen).call(d, { navigationUI: 'hide' }); if (p && p.catch) p.catch(() => { }); }
+  } catch (err) { }
+}
+$('btnFS').addEventListener('click', toggleFS);
+for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, () => $('btnFS').classList.toggle('on', !!fsEl()));
+document.addEventListener('visibilitychange', () => Snd.sleep(document.hidden));
+const RM = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+S.reduce = !!(RM && RM.matches);
+document.addEventListener('keydown', e => {
+  if (e.target.closest && e.target.closest('.vs') && /^(Arrow|Page|Home|End)/.test(e.key)) return; // the slider keeps its own keys only
+  if (e.key === 'f' || e.key === 'F' || e.key === 'а' || e.key === 'А') { if (fsOK) toggleFS(); }
+  else if (e.key === 'm' || e.key === 'M' || e.key === 'ь' || e.key === 'Ь') $('btnSound').click();
+  else if (S.phase === 'live' && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { setS(S.s + (e.key === 'ArrowUp' ? .02 : -.02), true); e.preventDefault(); }
+});
+
+/* ---- start ---- */
+function start() {
+  if (S.phase !== 'title') return;
+  Snd.init();
+  $('title').classList.add('off'); $('title').inert = true;
+  S.phase = 'intro'; S.introT = 0; S.tw = { t: 0, from: S.s, to: S.w0 != null ? S.w0 : .6 };
+  camTo(S.az0 != null ? S.az0 : DEF.az, S.el0 != null ? S.el0 : DEF.el, S.d0 != null ? S.d0 : DEF.dist, S.reduce ? .01 : 3.2);
+}
+$('btnStart').addEventListener('click', start);
+function showUI() { if (S.uiOn) return; S.uiOn = true; ['slider', 'crumb'].forEach(id => $(id).classList.remove('off')); }
+function skipIntro() {
+  $('title').classList.add('off'); $('title').style.transition = 'none'; $('title').inert = true;
+  S.phase = 'live'; S.wordsA = 1; S.uiOn = true; S.moved = true;
+  ['slider', 'crumb'].forEach(id => { $(id).style.transition = 'none'; $(id).classList.remove('off'); });
+  CAM.az = S.az0 != null ? S.az0 : DEF.az; CAM.el = S.el0 != null ? S.el0 : DEF.el; CAM.dist = S.d0 != null ? S.d0 : DEF.dist;
+  setS(S.w0 != null ? S.w0 : .6); S.w = S.s; S.sea = S.s; S.speed = .15 + 4.3 * S.s; S.roll = -(26 * D2R) * S.s * S.s;
+}
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(.05, Math.max(0, (now - last) / 1000)); last = now; S.dt = dt;
+  if (S.phase === 'intro') {
+    S.introT += dt;
+    if (S.tw) { S.tw.t += dt; const k = ease(clamp((S.tw.t - .7) / 2.6, 0, 1)); S.s = lerp(S.tw.from, S.tw.to, k); updateSliderDOM(); if (S.tw.t > 3.3) S.tw = null; }
+    S.wordsA = sstep(1.0, 2.4, S.introT);
+    if (S.introT > 2.2) showUI();
+    if (S.introT > 3.4) { S.phase = 'live'; S.wordsA = 1; }
+  }
+  S.ph = (S.ph || 0) + dt * 11 * S.w;
+  stepCam(dt); stepWorld(dt); render();
+  Snd.update(S.w, S.t);
+  // keep the frame rate on slow phones: a coarser picture rather than a stuttering one
+  S.fpsAcc += dt; S.fpsN++;
+  if (S.fpsAcc > 2) { const ms = S.fpsAcc / S.fpsN * 1000; if (ms > 26 && S.quality > .6) S.quality = Math.max(.6, S.quality * .85); else if (ms < 14 && S.quality < 1) S.quality = Math.min(1, S.quality * 1.08); S.fpsAcc = 0; S.fpsN = 0; }
+  requestAnimationFrame(frame);
+}
+function boot() {
+  const hp = new URLSearchParams(location.hash.slice(1));
+  let lang = hp.get('lang');
+  if (!lang) { try { lang = localStorage.getItem('spLang') || localStorage.getItem('wsLang') || localStorage.getItem('dsLang') || localStorage.getItem('rtLang'); } catch (e) { } }
+  if (!lang) { const nl = (navigator.language || 'en').slice(0, 2).toLowerCase(); lang = I18N[nl] ? nl : 'en'; }
+  applyLang(lang);
+  if (!gl) { $('nogl').style.display = 'flex'; $('title').style.display = 'none'; return; }
+  initGL();
+  const num = k => { const v = parseFloat(hp.get(k)); return isFinite(v) ? v : null; };
+  S.w0 = num('wind'); S.az0 = num('az') != null ? num('az') * D2R : null; S.el0 = num('el') != null ? num('el') * D2R : null; S.d0 = num('dist');
+  setS(.32); updateSliderDOM();
+  if (hp.has('auto')) skipIntro();
+  addEventListener('resize', resize); resize();
+  requestAnimationFrame(frame);
+}
+boot();
+</script>
+</body>
+</html>
