@@ -18,11 +18,11 @@ keywords:
   - education
 preferred-citation:
   type: report
-  title: "LT-System v2: A Dimensional System for Near-Realistic Simulations"
+  title: "LT-System v3: A Minimal Start and Many Directions"
   authors:
     - family-names: "Colesnicenco"
       given-names: "Vitali"
   year: 2026
   publisher:
     name: "Zenodo"
-  doi: "10.5281/zenodo.24016736"
+  doi: "10.5281/zenodo.25638667"
