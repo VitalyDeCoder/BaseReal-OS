@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#05070d">
+<title>Paper · Fire · BaseReal-OS</title>
+<meta name="description" content="3D. The geometry of a rocket nozzle, made by hand: paper circles roll into cones, the cones stack — and the curve of an engine appears.">
+<style>
+:root{--fg:#e9eef7;--mut:#8fa1ba;--line:rgba(120,160,220,.18);--cy:#62d8ff;--am:#ffb84d;--gold:#ffdf9a;--glass:rgba(8,14,26,.55)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#05070d;color:var(--fg);font:14px/1.4 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%;text-size-adjust:100%;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+canvas{display:block;position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:none;cursor:grab}
+canvas.drag{cursor:grabbing}
+.ui{transition:opacity .4s}
+body.hide .ui,body.title .ui,body.title .stay{opacity:0;pointer-events:none}
+body.hide .ui *,body.title .ui *,body.title .stay *{pointer-events:none}
+body.title #langs{opacity:1;pointer-events:auto}body.title #langs *{pointer-events:auto}
+.stay{transition:opacity 1s}
+#brand{position:fixed;left:max(18px,env(safe-area-inset-left));top:max(16px,env(safe-area-inset-top));pointer-events:none;max-width:min(350px,calc(100vw - 230px));text-shadow:0 1px 10px rgba(0,0,0,.65)}
+#brand .k{font-size:10.5px;letter-spacing:.36em;text-transform:uppercase;color:var(--am)}
+#brand h1{margin:4px 0 2px;font-size:26px;font-weight:300;letter-spacing:.06em}
+#say{margin:0;color:#b9c6d9;font-size:13.5px;min-height:38px}
+#tele{display:flex;gap:26px;margin-top:12px;font:12px Consolas,monospace;color:var(--mut);transition:opacity .6s;opacity:0}
+#tele.on{opacity:1}
+#tele b{display:block;font:200 34px "Segoe UI",system-ui,sans-serif;color:#ffd9a0;font-variant-numeric:tabular-nums;white-space:nowrap;min-width:4.2em}#tele div+div b{color:#9fc8ff;min-width:0}
+#fest{position:fixed;left:0;right:0;top:62%;text-align:center;pointer-events:none;opacity:0;z-index:4;font-size:clamp(26px,5.4vw,72px);font-weight:200;letter-spacing:.14em;text-transform:uppercase;color:#fff3dc;text-shadow:0 0 30px rgba(255,170,90,.85),0 0 8px rgba(0,0,0,.6);padding:0 70px 0 12px}
+#fest.go{animation:fest 8.5s ease-out both}
+@keyframes fest{0%{opacity:0;transform:scale(.72);letter-spacing:.02em}9%{opacity:1;transform:scale(1.04)}14%{transform:scale(1)}78%{opacity:1}100%{opacity:0;transform:scale(1.08);letter-spacing:.24em}}
+body.hide #fest{display:none}
+#stats{display:flex;gap:22px;margin-top:10px;font:12px Consolas,monospace;color:var(--mut);transition:opacity .6s;opacity:0}
+#stats.on{opacity:1}
+#stats b{display:block;font:300 24px "Segoe UI",system-ui,sans-serif;color:var(--fg);font-variant-numeric:tabular-nums}
+#est{font-size:11px;color:rgba(160,180,210,.75);transition:opacity .6s;opacity:0}
+#stats.on+#est{opacity:1}
+#hint{margin-top:10px;font-size:11.5px;color:rgba(175,192,218,.8);transition:opacity 1.5s}
+#hint.gone{opacity:0}
+/* top right: the amber arrow home, the languages, the sound */
+#top{position:fixed;right:max(14px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));display:flex;gap:8px;align-items:flex-start;z-index:7}
+.rb{width:38px;height:38px;min-width:38px;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center}
+#btnHome{color:#ffe0a8;background:rgba(60,34,6,.55);border-color:rgba(255,184,77,.7)}
+#btnHome:hover{background:rgba(120,70,10,.6);border-color:var(--am);box-shadow:0 0 22px rgba(255,184,77,.45)}
+#langs{display:flex;gap:2px;padding:3px;border-radius:999px;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#langs button{height:30px;min-width:32px;padding:0 7px;border-radius:999px;border-color:transparent;background:transparent;color:var(--mut);font-size:11.5px;font-weight:600;letter-spacing:.08em}
+#langs button.on{color:#b4efff;background:rgba(98,216,255,.18);border-color:rgba(98,216,255,.6)}
+/* bottom right: full screen next to the eye that hides everything but the throttle */
+#corner{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));z-index:5;display:flex;gap:8px}
+#bSet{display:none}
+#sets{display:contents}
+#bar{position:fixed;left:12px;right:110px;margin:0 auto;width:fit-content;max-width:calc(100vw - 230px);bottom:max(16px,env(safe-area-inset-bottom));display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:center;z-index:4;
+  padding:10px 14px;background:var(--glass);border:1px solid var(--line);border-radius:16px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.grp{display:flex;gap:6px;align-items:center}
+.sep{width:1px;height:26px;background:var(--line)}
+button{font:inherit;font-size:13px;color:var(--fg);background:rgba(30,45,70,.45);border:1px solid var(--line);border-radius:10px;height:34px;min-width:34px;padding:0 10px;cursor:pointer;transition:.15s;white-space:nowrap}
+button:hover{border-color:rgba(98,216,255,.55)}
+button.on{border-color:var(--cy);background:rgba(40,90,140,.55);box-shadow:0 0 12px rgba(98,216,255,.25)}
+button:focus-visible,.vs:focus-visible .th{outline:2px solid var(--cy);outline-offset:2px}
+.eng{display:inline-flex;align-items:center;gap:7px;font-weight:600;padding:0 13px}
+.eng svg{display:block}
+.eng.on{border-color:var(--am);background:rgba(110,62,10,.6);color:#ffe9c4;box-shadow:0 0 14px rgba(255,184,77,.35)}
+@keyframes call{0%,100%{box-shadow:0 0 0 rgba(255,184,77,0)}50%{box-shadow:0 0 20px rgba(255,184,77,.65);border-color:var(--am)}}
+.eng.call{animation:call 1.6s ease-in-out 5}
+label.sl{display:flex;flex-direction:column;gap:1px;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);width:210px}
+label.sl>span{display:flex;justify-content:space-between;gap:8px;white-space:nowrap}
+label.sl em{font:600 11px Consolas,monospace;color:var(--gold);font-style:normal;letter-spacing:0;text-transform:none}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:20px;background:transparent;touch-action:none;cursor:pointer;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:3px;border-radius:2px;background:linear-gradient(90deg,var(--am),#5fa8ff 45%,#1d2a55)}
+input[type=range]::-moz-range-track{height:3px;border-radius:2px;background:linear-gradient(90deg,var(--am),#5fa8ff 45%,#1d2a55)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:17px;height:17px;margin-top:-7px;border-radius:50%;background:#dff6ff;box-shadow:0 0 10px rgba(98,216,255,.9)}
+input[type=range]::-moz-range-thumb{width:17px;height:17px;border:0;border-radius:50%;background:#dff6ff}
+/* the throttle: one tall slider under the thumb, as the wind in «Sail · Pressure» */
+#slider{position:fixed;right:max(16px,env(safe-area-inset-right));top:50%;transform:translateY(-48%);padding:12px 8px;z-index:4;background:var(--glass);border:1px solid var(--line);border-radius:16px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+body.hide #slider{background:transparent;border-color:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
+.vs{display:flex;flex-direction:column;align-items:center;gap:6px;outline:none;width:74px;touch-action:none;cursor:grab}
+.vs.drag{cursor:grabbing}
+.vs svg{width:32px;height:36px;overflow:visible;color:rgb(var(--tc));filter:drop-shadow(0 0 calc(var(--v)*16px) rgb(var(--tc)))}
+.vs .vw{font:600 10.5px "Segoe UI",system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);text-align:center}
+.vs .tr{position:relative;width:64px;height:clamp(190px,44vh,430px);margin:4px 0}
+.vs .rail{position:absolute;left:0;right:0;top:17px;bottom:17px}
+.vs .wedge{position:absolute;left:50%;top:-15px;bottom:-15px;width:26px;transform:translateX(-50%);clip-path:polygon(0 0,100% 0,60% 100%,40% 100%);opacity:.28;background:linear-gradient(0deg,#33507e,#ff7a22 45%,#ffc561 75%,#fff)}
+.vs .fill{opacity:.95;clip-path:polygon(0 0,100% 0,60% 100%,40% 100%);-webkit-mask:linear-gradient(0deg,#000 calc(var(--v)*100%),transparent calc(var(--v)*100%));mask:linear-gradient(0deg,#000 calc(var(--v)*100%),transparent calc(var(--v)*100%))}
+.vs .th{position:absolute;left:50%;width:36px;height:36px;margin:-18px 0 0 -18px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,rgb(var(--tc)) 55%,rgba(var(--tc),.6));border:1px solid rgba(255,255,255,.85);box-shadow:0 0 16px rgba(var(--tc),.85),0 0 40px rgba(var(--tc),.4);pointer-events:none}
+.vs em{font:600 13px Consolas,monospace;font-style:normal;color:var(--gold)}
+/* title */
+#title{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:radial-gradient(ellipse at center,rgba(3,6,11,.30) 0%,rgba(3,6,11,.5) 60%,rgba(3,6,11,.78) 100%);transition:opacity 1.2s;z-index:6}
+#title.off{opacity:0;pointer-events:none}
+#title .k1{font-size:12px;letter-spacing:.5em;color:#a7b6cc;text-transform:uppercase;padding-left:.5em}
+#title h2{font-size:clamp(30px,6.2vw,78px);font-weight:200;letter-spacing:.2em;padding-left:.2em;margin:14px 0 12px;text-transform:uppercase;background:linear-gradient(90deg,#fff 0%,#ffe6bd 45%,#ff8a3a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 24px rgba(255,190,120,.4))}
+#title p{margin:0 0 30px;font-size:15px;color:#cbd6e6;max-width:560px;text-shadow:0 0 8px #000}
+@keyframes pulseA{0%,100%{box-shadow:0 0 14px rgba(255,184,77,.25)}50%{box-shadow:0 0 38px rgba(255,184,77,.7),0 0 70px rgba(255,120,40,.3)}}
+#btnStart{height:auto;font-size:15px;font-weight:600;padding:13px 30px;letter-spacing:.12em;text-transform:uppercase;border-radius:999px;color:#ffe9c4;background:rgba(80,42,6,.6);border-color:rgba(255,184,77,.8);animation:pulseA 1.7s ease-in-out infinite}
+#title .k3{margin-top:22px;font-size:12px;color:#a3b2c8;max-width:560px;line-height:1.6;text-shadow:0 0 6px #000}
+#err{position:fixed;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:30px;color:var(--fg);background:#05070d;z-index:9}
+@media (prefers-reduced-motion:reduce){#btnStart,.eng.call{animation:none}}
+/* phones: the engine comes first; the settings open with ⚙ */
+@media (max-width:820px),(max-height:500px){
+  #brand{max-width:calc(100vw - 170px)}
+  #brand .k{font-size:9.5px;letter-spacing:.3em}
+  #brand h1{font-size:17px;margin:2px 0 3px;letter-spacing:.04em}
+  #say{font-size:12.5px;line-height:1.35}
+  #hint{font-size:11px;margin-top:6px}#hint.gone{display:none}
+  #stats{gap:16px;margin-top:6px;font-size:10.5px}
+  #stats b{font-size:18px}
+  #tele{gap:16px;margin-top:6px;font-size:10.5px}#tele b{font-size:22px}
+  #bar{gap:7px;padding:7px 8px;left:max(8px,env(safe-area-inset-left));right:max(58px,calc(env(safe-area-inset-right) + 50px));margin:0;max-width:none;width:auto;bottom:max(10px,env(safe-area-inset-bottom));justify-content:flex-start}
+  #bar button{height:34px;min-width:34px;padding:0 8px;font-size:12px}
+  .sep,.eng svg{display:none}
+  #bSet{display:inline-block}
+  #sets{display:none}
+  body.sets #sets{display:flex;flex-wrap:wrap;gap:8px 12px;width:100%;order:9}
+  label.sl{width:auto;flex:1 1 170px}
+  #corner{flex-direction:column-reverse;right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));gap:6px}
+  #corner button{height:38px;min-width:38px}
+  #top{right:max(8px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));gap:6px}
+  #langs{position:relative}
+  #langs:not(.open) button:not(.on){display:none}
+  #langs.open{flex-direction:column}
+  #langs.open button{height:32px;background:rgba(10,20,36,.96)}
+  #slider{top:auto;transform:none;right:max(6px,env(safe-area-inset-right));bottom:calc(max(10px,env(safe-area-inset-bottom)) + 92px);padding:8px 0}
+  .vs{width:50px;gap:3px}
+  .vs svg{width:24px;height:27px}
+  .vs .vw{font-size:9.5px;letter-spacing:.06em}
+  .vs .tr{height:clamp(120px,30vh,280px)}
+}
+@media (max-height:500px){
+  #brand{max-width:250px}
+  #slider{bottom:auto;top:52px;right:max(60px,calc(env(safe-area-inset-right) + 56px))}
+  .vs .tr{height:calc(100vh - 170px);min-height:90px}
+  #bar{right:max(140px,calc(env(safe-area-inset-right) + 134px))}
+  #title h2{margin:6px 0}#title p{margin-bottom:14px}#title .k3{margin-top:10px}
+}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body class="title">
+<div id="brand" class="ui"><div class="k">BaseReal-OS</div><h1 data-i="h1">PAPER · FIRE</h1><p id="say" aria-live="polite"></p>
+  <div id="tele"><div><span data-i="alt">height</span><b id="tH">0</b></div><div><span data-i="prs">pressure</span><b id="tP">100 %</b></div></div>
+  <div id="stats"><div id="stC"><span data-i="thC">cone thrust</span><b id="vC">0%</b></div><div id="stB"><span data-i="thB">bell thrust</span><b id="vB">0%</b></div></div><div id="est" data-i="est"></div>
+  <div id="hint" class="gone" data-i="hint"></div></div>
+<div id="fest" class="ui" data-i="space">We are in space!</div>
+<div id="top">
+  <button id="btnHome" class="rb ui" data-t="home"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 8H2.5M7 3.2 2.2 8 7 12.8"/></svg></button>
+  <div id="langs" class="ui" role="group" aria-label="Language"><button data-lang="en" lang="en" title="English">EN</button><button data-lang="de" lang="de" title="Deutsch">DE</button><button data-lang="it" lang="it" title="Italiano">IT</button><button data-lang="es" lang="es" title="Español">ES</button><button data-lang="ro" lang="ro" title="Română">RO</button><button data-lang="uk" lang="uk" title="Українська">UA</button><button data-lang="tt" lang="tt" title="Татарча">TT</button><button data-lang="ru" lang="ru" title="Русский">RU</button></div>
+  <button id="btnSound" class="rb ui" data-t="tSound" aria-pressed="true">🔊</button>
+</div>
+
+<div id="slider" class="stay">
+  <div class="vs" id="thr" role="slider" aria-orientation="vertical" tabindex="0" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="--v:0;--tc:120,150,190">
+    <svg viewBox="0 0 32 36" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M16 2c1 7 10 11 10 20a10 10 0 0 1-20 0c0-4 2-6 4-9 1 3 2 4 4 5 1-6-1-10 2-16z"/></svg>
+    <div class="tr"><div class="rail" id="rail"><div class="wedge"></div><div class="wedge fill"></div><div class="th" id="th"></div></div></div>
+    <em id="vThr">0%</em>
+    <div class="vw" data-i="gas">throttle</div>
+  </div>
+</div>
+
+<div id="bar" class="ui">
+  <div class="grp"><button id="bCone" class="eng" data-t="tCone"><svg width="15" height="16" viewBox="0 0 15 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M1 2h13C9.500 4 7.900 8.500 7.500 15 7.100 8.500 5.500 4 1 2z"/></svg><span data-i="cone">Cone</span></button><button id="bBell" class="eng" data-t="tBell"><svg width="15" height="16" viewBox="0 0 15 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M6 1.500h3C9.500 6 12.500 7.500 14 14.500H1C2.500 7.500 5.500 6 6 1.500z"/></svg><span data-i="bell">Bell</span></button></div>
+  <div class="sep"></div>
+  <div class="grp"><button id="bPlay" data-t="tPlay">❚❚</button><button id="bRestart" data-t="tRestart">⟲</button><button id="bSkip" data-t="tSkip"><svg width="15" height="12" viewBox="0 0 15 12" fill="currentColor"><path d="M0 0l7 6-7 6zM7.500 0l7 6-7 6z"/></svg></button><button id="bSet" data-t="tSet" aria-expanded="false">⚙</button></div>
+  <div class="sep"></div>
+  <label class="sl"><span><span data-i="air">air</span><em id="vAlt">0 km</em><span data-i="vac">vacuum</span></span><input id="iAlt" type="range" min="0" max="100" step="0.5" value="0"></label>
+  <div id="sets">
+  <div class="sep"></div>
+  <div class="grp" id="divs" role="group" data-t="tN"><button data-n="8" class="on">1/8</button><button data-n="16">1/16</button></div>
+  <div class="grp"><button id="bCut" class="on" data-i="cut" data-t="tCut">Cutaway</button><button id="bArc" data-i="arc" data-t="tArc">Arc</button><button id="bOrbit" data-t="tOrbit">◎</button></div>
+  </div>
+</div>
+<div id="corner" class="stay"><button id="bFull" class="ui" data-t="tFull"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg></button><button id="eye" data-t="tEye">◐</button></div>
+
+<div id="title"><div class="k1">BaseReal-OS</div><h2 data-i="h1">PAPER · FIRE</h2><p data-i="lead"></p><button id="btnStart"><span>✂</span> <span data-i="start">Start</span></button><div class="k3" data-i="note"></div></div>
+<div id="err" data-i="err">This demo needs WebGL 2 and an internet connection.</div>
+<script>/* if the 3D library cannot be loaded, say so instead of a black screen */
+setTimeout(() => { if (!window.demoReady) document.getElementById('err').style.display = 'flex'; }, 15000);</script>
+<script type="module">
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+/* =====================================================================
+ *  Paper · Fire
+ *  Equal paper circles lose 1/n, 2/n, 3/n … of themselves; each becomes a cone, the cones stack into a spike.
+ *  The same arc, measured from the other side (r → R0 − r), is a bell nozzle.
+ *  The fire inside the bell is computed (axisymmetric Euler equations, solveNozzle below);
+ *  the plume outside, the flow along the cone and the thrust in thick air are estimates.
+ * ===================================================================== */
+const $ = id => document.getElementById(id);
+const TAU = Math.PI * 2, V3 = THREE.Vector3;
+const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
+const lerp = (a, b, t) => a + (b - a) * t;
+const ease = x => { x = clamp(x); return x * x * x * (x * (6 * x - 15) + 10); };
+const part = (p, a, b) => ease((p - a) / (b - a));
+const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const small = Math.min(innerWidth, innerHeight) < 600;
+
+// ------------------------------------------------------------------ renderer
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); if (!renderer.capabilities.isWebGL2) throw new Error('WebGL 2'); }
+catch (e) { $('err').style.display = 'flex'; throw e; }
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.localClippingEnabled = true; renderer.setClearColor(0, 0);
+const cv = renderer.domElement; document.body.prepend(cv);
+const above = new THREE.Plane(new V3(0, 1, 0), .001); renderer.clippingPlanes = [above];   // nothing shows under the table
+const scene = new THREE.Scene(), volScene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(32, 1, .05, 400);
+
+function canvasTexture(w, h, draw) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'));
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t;
+}
+// a sheet of paper: grain and pencil ticks along the rim, as on the real model
+const paperMap = canvasTexture(1536, 1536, g => {
+  g.fillStyle = '#f7f3ed'; g.fillRect(0, 0, 1536, 1536);
+  for (let i = 0; i < 20000; i++) { g.fillStyle = Math.random() < .5 ? 'rgba(120,105,90,.07)' : 'rgba(255,255,255,.35)'; g.fillRect(Math.random() * 1536, Math.random() * 1536, 1 + Math.random() * 2, 1 + Math.random() * 2); }
+  g.lineWidth = 2;
+  for (let i = 0; i < 120; i++) { const a = i / 120 * TAU, c = Math.cos(a), s = Math.sin(a); g.strokeStyle = `rgba(95,85,78,${.12 + Math.random() * .3})`; g.beginPath(); g.moveTo(768 + c * 724, 768 + s * 724); g.lineTo(768 + c * 766, 768 + s * 766); g.stroke(); }
+});
+
+// ------------------------------------------------------------------ light
+const hemi = new THREE.HemisphereLight(0x9fbce8, 0x2a1c18, .8);
+const key = new THREE.DirectionalLight(0xffdcb4, 3.1), rim = new THREE.DirectionalLight(0x7fb2ff, .8);
+key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -.0006; key.shadow.normalBias = .012; key.shadow.radius = 5;
+const fireLight = new THREE.PointLight(0xff9a4a, 0, 0, 1.6);
+scene.add(hemi, key, key.target, rim, fireLight);
+
+// ------------------------------------------------------------------ sky: one world from the evening table to the edge of space
+const sky = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+  depthTest: false, depthWrite: false,
+  uniforms: { uPI: { value: camera.projectionMatrixInverse }, uCW: { value: camera.matrixWorld }, uAlt: { value: 0 }, uDim: { value: 1 }, uTime: { value: 0 } },
+  vertexShader: 'varying vec2 vP; void main(){ vP = position.xy; gl_Position = vec4(position.xy, 1., 1.); }',
+  fragmentShader: `
+    varying vec2 vP; uniform mat4 uPI, uCW; uniform float uAlt, uDim, uTime;
+    float h2(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+    float h3(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+    float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
+    float fbm(vec2 p){ float s = 0., a = .5; for (int i = 0; i < 5; i++) { s += a * vn(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p; a *= .5; } return s; }
+    vec3 stars(vec3 d){
+      vec3 c = vec3(0);
+      for (int k = 0; k < 2; k++) {
+        float S = k == 0 ? 60. : 120.; vec3 q = d * S, id = floor(q); float h = h3(id + float(k) * 7.);
+        if (h > (k == 0 ? .975 : .965)) { vec3 o = vec3(h3(id + 1.3), h3(id + 2.7), h3(id + 5.1)) * .6 + .2; float r = length(q - id - o), t = h3(id + 9.4);
+          c += exp(-r * r * (k == 0 ? 90. : 60.)) * mix(vec3(1., .78, .55), vec3(.65, .8, 1.), t) * (k == 0 ? 1.5 : .6) * (.55 + .45 * t) * (.85 + .15 * sin(uTime * 2. + h * 900.)); }
+      }
+      float b = dot(d, normalize(vec3(.35, .55, .75))), band = exp(-b * b * 14.);       // the Milky Way
+      vec2 m = vec2(atan(d.x, d.z) * 3., d.y * 4.);
+      return c * (1. + band) + band * vec3(.05, .055, .085) * pow(fbm(m * 1.7 + 3.), 2.) * 1.8;
+    }
+    void main(){
+      vec3 v = (uPI * vec4(vP, 1., 1.)).xyz; vec3 d = normalize(mat3(uCW) * v);
+      float air = exp(-uAlt / 16.), hh = .0012 + .026 * pow(uAlt / 100., 1.2), mu = d.y;       // the height is exaggerated so that the Earth's limb can be seen
+      vec3 sun = normalize(vec3(-.62, .015, -1.)); float sa = max(0., dot(normalize(vec3(d.x, 0., d.z) + 1e-5), normalize(vec3(sun.x, 0., sun.z))));
+      float hor = -sqrt(max(0., 1. - 1. / ((1. + hh) * (1. + hh))));            // direction of the horizon
+      float up = mu - hor;
+      vec3 warm = mix(vec3(.035, .05, .13), vec3(.62, .19, .045), pow(sa, 3.)), zen = vec3(.008, .022, .07);
+      float w = mix(.085, .014, 1. - air);                                         // the glow shrinks to a thin line of air
+      vec3 col = vec3(0);
+      if (up > 0.) {
+        col += stars(d) * (1. - air * .9) * smoothstep(0., .08, up);
+        col += zen * air * (1. - .5 * exp(-up * 3.));
+        col += warm * exp(-up / w) * mix(.85, .75, air);
+        col += mix(vec3(.10, .32, .95), vec3(.35, .25, .55), pow(sa, 4.) * .7) * exp(-up / (w * 2.6)) * mix(.34, .16, air);
+        float cl = fbm(vec2(atan(d.x, -d.z) * 5. + uTime * .004, up * 42.)); col += warm * .55 * air * smoothstep(.5, .85, cl) * exp(-abs(up - .06) * 16.);
+        float s = max(0., dot(d, sun)); col += vec3(1.5, .62, .2) * (pow(s, 9000.) * 5. + pow(s, 300.) * .16 + pow(s, 24.) * .05 * air) * smoothstep(0., .01, up);
+      } else {
+        float R = 1., b = (1. + hh) * mu, t = -b - sqrt(max(0., b * b - (1. + hh) * (1. + hh) + R));
+        vec3 g = vec3(0., 1. + hh, 0.) + d * t; vec2 q = g.xz * mix(60., 16., smoothstep(0., .028, hh));
+        float cl = smoothstep(.42, .78, fbm(q + vec2(uTime * .012, 0.)));
+        vec3 sea = vec3(.006, .014, .034), cloud = mix(vec3(.022, .032, .065), warm * .55, exp(up * 9.) * .85);
+        col = mix(sea, cloud, cl * (.35 + .65 * exp(up * 5.)));
+        col += warm * exp(up / (w * .8)) * .7 + vec3(.05, .15, .42) * exp(up / (w * 3.)) * .35;
+      }
+      gl_FragColor = vec4(col * uDim, 1.);
+    }` }));
+sky.frustumCulled = false; sky.renderOrder = -10; scene.add(sky);
+
+// ------------------------------------------------------------------ the table
+const table = new THREE.Group(); scene.add(table);
+{ const top = new THREE.Mesh(new THREE.CylinderGeometry(4.6, 4.5, .16, 128), new THREE.MeshStandardMaterial({ color: 0x2a3344, roughness: .62, metalness: 0, polygonOffset: true, polygonOffsetFactor: 4, polygonOffsetUnits: 40 }));
+  top.position.y = -.08; top.receiveShadow = true;
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(4.56, .012, 8, 200), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, .8, .25) })); ring.rotation.x = Math.PI / 2;
+  table.add(top, ring); }
+const hole = new THREE.Mesh(new THREE.CircleGeometry(1, 96), new THREE.MeshBasicMaterial({ color: 0x010204 }));
+hole.rotation.x = -Math.PI / 2; hole.position.y = .004; scene.add(hole);
+
+// ------------------------------------------------------------------ paper
+const paperMat = o => new THREE.MeshStandardMaterial(Object.assign({ map: paperMap, roughness: .92, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }, o));
+const cutPlane = new THREE.Plane(new V3(0, 0, -1), 0);         // the cutaway always faces the camera
+const matFree = paperMat(), matStack = paperMat({ clippingPlanes: [cutPlane], clipShadows: false }), matOff = paperMat({ color: 0xffb765 }), matFade = paperMat({ color: 0xffb765, transparent: true });
+const matTail = paperMat({ transparent: true, clippingPlanes: [cutPlane] });
+const lineMat = o => new THREE.LineBasicMaterial(Object.assign({ color: 0x5d534b, transparent: true, opacity: .45 }, o));
+const lineFree = lineMat(), lineStack = lineMat({ clippingPlanes: [cutPlane] });
+const amber = o => new THREE.MeshBasicMaterial(Object.assign({ color: new THREE.Color(1.9, .78, .16) }, o));
+const matSection = amber(), matArc = amber({ transparent: true, depthTest: false, color: new THREE.Color(2.6, 1.25, .3) });
+
+/* A sector of paper that rolls up without stretching: g = 1 — flat, g = f — closed into a cone.
+   A point (s, angle) always stays at the distance s from the apex. */
+const NU = 120, NS = 6;
+class Paper {
+  constructor(f, uvStart, mesh, line, R = 1, s0 = 0, s1 = 1) {
+    this.f = f; this.R = R; this.s0 = s0; this.ds = (s1 - s0) / NS; this.g = null;
+    const count = (NU + 1) * (NS + 1), W = NS + 1, uv = new Float32Array(count * 2), tri = [], seg = [];
+    this.pos = new THREE.BufferAttribute(new Float32Array(count * 3), 3); this.nor = new THREE.BufferAttribute(new Float32Array(count * 3), 3);
+    for (let i = 0; i <= NU; i++) for (let j = 0; j <= NS; j++) {
+      const a = uvStart + TAU * f * i / NU, s = s0 + this.ds * j, p = i * W + j;
+      uv[p * 2] = .5 + .5 * s * Math.cos(a); uv[p * 2 + 1] = .5 + .5 * s * Math.sin(a);
+      if (i < NU && j < NS) tri.push(p, p + W, p + 1, p + 1, p + W, p + W + 1);
+      if (i < NU && j === NS) seg.push(p, p + W);
+      if ((i === 0 || i === NU) && j < NS) seg.push(p, p + 1);
+    }
+    const geo = new THREE.BufferGeometry(), lg = new THREE.BufferGeometry();
+    geo.setAttribute('position', this.pos); geo.setAttribute('normal', this.nor); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setIndex(tri);
+    lg.setAttribute('position', this.pos); lg.setIndex(seg);
+    this.mesh = new THREE.Mesh(geo, mesh); this.line = new THREE.LineSegments(lg, line);
+    this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.frustumCulled = this.line.frustumCulled = false;
+    this.obj = new THREE.Group(); this.obj.add(this.mesh, this.line); this.shape(1);
+  }
+  shape(g) {
+    if (g === this.g) return; this.g = g;
+    const c = Math.sqrt(Math.max(0, 1 - g * g)), span = TAU * this.f / g; let p = 0;
+    for (let i = 0; i <= NU; i++) {
+      const a = span * (i / NU - .5), ca = Math.cos(a), sa = Math.sin(a);
+      for (let j = 0; j <= NS; j++, p++) { const s = this.R * (this.s0 + this.ds * j); this.pos.setXYZ(p, s * g * ca, -s * c, s * g * sa); this.nor.setXYZ(p, c * ca, g, c * sa); }
+    }
+    this.pos.needsUpdate = this.nor.needsUpdate = true;
+  }
+}
+function merge(papers, mesh, line) {                           // the finished engine: all its paper in one piece
+  const P = [], Nn = [], U = [], I = [], L = [], v = new V3(), n3 = new THREE.Matrix3(); let base = 0;
+  for (const p of papers) {
+    p.obj.updateMatrix(); n3.getNormalMatrix(p.obj.matrix); const c = p.pos.count, uv = p.mesh.geometry.attributes.uv.array;
+    for (let i = 0; i < c; i++) { v.fromBufferAttribute(p.pos, i).applyMatrix4(p.obj.matrix); P.push(v.x, v.y, v.z); v.fromBufferAttribute(p.nor, i).applyMatrix3(n3).normalize(); Nn.push(v.x, v.y, v.z); U.push(uv[i * 2], uv[i * 2 + 1]); }
+    for (const i of p.mesh.geometry.index.array) I.push(i + base); for (const i of p.line.geometry.index.array) L.push(i + base); base += c;
+  }
+  const g = new THREE.BufferGeometry(), lg = new THREE.BufferGeometry(), pos = new THREE.Float32BufferAttribute(P, 3);
+  g.setAttribute('position', pos); g.setAttribute('normal', new THREE.Float32BufferAttribute(Nn, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I);
+  lg.setAttribute('position', pos); lg.setIndex(L);
+  const m = new THREE.Mesh(g, mesh); m.castShadow = m.receiveShadow = true; m.frustumCulled = false;
+  const l = new THREE.LineSegments(lg, line); l.frustumCulled = false; const o = new THREE.Group(); o.add(m, l); return o;
+}
+function drop(o) { if (!o) return; if (o.parent) o.parent.remove(o); o.traverse(m => { if (m.geometry) m.geometry.dispose(); }); }
+function tube(pts, r, m) {
+  const path = new THREE.CurvePath(); for (let i = 1; i < pts.length; i++) path.add(new THREE.LineCurve3(pts[i - 1], pts[i]));
+  return new THREE.Mesh(new THREE.TubeGeometry(path, pts.length > 9 ? 300 : pts.length > 3 ? 120 : 2, r, 6), m);
+}
+const P2 = (x, y) => new V3(x, y, 0);
+const lathe = (pts, m) => { const o = new THREE.Mesh(new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(...p)), 96), m); o.castShadow = true; return o; };
+
+/* All the circles have the radius 1. From the circle k the wedge k/n is cut out, the share f = 1 − k/n is left:
+   slant 1 (paper does not stretch), base radius f, height √(1 − f²). The next cone slides down until its rim touches. */
+function buildStack(n) {
+  const cones = []; let y = 0;
+  for (let k = 1; k < n; k++) { const f = 1 - k / n, h = Math.sqrt(1 - f * f); cones.push({ k, f, h, y }); y += h * (1 - (f - 1 / n) / f); }
+  return cones;
+}
+
+// ------------------------------------------------------------------ scissors and the two edges that become the seam
+const bench = new THREE.Group(); scene.add(bench);            // everything on the table while we build
+const matCutLine = amber({ transparent: true });
+const edges = [0, 1].map(() => { const m = new THREE.Mesh(new THREE.CylinderGeometry(.008, .008, 1, 8), matCutLine); bench.add(m); return m; });
+const UP = new V3(0, 1, 0), dirV = new V3();
+function stretch(m, a, b) { dirV.subVectors(b, a); const l = dirV.length(); m.visible = l > .002; if (!m.visible) return; m.position.addVectors(a, b).multiplyScalar(.5); m.scale.set(1, l, 1); m.quaternion.setFromUnitVectors(UP, dirV.divideScalar(l)); }
+const scissors = new THREE.Group(); bench.add(scissors);
+const halves = [1, -1].map(side => {
+  const h = new THREE.Group(), steel = new THREE.MeshStandardMaterial({ color: 0xc9ced4, roughness: .28, metalness: .5, side: THREE.DoubleSide }), grip = new THREE.MeshStandardMaterial({ color: 0xffa02e, roughness: .45 });
+  const sh = new THREE.Shape(); sh.moveTo(0, .30); sh.lineTo(side * .035, 0); sh.lineTo(side * -.07, -.24); sh.lineTo(side * -.105, -.22); sh.lineTo(side * -.02, .02);
+  const blade = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: .008, bevelEnabled: false }), steel), ring = new THREE.Mesh(new THREE.TorusGeometry(.07, .018, 12, 32), grip);
+  ring.position.set(side * -.115, -.3, .004); ring.scale.y = 1.25; blade.castShadow = ring.castShadow = true; h.add(blade, ring); h.position.z = side * .005; return h;
+});
+{ const flat = new THREE.Group(); flat.add(...halves); flat.rotation.x = -Math.PI / 2; flat.position.z = .18; scissors.add(flat); }
+
+/* ------------------------------------------------------------------ the flow inside the bell
+   Axisymmetric flow of an ideal gas without friction (Euler equations). Past the throat it is supersonic, so it is
+   marched slice by slice downstream. Units: throat radius 1, stagnation pressure and density 1. wall(x) → [radius, slope]. */
+function solveNozzle(wall, L, gamma, ny, onSlice) {
+  const G = gamma, g1 = G - 1, H0 = G / g1, A = Math.sqrt((G + 1) / g1);
+  const nu = M => { const b = Math.sqrt(Math.max(0, M * M - 1)); return A * Math.atan(b / A) - Math.atan(b); };
+  const machOf = v => { let lo = 1, hi = 60; for (let i = 0; i < 45; i++) { const m = (lo + hi) / 2; nu(m) < v ? lo = m : hi = m; } return (lo + hi) / 2; };
+  const M0 = 1.02, T0 = 1 / (1 + g1 / 2 * M0 * M0), rho0 = Math.pow(T0, 1 / g1), u0 = M0 * Math.sqrt(G * T0);
+  const E = [0, 1, 2].map(() => new Float64Array(ny)), u = new Float64Array(ny), v = new Float64Array(ny),
+        rho = new Float64Array(ny), p = new Float64Array(ny), lp = new Float64Array(ny), lm = new Float64Array(ny);
+  u.fill(u0); rho.fill(rho0); p.fill(rho0 * T0);
+  const area = (j, R) => (2 * j + 1) / (ny * ny) * R * R / 2;
+  const flux = [0, 1, 2].map(() => new Float64Array(ny + 1));
+  const lim = (a, b) => a * b <= 0 ? 0 : 2 * a * b / (a + b);
+  let x = 0, [R, s] = wall(0), steps = 0;
+  for (let j = 0; j < ny; j++) { E[0][j] = rho[j] * u[j]; E[1][j] = rho[j] * u[j] ** 2 + p[j]; }
+  const sum = k => { let a = 0; for (let j = 0; j < ny; j++) a += E[k][j] * area(j, R); return 2 * Math.PI * a; };
+  const m0 = sum(0), pw = [];
+  const wallP = () => {
+    const j = ny - 1, c2 = G * p[j] / rho[j], q2 = u[j] ** 2 + v[j] ** 2, M = Math.sqrt(q2 / c2);
+    const M2 = machOf(Math.max(1e-6, nu(M) + Math.atan(s) - Math.atan2(v[j], u[j])));
+    return p[j] * Math.pow((1 + g1 / 2 * M * M) / (1 + g1 / 2 * M2 * M2), G / g1);
+  };
+  onSlice && onSlice(x, R, u, v, rho, p);
+  while (x < L - 1e-9) {
+    const dr = R / ny; let fast = 0;
+    for (let j = 0; j < ny; j++) {
+      const c2 = G * p[j] / rho[j], d = u[j] ** 2 - c2, q = Math.sqrt(c2 * Math.max(0, u[j] ** 2 + v[j] ** 2 - c2));
+      if (!(d > 0)) return { failed: x };
+      lp[j] = (u[j] * v[j] + q) / d; lm[j] = (u[j] * v[j] - q) / d;
+      const w = s * (j + .5) / ny; fast = Math.max(fast, Math.abs(lp[j] - w), Math.abs(lm[j] - w));
+    }
+    let dx = Math.min(.4 * dr / fast, L - x, .05);
+    const [R1] = wall(x + dx), sl = (R1 - R) / dx; s = sl;
+    const Rm = (R + R1) / 2, W = [u, v, rho, p];
+    const slope = W.map(w => { const o = new Float64Array(ny); for (let j = 1; j < ny - 1; j++) o[j] = lim(w[j] - w[j - 1], w[j + 1] - w[j]); return o; });
+    const cons = (a, b, r, q) => [r * a, r * a * a + q, r * a * b], gf = (a, b, r, q) => [r * b, r * a * b, r * b * b + q];
+    for (let f = 1; f < ny; f++) {
+      const rf = f / ny * Rm, w = f / ny * sl, a = W.map((q, k) => q[f - 1] + slope[k][f - 1] / 2), b = W.map((q, k) => q[f] - slope[k][f] / 2);
+      const Ea = cons(...a), Eb = cons(...b), Ga = gf(...a), Gb = gf(...b);
+      const sp = Math.max(0, lp[f - 1] - w, lp[f] - w), sm = Math.min(0, lm[f - 1] - w, lm[f] - w);
+      for (let k = 0; k < 3; k++) {
+        const fa = Ga[k] - w * Ea[k], fb = Gb[k] - w * Eb[k];
+        flux[k][f] = rf * (sp * fa - sm * fb + sp * sm * (Eb[k] - Ea[k])) / (sp - sm);
+      }
+    }
+    const P = wallP(); flux[0][ny] = 0; flux[1][ny] = -Rm * sl * P; flux[2][ny] = Rm * P;
+    for (let j = 0; j < ny; j++) {
+      const a0 = area(j, R), a1 = area(j, R1);
+      for (let k = 0; k < 3; k++) E[k][j] = (E[k][j] * a0 - dx * (flux[k][j + 1] - flux[k][j]) + (k === 2 ? dx * p[j] * Rm / ny : 0)) / a1;
+      const m = E[0][j], K = E[1][j], vv = E[2][j] / m, a = H0 - .5, b = H0 * K / m, c = H0 - vv * vv / 2, D = b * b - 4 * a * c;
+      if (!(D > 0)) return { failed: x };
+      u[j] = (b + Math.sqrt(D)) / (2 * a); v[j] = vv; rho[j] = m / u[j]; p[j] = K - m * u[j];
+      if (!(p[j] > 0)) return { failed: x };
+    }
+    x += dx; R = R1; steps++; pw.push([x, P]);
+    onSlice && onSlice(x, R, u, v, rho, p);
+  }
+  // vacuum thrust, and the ideal one-dimensional thrust for the same mass flow and area
+  const F = sum(1), mdot = sum(0), eps = R * R;
+  const flow = M => M * Math.pow(1 + g1 / 2 * M * M, -(G + 1) / (2 * g1)) * Math.sqrt(G);
+  let lo = 1, hi = 60; for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; flow(m) * Math.PI * eps > mdot ? lo = m : hi = m; }
+  const Me = lo, pe = Math.pow(1 + g1 / 2 * Me * Me, -G / g1), ideal = pe * (1 + G * Me * Me) * Math.PI * eps;
+  return { eff: F / ideal, F, ideal, mdot, massErr: mdot / m0 - 1, eps, Me, steps, pw };
+}
+
+// one-dimensional gas relations, γ = 1.2
+const GAMMA = 1.2, g1 = GAMMA - 1;
+const machOfPR = pr => Math.sqrt(Math.max(0, (Math.pow(pr, g1 / GAMMA) - 1) * 2 / g1));          // pr = p0 / p
+const epsOf = M => Math.pow((1 + g1 / 2 * M * M) * 2 / (GAMMA + 1), (GAMMA + 1) / (2 * g1)) / M;    // area ratio
+const prOf = M => Math.pow(1 + g1 / 2 * M * M, GAMMA / g1);
+const machOfEps = e => { let lo = 1, hi = 40; for (let i = 0; i < 50; i++) { const m = (lo + hi) / 2; epsOf(m) < e ? lo = m : hi = m; } return (lo + hi) / 2; };
+const cfVac = M => epsOf(M) * (1 + GAMMA * M * M) / prOf(M);                                        // vacuum thrust / (p0 · throat area)
+
+// ------------------------------------------------------------------ fire: a real volume, marched ray by ray through the flow
+const noise3 = (() => {
+  const n = 32, src = Float32Array.from({ length: 512 }, () => Math.random()), d = new Uint8Array(n ** 3), m = 8;
+  const at = (x, y, z) => src[((x % m) + (y % m) * m + (z % m) * m * m)], s = t => t * t * (3 - 2 * t);
+  for (let z = 0; z < n; z++) for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const X = x * m / n, Y = y * m / n, Z = z * m / n, i = X | 0, j = Y | 0, k = Z | 0, a = s(X - i), b = s(Y - j), c = s(Z - k);
+    const q = kk => lerp(lerp(at(i, j, kk), at(i + 1, j, kk), a), lerp(at(i, j + 1, kk), at(i + 1, j + 1, kk), a), b);
+    d[x + n * (y + n * z)] = 255 * lerp(q(k), q(k + 1), c);
+  }
+  const t = new THREE.Data3DTexture(d, n, n, n); t.format = THREE.RedFormat; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.unpackAlignment = 1; t.needsUpdate = true; return t;
+})();
+const HEAT = `
+  vec3 heat(float t){
+    vec3 a = vec3(.10, .22, 1.), b = vec3(.36, .26, 1.), c = vec3(1., .34, .07), d = vec3(1., .58, .16), e = vec3(1., .90, .72);
+    return t < .3 ? mix(a, b, smoothstep(.08, .3, t)) : t < .45 ? mix(b, c, smoothstep(.3, .45, t)) : t < .7 ? mix(c, d, smoothstep(.45, .7, t)) : mix(d, e, smoothstep(.7, .95, t));
+  }`;
+const volGeo = new THREE.CylinderGeometry(1, 1, 1, 40, 1).translate(0, .5, 0);
+const halfTex = (w, h, arr) => { const d = new Uint16Array(arr.length); for (let i = 0; i < arr.length; i++) d[i] = THREE.DataUtils.toHalfFloat(arr[i]); const t = new THREE.DataTexture(d, w, h, THREE.RGBAFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; };
+const shared = { tDepth: { value: null }, uRes: { value: new THREE.Vector2() }, uPI: { value: camera.projectionMatrixInverse }, uTime: { value: 0 }, uNoise: { value: noise3 }, uSeed: { value: 0 } };
+function makeFire(kind) {
+  const u = Object.assign({ uCam: { value: new V3() }, uB: { value: new THREE.Vector4() }, uWall: { value: null }, uField: { value: null }, uH: { value: 1 }, uY0: { value: 0 }, uR0: { value: 1 },
+    uYs: { value: 1 }, uRe: { value: 1 }, uRi: { value: 1 }, uTan: { value: 0 }, uFan: { value: 0 }, uLam: { value: 1 }, uLen: { value: 3 }, uAir: { value: 1 }, uPow: { value: 0 }, uThr: { value: 0 } }, shared);
+  const m = new THREE.Mesh(volGeo, new THREE.ShaderMaterial({
+    side: THREE.BackSide, transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor, uniforms: u, defines: { KIND: kind, STEPS: small ? 26 : 34 },
+    vertexShader: 'varying vec3 vL; uniform vec4 uB; void main(){ float r = mix(uB.z, uB.w, position.y) * 1.02; vL = vec3(position.x * r, mix(uB.x, uB.y, position.y), position.z * r); gl_Position = projectionMatrix * modelViewMatrix * vec4(vL, 1.); }',
+    fragmentShader: `
+      precision highp sampler3D;
+      varying vec3 vL; uniform vec3 uCam; uniform vec4 uB; uniform sampler2D tDepth, uWall, uField; uniform sampler3D uNoise; uniform vec2 uRes; uniform mat4 uPI;
+      uniform float uH, uY0, uR0, uYs, uRe, uRi, uTan, uFan, uLam, uLen, uAir, uPow, uThr, uTime, uSeed;
+      ${HEAT}
+      float diamond(float d, float r, float R){
+        float ph = d / uLam, c = fract(ph), k = r / (R * .74), t = abs(2. * c - 1.);
+        float body = smoothstep(0., .5, 1. - t * 1.12 - k), disc = exp(-pow((c - .5) * 9., 2.)) * smoothstep(.42, .1, k), x = exp(-pow((k + t - 1.) * 8., 2.)) * smoothstep(1.05, .75, k);
+        return (body * .75 + disc * 2.6 + x * .5) * exp(-ph * .19) * smoothstep(0., .25, ph);
+      }
+      float plumeR(float d){                                                  // the edge of the jet: beads in air, a fan in vacuum
+        float osc = uRi + (uRe - uRi) * mix(cos(6.2832 * d / uLam) * .5 + .1, 1., exp(-d * 2.5)) * exp(-d * .13) + d * .022;
+        float fan = uRe + uTan * d * (1. - .035 * d);
+        return mix(osc, fan, uFan);
+      }
+      vec3 emit(vec3 p){
+        float r = length(p.xz), y = p.y;
+        #if KIND == 1                                                         // outside the jet there is nothing to compute
+          if (y < uY0 || r > (y < uYs ? uR0 : plumeR(y - uYs) * 1.75)) return vec3(0);
+        #else
+          if (y < 0. || r > mix(.62 * uR0 + .25, uR0 + .1 + uTan * y, uFan) * 1.6) return vec3(0);
+        #endif
+        float n = texture(uNoise, vec3(p.x, (y - uTime * 5.5) * .42, p.z) * .62).r, n2 = texture(uNoise, vec3(p.z, (y - uTime * 7.5) * .45, p.x) * 1.7 + .37).r;
+        float turb = (n * .65 + n2 * .35) - .5;
+        #if KIND == 1                                                         // the bell
+          if (y < uY0) return vec3(0);
+          if (y < uYs) {
+            float R = texture2D(uWall, vec2(y / uH, .5)).g, q = r / R; if (q > 1.) return vec3(0);
+            float T = texture2D(uField, vec2((y - uY0) / (uH - uY0), q)).r;
+            return heat(T * 1.02) * 7. * pow(T, 2.7) * (1. - smoothstep(.95, 1., q)) * (1. + turb * .35);
+          }
+          float d = y - uYs, R = plumeR(d), fade = 1. - smoothstep(.38, 1., d / uLen + turb * .22); if (fade <= 0.) return vec3(0);
+          float e = R * (1. + turb * uAir * min(1., d * .8) * .9), q = r / e;
+          float core = 1. - smoothstep(.45, 1., q), thin = pow(uRe / R, 1.5);
+          float dm = diamond(d, r, R) * uAir;
+          vec3 c = mix(mix(heat(.13), heat(.27), exp(-d * .8)), vec3(1., .42, .09), uAir * smoothstep(.1, 1.1, d)) * core * mix(.40, .30, uAir) * thin * (1. + turb * 1.2) * (1. - .45 * uAir * smoothstep(.0, .6, d));
+          c += mix(vec3(1., .74, .40), vec3(1., .42, .12), smoothstep(0., .8, d / uLen)) * dm * 1.9;
+          float burn = uAir * smoothstep(.05, 1.3, d) * exp(-pow((q - .84) * 3.4, 2.)) * smoothstep(1.25, .9, q);     // hot gas burns on in the air
+          c += mix(vec3(1., .22, .03), vec3(1., .55, .14), clamp(1. - q + turb, 0., 1.)) * burn * .85 * max(0., 1. + turb * 3.);
+          return c * fade;
+        #else                                                                  // the cone: the gas runs along the outside
+          float in0 = y < uH ? texture2D(uWall, vec2(clamp(y, 0., uH) / uH, .5)).r : 0.;
+          if (r < in0 || y < 0.) return vec3(0);
+          float air = in0 + .055 + .11 * smoothstep(0., uH, y), col = .27 + .05 * cos(6.2832 * (y - uH * .75) / uLam) * exp(-max(0., y - uH) * .13) + max(0., y - uH) * .02;
+          float hug = max(air, col) + .06 * exp(-abs(air - col) * 14.), R = mix(hug, uR0 + .06 + uTan * y, uFan);
+          float e = R + (R - in0) * turb * (.35 + uAir) * min(1., y), q = (r - in0) / max(.02, e - in0);
+          float after = max(0., y - uH), fade = 1. - smoothstep(.38, 1., after / uLen + turb * .22); if (q > 1.3 || fade <= 0.) return vec3(0);
+          float cool = pow(clamp((y + .08) / (uH * .62), 0., 1.), .6), T = mix(1., mix(.13, .30, uAir), cool);
+          float thin = pow(.06 * uR0 / max(.004, (R * R - in0 * in0) * .5), mix(.42, .30, uAir));
+          vec3 c = mix(heat(T), vec3(1., .46, .11), uAir * smoothstep(.3 * uH, .9 * uH, y) * .85) * (.26 + 6. * pow(T, 3.)) * thin * (1. - smoothstep(.55, 1., q)) * mix(exp(-q * 1.7), 1., uAir) * (1. + turb) * 1.35 * (.35 + .65 * smoothstep(0., .3, y)) * (1. - .4 * uAir * smoothstep(uH, uH * 1.25, y));
+          c += mix(vec3(1., .72, .38), vec3(1., .42, .12), smoothstep(0., .8, after / uLen)) * diamond(max(0., y - uH * .78), r, R * 1.15) * step(uH * .78, y) * uAir * 3.4;
+          c += vec3(1., .40, .07) * uAir * smoothstep(.35 * uH, 1.2 * uH, y) * exp(-pow((q - .7) * 2.6, 2.)) * .9 * max(0., 1. + turb * 3.) * smoothstep(1.3, .9, q);
+          return c * fade;
+        #endif
+      }
+      void main(){
+        vec3 rd = vL - uCam; float tf = length(rd); rd /= tf; float tn = 0.;
+        float k = (uB.w - uB.z) / (uB.y - uB.x), rr = uB.z + k * (uCam.y - uB.x);
+        float A = dot(rd.xz, rd.xz) - k * k * rd.y * rd.y, B = dot(uCam.xz, rd.xz) - k * rr * rd.y, C = dot(uCam.xz, uCam.xz) - rr * rr, D = B * B - A * C;
+        if (A > 1e-5 && D > 0.) tn = max(tn, (-B - sqrt(D)) / A);
+        float i1 = (uB.x - uCam.y) / rd.y, i2 = (uB.y - uCam.y) / rd.y; tn = max(tn, min(i1, i2));
+        vec2 uv = gl_FragCoord.xy / uRes; vec4 v = uPI * vec4(uv * 2. - 1., texture2D(tDepth, uv).r * 2. - 1., 1.);
+        tf = min(tf, length(v.xyz / v.w)); if (tf <= tn) discard;
+        float dt = (tf - tn) / float(STEPS), j = fract(52.9829189 * fract(dot(gl_FragCoord.xy + uSeed, vec2(.06711056, .00583715))));
+        vec3 s = vec3(0); for (int i = 0; i < STEPS; i++) s += emit(uCam + rd * (tn + (float(i) + j) * dt));
+        s = min(s * dt * uPow, vec3(30.)); gl_FragColor = vec4(s, 1. - exp(-1.5 * max(s.r, s.g)));
+      }` }));
+  m.frustumCulled = false; m.matrixAutoUpdate = false; volScene.add(m); return m;
+}
+
+// ------------------------------------------------------------------ state
+const GAP = Math.PI / 2, BASE = .06, OPEN = 1 / 8, SEP = 1.22;       // GAP: the cut faces the viewer; OPEN: throat radius
+const S = { phase: 'title', mode: 'cone', n: 8, T: 0, L: 0, paused: false, skip: 0, thr: 0, pw: 0, alt: 0, altS: 0, touchedAlt: false, on: { cone: false, bell: false }, cut: true, orbit: false, t: 0, fade: 1, shake: 0, joy: 0, auto: false, climb: false, hold: false, fl: 0, v: 0, sp: -1, from: 0 };
+let stack = [], H = 1, R0 = 1, M = 7, items = [], papers = [], wastes = [], strips = [], tails = [], bellAsm = null, holeR = 1, solved = null, spots = [];
+const total = () => S.mode === 'bell' ? M + 1 : M;
+const seconds = i => i >= M ? 6.5 : 1.15 * Math.max({ 8: .85, 16: .55 }[S.n], 7.5 * Math.pow({ 8: .68, 16: .7 }[S.n], i));
+
+// ------------------------------------------------------------------ the two engines; engine frame: +Y — where the gas goes
+const metal = new THREE.MeshStandardMaterial({ color: 0x8a929c, roughness: .38, metalness: .55, side: THREE.DoubleSide }), metalCut = metal.clone(); metalCut.clippingPlanes = [cutPlane];
+function glowPaper(kind) {                                            // paper lit by the fire behind it, like a lantern
+  const m = paperMat({ clippingPlanes: kind ? [cutPlane] : [] }), u = { uGlow: { value: 0 }, uA: { value: new THREE.Vector2() } };
+  m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, u);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vAx;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAx = position.y;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vAx; uniform float uGlow; uniform vec2 uA;' + HEAT)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\nfloat ax = clamp((vAx - uA.x) / (uA.y - uA.x), 0., 1.); totalEmissiveRadiance += diffuseColor.rgb * uGlow * heat(mix(.8, ${kind ? '.42' : '.40'}, pow(ax, .55))) * mix(${kind ? '.9, .035' : '1.0, .10'}, pow(ax, .5));`);
+  };
+  m.customProgramCacheKey = () => 'glow' + kind; m.userData.u = u; return m;
+}
+const ship = new THREE.Group(); scene.add(ship);
+const ENG = {};
+for (const [i, name] of ['cone', 'bell'].entries()) {
+  const g = new THREE.Group(); ship.add(g);
+  ENG[name] = { g, mat: glowPaper(i), line: lineMat(i ? { clippingPlanes: [cutPlane] } : {}), fire: makeFire(i), w: 0, pw: 0, F: 0, body: null, metal: null, sect: null };
+}
+const arc = { o: null, a: 0, k: 0 };
+
+function setN(n) {                                                    // everything that depends on the number of cuts
+  S.n = n; stack = buildStack(n); H = stack[n - 2].y + stack[n - 2].h; R0 = stack[0].f;
+  const open = n / 8, y0 = stack[open].y, nextY = c => c.k < n - 1 ? stack[c.k].y : H;
+  // the cone
+  const C = ENG.cone, B = ENG.bell; for (const e of [C, B]) { drop(e.body); drop(e.metal); drop(e.sect); }
+  let tmp = stack.map(c => { const p = new Paper(c.f, 0, matFree, lineFree); p.shape(c.f); p.obj.position.y = c.y + c.h; p.obj.rotation.y = GAP + c.k * 2.4; return p; });
+  C.body = merge(tmp, C.mat, C.line); tmp.forEach(p => drop(p.obj)); C.mat.userData.u.uA.value.set(0, H);
+  C.metal = lathe([[0, -.36], [.45, -.34], [R0 + .08, -.2], [R0 + .16, -.02], [R0 + .16, .1], [R0 + .07, .16], [R0 + .055, .15], [R0 + .11, .08], [R0 + .09, -.02], [R0 - .04, -.03]], metal);
+  // the bell: the same arc, r → R0 − r. The slope of the piece k is the same, so its cut is the same k/n, but its circle has the radius k/(n − k)
+  tmp = stack.filter(c => c.k > open).map(c => { const R = c.k / (n - c.k), p = new Paper(c.f, 0, matFree, lineFree, R, (c.k - 1) / c.k, 1); p.shape(c.f); p.obj.rotation.set(Math.PI, GAP + c.k * 2.4, 0); p.obj.position.y = nextY(c) - R * c.h; return p; });
+  B.body = merge(tmp, B.mat, B.line); tmp.forEach(p => drop(p.obj)); B.mat.userData.u.uA.value.set(y0, H);
+  B.metal = lathe([[0, -.5], [.31, -.5], [.31, -.26], [.27, -.17], [OPEN + .035, -.02], [OPEN + .03, .01], [OPEN, 0], [OPEN, -.03], [.24, -.19], [.28, -.27], [.28, -.47], [0, -.47]].map(([r, y]) => [r, y + y0]), metalCut);
+  B.sect = new THREE.Group(); for (const s of [1, -1]) B.sect.add(tube([...stack.slice(open).map(c => P2(s * (c.k - 1) / n, c.y)), P2(s * R0, H)], .011, matSection));
+  for (const e of [C, B]) { for (const o of [e.body, e.metal, e.sect]) if (o) { o.position.y -= H / 2; e.g.add(o); } }
+  C.metalY = B.metalY = -H / 2;
+  // both walls and the computed flow go to the shaders as textures
+  const W = 256, wall = new Float32Array(W * 4), pr = stack.map(c => [c.y, c.f]).concat([[H, 0]]);
+  for (let i = 0; i < W; i++) { const y = H * i / (W - 1); let j = 0; while (j < pr.length - 2 && y > pr[j + 1][0]) j++; const r = lerp(pr[j][1], pr[j + 1][1], (y - pr[j][0]) / (pr[j + 1][0] - pr[j][0])); wall[i * 4] = r; wall[i * 4 + 1] = R0 - r; }
+  const bw = [...stack.slice(open).map(c => [(c.y - y0) / OPEN, (c.k - 1) / n / OPEN]), [(H - y0) / OPEN, R0 / OPEN]], Len = bw[bw.length - 1][0];
+  const at = x => { let i = 0; while (i < bw.length - 2 && x >= bw[i + 1][0]) i++; const s = (bw[i + 1][1] - bw[i][1]) / (bw[i + 1][0] - bw[i][0]); return [bw[i][1] + s * (x - bw[i][0]), s]; };
+  const FW = 128, FH = 32, field = new Float32Array(FW * FH * 4); let col = 0;
+  const res = solveNozzle(at, Len, GAMMA, 40, (x, R, u, v, rho, p) => {
+    while (col < FW && x >= Len * col / (FW - 1) - 1e-6) { for (let j = 0; j < FH; j++) { const q = Math.min(39, j / (FH - 1) * 40 - .5), a = Math.max(0, Math.floor(q)), b = Math.min(39, a + 1), w = clamp(q - a); field[(j * FW + col) * 4] = lerp(p[a] / rho[a], p[b] / rho[b], w); } col++; }
+  });
+  const eps = (R0 / OPEN) ** 2, Me = machOfEps(eps);
+  solved = { eff: res.failed === undefined ? res.eff : .98, eps, Me, pe: 1 / prOf(Me), y0, cf: cfVac(Me) };
+  const wt = halfTex(W, 1, wall), ft = halfTex(FW, FH, field);
+  for (const e of [C, B]) { const u = e.fire.material.uniforms; if (u.uWall.value) { u.uWall.value.dispose(); u.uField.value && u.uField.value.dispose(); } u.uWall.value = wt; u.uField.value = ft; u.uH.value = H; u.uR0.value = R0; u.uY0.value = y0; }
+  drop(arc.o); arc.o = tube([...stack.map(c => P2(c.f, c.y - H / 2)), P2(0, H / 2)], .013, matArc); arc.o.renderOrder = 20; ship.add(arc.o); arc.a = 0;
+}
+
+/* ------------------------------------------------------------------ the engine in the air
+   Chamber pressure at full throttle: 300 atmospheres. p0 — chamber, pa — outside, both in units of the full chamber pressure. */
+const P0 = 300;
+function flowState(thr, alt) {
+  const p0 = Math.max(.004, thr), pa = Math.exp(-alt / 7.4) / P0, pe = solved.pe * p0, r = {};
+  // thick air pushes into the bell and tears the jet off the wall where its pressure falls to about a third of the outside one
+  let e = solved.eps, pj = pe;
+  if (pe < .35 * pa) { const m = machOfPR(Math.max(2, p0 / (.35 * pa))); e = clamp(epsOf(m), 1.6, solved.eps); pj = Math.min(.35 * pa, p0 / prOf(m)); }
+  const full = solved.eff * solved.cf / solved.eff;
+  r.bell = Math.max(0, solved.eff * p0 * cfVac(machOfEps(e)) - pa * e) / full;
+  // the cone has no outer wall: the air itself sets the edge of the jet, so it always expands just to the outside pressure
+  const ec = pe >= pa ? solved.eps : clamp(epsOf(machOfPR(Math.max(2, p0 / pa))), 1.2, solved.eps);
+  r.cone = Math.max(0, .97 * p0 * cfVac(machOfEps(ec)) - pa * ec) / full;
+  r.re = OPEN * Math.sqrt(e); r.q = Math.log(pj / pa); r.qc = Math.log(p0 / pa / prOf(solved.Me));
+  if (thr < .01) r.bell = r.cone = 0;
+  return r;
+}
+const tmpM = new THREE.Matrix4(), tmpV = new V3(), tmpV2 = new V3(), tmpQ = new THREE.Quaternion();
+function poseFire(dt) {
+  const f = flowState(S.pw, S.altS), air = sstep(3.2, -.6, f.q), airC = sstep(3.4, -1.2, f.qc);
+  for (const [name, e] of Object.entries(ENG)) {
+    const u = e.fire.material.uniforms, bell = name === 'bell', on = S.pw * e.w * S.lit; e.pw = on; e.F = f[name] * e.w * S.lit;
+    e.fire.visible = on > .004; e.mat.userData.u.uGlow.value = Math.pow(on, 1.1) * (1 + .1 * (Math.random() - .5)) * .28;
+    if (!e.fire.visible) continue;
+    let ys = H, re = R0;
+    if (bell && f.re < R0 - .004) { re = f.re; const wall = R0 - re; let j = 0; while (j < stack.length - 1 && stack[j + 1].f > wall) j++; const a = stack[j], b = stack[j + 1] || { f: 0, y: H }; ys = lerp(a.y, b.y, clamp((a.f - wall) / (a.f - b.f))); }
+    u.uYs.value = ys; u.uRe.value = re; u.uAir.value = bell ? air : airC; u.uFan.value = bell ? sstep(.2, 4.5, f.q) : sstep(-.6, 5, f.qc);
+    u.uRi.value = re * Math.exp(.4 * clamp(f.q, -1.1, 1.4)); u.uTan.value = bell ? .1 + .62 * sstep(0, 11, f.q) : .08 + .5 * sstep(0, 11, f.qc);
+    const beat = 1 + .03 * Math.sin(S.t * 31) + .02 * Math.sin(S.t * 47);
+    u.uLam.value = (bell ? 1.35 * Math.min(re, u.uRi.value) * (.8 + .5 * S.pw) + .1 : .5 + .3 * S.pw) * (1 + .22 * clamp(bell ? f.q : f.qc, 0, 4));   // the less air, the longer the cells
+    const reach = (.9 + 8.6 * Math.pow(S.pw, 1.25)) * beat; u.uLen.value = reach * (1 - .3 * u.uFan.value); u.uThr.value = S.pw;
+    u.uPow.value = Math.min(1, on * 6) * (.42 + .86 * Math.pow(on, 1.5));
+    const y1 = (bell ? ys : H) + u.uLen.value * 1.25, fan = u.uFan.value, d = y1 - (bell ? ys : 0);
+    const r1 = lerp(bell ? Math.max(re, u.uRi.value) * 1.5 + d * .04 : R0 * .6 + reach * .02, bell ? re + u.uTan.value * d * 1.1 : R0 + .06 + u.uTan.value * y1 * 1.1, Math.min(1, fan * 1.15)) + .12;
+    u.uB.value.set(bell ? solved.y0 : 0, y1, bell ? Math.min(R0, lerp(OPEN, R0, 1)) + .02 : R0 + .3, Math.max(r1, bell ? .3 : .45));
+    // the bounding frustum must contain the bell too: near its throat it is simply wider than needed
+    e.g.updateWorldMatrix(true, false); tmpM.copy(e.g.matrixWorld).multiply(new THREE.Matrix4().makeTranslation(0, -H / 2, 0));
+    e.fire.matrix.copy(tmpM); e.fire.matrixWorld.copy(tmpM); u.uCam.value.copy(camera.position).applyMatrix4(tmpM.invert());
+  }
+}
+
+// ------------------------------------------------------------------ building on the table
+const work = new V3();
+function startBuild(mode) {
+  for (const p of [...papers, ...wastes, ...strips, ...tails]) drop(p.obj); drop(bellAsm); strips = []; tails = [];
+  S.mode = mode; S.phase = 'build'; S.T = 0; S.L = 0; S.skip = 0; S.lit = 0; S.pw = 0; S.boom = false; S.touchedAlt = false; S.altS = S.alt = 0; S.shake = 0; S.auto = S.climb = false; S.sp = -1; S.fl = S.v = 0; S.on.cone = S.on.bell = false; ENG.cone.w = ENG.bell.w = 0; arc.a = 0;
+  cam.uAz = cam.uEl = 0; cam.zoom = 1; cam.az = cam.el = null; setThr(0); S.want = {}; showAlt();
+  const n = S.n, open = n / 8, bell = mode === 'bell', nextY = c => c.k < n - 1 ? stack[c.k].y : H;
+  items = bell ? stack.filter(c => c.k > open).map(c => { const R = c.k / (n - c.k), h = R * c.h; return { k: c.k, f: c.f, R, h, rimY: nextY(c), apexY: nextY(c) - h }; }).reverse()
+    : stack.map(c => ({ k: c.k, f: c.f, R: 1, h: c.h, rimY: c.y, apexY: c.y + c.h }));
+  M = items.length;
+  papers = items.map(c => new Paper(c.f, 0, matFree, lineFree, c.R)); wastes = items.map(c => new Paper(1 - c.f, TAU * c.f, matFree, lineFree, c.R));
+  for (const p of [...papers, ...wastes]) bench.add(p.obj);
+  const aw = camera.aspect < 1 ? -1.41 : -.15;                         // the offcuts lie all around except where the next sheet will be cut
+  spots = items.map((c, i) => { const a = aw + 1.15 + (Math.PI * 2 - 2.3) * ((i * .618 + .35) % 1), r = 2.15 + .5 * ((i * .618) % 1) + (i > 8 ? .5 : 0); return { x: r * Math.cos(a), z: -r * Math.sin(a), turn: i * 2.1 + .7, keep: c.R < 1.4 && i < 26, v: new V3(), w: new V3() }; });
+  bellAsm = new THREE.Group(); bench.add(bellAsm);
+  if (bell) {
+    items.forEach(c => { const s0 = (c.k - 1) / c.k; for (const [a, b, m, list] of [[s0, 1, matStack, strips], [0, s0, matTail, tails]]) { const p = new Paper(c.f, 0, m, lineStack, c.R, a, b); p.shape(c.f); p.obj.rotation.set(Math.PI, GAP + c.k * 2.4, 0); p.home = p.obj.position.y = c.apexY - H / 2; bellAsm.add(p.obj); list.push(p); } });
+    holeR = Math.max(...items.map(c => -(c.apexY + BASE) * c.R * c.f / c.h)) + .04;
+  }
+  bench.visible = true; ship.visible = false; table.visible = true; table.position.y = 0; S.fall = 0; S.dimT = S.dim = .5; S.fade = 0; above.constant = .001; first = true; marks();
+}
+function placeWork(c) { const R = c.R, b = S.mode === 'bell'; if (camera.aspect < 1) work.set(.35, 0, b ? 1.2 + R : 2.2); else work.set(b ? 1.25 + R : 2.3, 0, .35); }
+function edgePoint(apex, g, c, a, s) { const b = a - GAP; return new V3(apex.x + s * g * Math.cos(b), apex.y - s * c + .004, apex.z + s * g * Math.sin(b)); }
+const rise = () => Math.min(-items[0].apexY, 5) + .1;
+function poseBuild() {
+  const noz = S.mode === 'bell', T = Math.min(S.T, total()), idx = Math.min(Math.floor(T), M), p = T - idx, fin = noz && idx >= M;
+  scissors.visible = edges[0].visible = edges[1].visible = false; placeWork(items[Math.min(idx, M - 1)]);
+  items.forEach((c, i) => {
+    const pa = papers[i], wa = wastes[i], landed = i < idx, R = c.R, sp = spots[i], turn = c.k * 2.4, lift = noz ? BASE : 0;
+    pa.obj.visible = noz ? i === idx : i <= idx; wa.obj.visible = landed && sp.keep;
+    if (landed) {
+      pa.shape(c.f); pa.obj.scale.setScalar(1); pa.obj.position.set(0, c.apexY + lift, 0); pa.obj.rotation.set(noz ? Math.PI : 0, GAP + turn, 0); pa.line.visible = true;
+      wa.mesh.material = matOff; wa.line.visible = true; wa.obj.scale.setScalar(1); wa.obj.position.set(sp.x, .012 + i * .0035, sp.z); wa.obj.rotation.set(0, sp.turn, 0); return;
+    }
+    if (i !== idx) return;
+    // 1. a sheet appears  2. two cuts  3. the wedge goes aside  4. the edges meet  5. the cone takes its place
+    const appear = part(p, 0, .06), cuts = [part(p, .08, .19), part(p, .21, .32)], away = part(p, .33, .48), roll = part(p, .45, .72), fly = clamp((p - .75) / .25);
+    const g = roll >= 1 ? c.f : Math.sin(Math.PI / 2 + (Math.asin(c.f) - Math.PI / 2) * roll); pa.shape(g); pa.line.visible = true;
+    const sn = Math.sqrt(Math.max(0, 1 - g * g)), h = R * sn, y0 = .008 + .003 * R + h / 2; let mid, side, flip = 0;
+    if (noz) {
+      const high = Math.max((i ? BASE + H : 0) + h / 2 + .15, Math.hypot(h / 2, R * g) + .05), up = ease(fly / .38), down = ease((fly - .7) / .3);
+      side = ease((fly - .42) / .3); flip = Math.PI * ease((fly - .25) / .3); mid = y0 + (high - y0) * up + (c.rimY + lift - h / 2 - high) * down;
+    } else {
+      const high = (i ? items[i - 1].apexY + .12 : .3) + h / 2, up = ease(fly / .42), down = ease((fly - .62) / .38);
+      side = ease((fly - .3) / .4); mid = y0 + (high - y0) * up + (c.rimY + h / 2 - high) * down;
+    }
+    pa.obj.position.set(work.x * (1 - side), mid + Math.cos(flip) * h / 2, work.z * (1 - side) + Math.sin(flip) * h / 2);
+    pa.obj.scale.setScalar(Math.max(.001, appear)); pa.obj.rotation.set(flip, GAP + turn * side, 0);
+    const big = Math.max(.3, R), apex = pa.obj.position; matCutLine.opacity = 1 - clamp(fly * 4);
+    if (fly < .25) edges.forEach((m, e) => { const a = (e ? 1 : -1) * Math.PI * c.f / g; stretch(m, edgePoint(apex, g, sn, a, R), edgePoint(apex, g, sn, a, R * (1 - cuts[e]))); m.scale.x = m.scale.z = big; });
+    if (p > .07 && p < .335) {
+      const e = p < .2 ? 0 : 1, a = (e ? 1 : -1) * Math.PI * c.f, far = edgePoint(apex, 1, 0, a, R);
+      scissors.visible = true; scissors.position.copy(edgePoint(apex, 1, 0, a, R * (1 - cuts[e]))); scissors.position.y += .03 * big; scissors.scale.setScalar(big);
+      scissors.rotation.y = Math.atan2(far.x - work.x, far.z - work.z); const o = .1 + .16 * Math.abs(Math.sin(cuts[e] * Math.PI * 4)); halves[0].rotation.z = o; halves[1].rotation.z = -o;
+    }
+    if (sp.keep || away < 1) {
+      wa.obj.visible = true; wa.mesh.material = p < .33 ? matFree : sp.keep ? matOff : matFade; matFade.opacity = 1 - part(p, .40, .48);
+      wa.obj.scale.setScalar(Math.max(.001, appear)); wa.line.visible = away > 0 && (sp.keep || away < .6);
+      const tx = sp.keep ? sp.x : work.x, tz = sp.keep ? sp.z : work.z + .9 * R, low = .008 + .003 * R;
+      wa.obj.position.set(lerp(work.x, tx, away), lerp(low, .012 + i * .0035, away) + (sp.keep ? .75 : .05 * R) * Math.sin(Math.PI * away), lerp(work.z, tz, away));
+      wa.obj.rotation.set(sp.keep ? Math.sin(Math.PI * away) * .5 : 0, lerp(GAP + Math.PI, sp.keep ? sp.turn : GAP + Math.PI, away), 0);
+    }
+  });
+  // the bell: lift it out, trim the tails, turn it over
+  const q = noz ? T - M : -1, trim = part(q, .3, .5); bellAsm.visible = noz;
+  strips.forEach((s, i) => { s.obj.visible = i < idx; }); tails.forEach((t, i) => { t.obj.visible = i < idx && trim < 1; t.obj.position.y = t.home - trim * 1.6; t.line.visible = trim < .5; });
+  matTail.opacity = 1 - part(q, .38, .5);
+  if (noz) { const start = BASE + H / 2, high = start + rise(), end = H / 2 + .01; bellAsm.position.y = start + (high - start) * part(q, 0, .26) + (end - high) * part(q, .72, 1); bellAsm.rotation.x = Math.PI * part(q, .52, .76); }
+  hole.visible = noz && q < .72; hole.scale.setScalar(holeR);
+  return { idx, p, fin, q };
+}
+
+// ------------------------------------------------------------------ launch: the paper engine leaves the table
+const LAUNCH = 6.2, FIRE = 2.1, C0 = new V3(), CENTER = new V3(0, 3, 0);
+const Qt = new THREE.Quaternion(), Q = ship.quaternion, DOWN = new THREE.Quaternion().setFromAxisAngle(new V3(1, 0, 0), Math.PI);
+function startLaunch() {
+  S.phase = 'launch'; S.L = 0; S.skip = 0; S.on[S.mode] = true; ENG[S.mode].w = 1; S.userThr = false; S.auto = S.climb = true; S.fl = S.v = 0; S.sp = -1; S.from = S.thr;
+  for (const p of papers) p.obj.visible = false; bellAsm.visible = false; scissors.visible = edges[0].visible = edges[1].visible = hole.visible = false;
+  Q.copy(S.mode === 'bell' ? DOWN : new THREE.Quaternion()); Qt.copy(DOWN); ship.visible = true; first = false; marks();
+}
+function stepLaunch(dt) {
+  S.L += dt; const L = S.L, up = part(L, 0, FIRE - .2), bell = S.mode === 'bell';
+  C0.set(0, H / 2 + (bell ? .01 : 0) + lerp(0, 1.15, up) + .9 * sstep(FIRE + .3, LAUNCH, L) * 1.4, 0); ship.position.copy(C0);
+  if (!bell) Q.setFromAxisAngle(new V3(1, 0, 0), Math.PI * part(L, .25, FIRE - .3));
+  if (L > FIRE && !S.boom) { S.boom = true; S.shake = 1; Snd.boom(); S.lit = 1; spots.forEach(s => { const a = Math.atan2(s.z, s.x) + (Math.random() - .5) * .5, v = 3 + Math.random() * 3; s.v.set(Math.cos(a) * v, 2.6 + Math.random() * 3.4, Math.sin(a) * v); s.w.set(Math.random() * 9 - 4.5, Math.random() * 6 - 3, Math.random() * 9 - 4.5); }); }
+  if (S.boom) {
+    spots.forEach((s, i) => { const o = wastes[i].obj; if (!s.keep || !o.visible) return; s.v.multiplyScalar(Math.exp(-dt * .5)); o.position.addScaledVector(s.v, dt); o.rotation.x += s.w.x * dt; o.rotation.y += s.w.y * dt; o.rotation.z += s.w.z * dt; });
+    above.constant = 1e4; const f = Math.max(0, L - FIRE - .5); table.position.y = -1.4 * f * f - .3 * f; S.dimT = 1;
+  }
+  if (L > LAUNCH + 2.5) { bench.visible = false; table.visible = false; goLive(); }
+}
+/* The flight flies itself: the throttle opens slowly to the full, the height follows the thrust, and at 100 km the engine
+   drops to a whisper. A hand on the throttle takes the throttle, a hand on the height takes the height; the rest stays automatic. */
+const RAMP = 17, MINGAS = .12;
+function flight(dt) {
+  if (!S.auto) return;
+  if (!S.boom) { if (!S.hold && !S.userThr) setThr(S.from * (1 - sstep(0, FIRE - .4, S.L))); return; }
+  S.fl += dt; const mine = !S.hold && !S.userThr;
+  if (S.sp < 0) {
+    if (mine) setThr(lerp(MINGAS, 1, Math.pow(clamp(S.fl / RAMP), 1.25)));
+    if (S.climb) { S.v += (5.6 * Math.pow(S.pw, 1.3) - S.v) * (1 - Math.exp(-dt / 5)); setAlt(S.alt + S.v * dt); if (S.alt >= 100) { S.climb = false; S.sp = 0; S.userThr = false; S.from = S.thr; cheer(); } }
+  } else { S.sp += dt; if (mine) setThr(lerp(Math.max(S.from, MINGAS), MINGAS, sstep(1.4, 5.4, S.sp))); if (S.sp > 15) S.auto = false; }
+}
+const party = () => S.sp < 0 ? 0 : sstep(0, .5, S.sp) * (1 - sstep(10, 14.5, S.sp));
+function goLive() { S.phase = 'live'; S.lit = 1; for (const k of ['cone', 'bell']) if (S.want && S.want[k] && !S.on[k]) pair(k); S.want = {}; hint(); marks(); }
+function skipTo(names) {                                                // straight to the burning engines
+  S.phase = 'live'; S.lit = 1; S.fade = 0; S.auto = S.climb = false; S.sp = -1; S.dimT = 1; S.dim = 1; bench.visible = hole.visible = table.visible = false; ship.visible = true; above.constant = 1e4;
+  for (const k of ['cone', 'bell']) { S.on[k] = names.includes(k); ENG[k].w = S.on[k] ? 1 : 0; } S.mode = names[0]; ship.position.set(0, H / 2 + 2.41, 0); Q.copy(DOWN); Qt.copy(DOWN); first = true; marks();
+}
+function pair(name) { S.on[name] = true; S.wasBoth = true; Snd.whoosh(); arc.k = 0; arc.a = 1; marks(); }
+
+function poseShip(dt) {
+  const both = Math.min(ENG.cone.w, ENG.bell.w);
+  for (const [name, e] of Object.entries(ENG)) {
+    const goal = S.on[name] ? 1 : 0; e.w += (goal - e.w) * (1 - Math.exp(-dt * 2.6)); if (Math.abs(goal - e.w) < .002) e.w = goal;
+    const side = name === 'cone' ? -1 : 1, other = ENG[name === 'cone' ? 'bell' : 'cone'].w;
+    e.g.visible = e.w > .01; e.g.position.set(side * (SEP * Math.min(1, other) + (1 - e.w) * 5.5), 0, 0);
+    const late = S.phase === 'launch' ? part(S.L, .5, FIRE - .35) : 1; e.metal.position.y = e.metalY - (1 - late) * 3; e.metal.visible = late > .02;
+  }
+  if (S.phase === 'live') { Q.slerp(Qt, 1 - Math.exp(-dt * 7)); const s = calm ? 0 : S.pw * .02; ship.position.set(Math.sin(S.t * .7) * s, H / 2 + 2.41 + Math.sin(S.t * 1.1) * s * 1.5, 0); }
+  // the arc: one curve slides from the wall of the cone onto the wall of the bell
+  if (arc.a > 0) { arc.k += dt; const k = arc.k, on = both > .5 ? 1 : 0; if (k > 6.5) arc.a = Math.max(0, arc.a - dt); matArc.opacity = arc.a * on * sstep(0, .5, k - .6); arc.o.visible = on > 0; const m = ease((k - 1.6) / 2.4); arc.o.position.set(lerp(-SEP, SEP - R0, m), 0, 0); } else arc.o.visible = false;
+}
+const nView = new V3(), axis = new V3(); let opened = 0;
+function poseCut(dt) {                                                   // cut away the half that faces the camera
+  const live = S.phase !== 'build', want = S.cut && (live ? S.phase !== 'launch' || S.L > .6 : S.mode === 'bell') ? 1 : 0; opened += (want - opened) * (1 - Math.exp(-dt * 4));
+  const c = live ? ENG.bell.g.getWorldPosition(tmpV) : tmpV.set(0, 0, 0); axis.set(0, 1, 0); if (live) axis.applyQuaternion(Q);
+  nView.copy(camera.position).sub(c); nView.addScaledVector(axis, -nView.dot(axis)); if (nView.lengthSq() < 1e-4) nView.set(0, 0, 1); nView.normalize();
+  cutPlane.normal.copy(nView).negate(); cutPlane.constant = nView.dot(c) + (1 - opened) * 1.6 + .0005;
+  if (live) { tmpV2.copy(nView).applyQuaternion(tmpQ.copy(Q).invert()); ENG.bell.sect.rotation.y = Math.atan2(tmpV2.x, tmpV2.z); }
+  ENG.bell.sect.visible = opened > .9;
+}
+
+// ------------------------------------------------------------------ speed: dust and cloud shreds rush past; at full throttle — paper confetti
+const flow = new V3(), BOX = 22;
+const streak = (() => {
+  const n = small ? 220 : 380, p = new Float32Array(n * 6), e = new Float32Array(n * 2), g = new THREE.BufferGeometry();
+  for (let i = 0; i < n; i++) { const a = [0, 1, 2].map(() => Math.random() * BOX); p.set([...a, ...a], i * 6); e[i * 2 + 1] = 1; }
+  g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('aE', new THREE.BufferAttribute(e, 1));
+  const m = new THREE.LineSegments(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uOff: { value: flow }, uVel: { value: new V3() }, uC: { value: new V3() }, uA: { value: 0 }, uCol: { value: new THREE.Color() } },
+    vertexShader: `attribute float aE; uniform vec3 uOff, uVel, uC; varying float vA; void main(){ vec3 q = mod(position + uOff, ${BOX}.) - ${BOX / 2}.; float r = length(q.xz) ; vA = (1. - aE) * smoothstep(11., 7.3, max(abs(q.x), max(abs(q.y), abs(q.z)))) * smoothstep(1.2, 3., length(q)); gl_Position = projectionMatrix * viewMatrix * vec4(q + uC - uVel * aE, 1.); }`,
+    fragmentShader: 'varying float vA; uniform float uA; uniform vec3 uCol; void main(){ gl_FragColor = vec4(uCol * vA * uA, 1.); }' }));
+  m.frustumCulled = false; scene.add(m); return m;
+})();
+const CONF = small ? 140 : 240, confetti = new THREE.InstancedMesh(new THREE.CircleGeometry(.13, 8, 0, Math.PI / 4), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x4a3a2c, side: THREE.DoubleSide, roughness: .9 }), CONF);
+{ const c = new THREE.Color(); for (let i = 0; i < CONF; i++) confetti.setColorAt(i, c.set([0xfff1dc, 0xfff1dc, 0xffb45e, 0xff7a3c, 0x8fc4ff][i % 5])); }
+confetti.frustumCulled = false; scene.add(confetti);
+const conf = Array.from({ length: CONF }, () => ({ p: new V3(Math.random(), Math.random(), Math.random()).multiplyScalar(BOX * .7), r: new THREE.Euler(Math.random() * 6, Math.random() * 6, 0), w: 2 + Math.random() * 5, s: .6 + Math.random() }));
+const exhaust = new V3(0, -1, 0), scl = new V3(), qq = new THREE.Quaternion();
+function poseSpeed(dt) {
+  exhaust.set(0, 1, 0).applyQuaternion(Q); const v = S.lit * (S.pw < .01 ? 0 : .8 + 24 * S.pw * S.pw) * (S.phase === 'launch' ? sstep(FIRE + .4, LAUNCH, S.L) : S.phase === 'build' ? 0 : 1) * (calm ? .3 : 1);
+  flow.addScaledVector(exhaust, v * dt); for (const k of 'xyz') flow[k] = ((flow[k] % (BOX * 100)) + BOX * 100) % (BOX * 100);
+  const u = streak.material.uniforms, air = Math.exp(-S.altS / 16); u.uVel.value.copy(exhaust).multiplyScalar(-.02 - v * .035); u.uC.value.copy(ship.position); u.uA.value = clamp(v / 9) * lerp(.10, .07, air); u.uCol.value.setRGB(lerp(.55, .95, air), lerp(.75, .8, air), lerp(1.1, .8, air)); streak.visible = v > 0;
+  const feast = party(); S.joy += (Math.max(feast, S.lit && S.pw > .93 && S.phase !== 'build' && !(S.auto && !S.userThr) ? .45 : 0) - S.joy) * (1 - Math.exp(-dt * (S.pw > .93 || feast > .5 ? 1.8 : 1.1))); confetti.visible = S.joy > .01 && !calm;
+  if (confetti.visible) { const B = BOX * .7; conf.forEach((c, i) => { c.p.addScaledVector(exhaust, (v * .42 * (1 - .8 * feast) + .5 * feast) * dt); for (const k of 'xyz') c.p[k] = ((c.p[k] % B) + B) % B; c.r.x += c.w * dt; c.r.y += c.w * .6 * dt; tmpV.copy(c.p).addScalar(-B / 2); const near = sstep(1.5, 3, tmpV.length()) * sstep(B / 2, B / 2.6, Math.max(Math.abs(tmpV.x), Math.abs(tmpV.y), Math.abs(tmpV.z))); tmpM.compose(tmpV.add(ship.position), qq.setFromEuler(c.r), scl.setScalar(Math.max(1e-4, c.s * S.joy * (1 + .8 * feast) * near))); confetti.setMatrixAt(i, tmpM); }); confetti.instanceMatrix.needsUpdate = true; }
+}
+
+// ------------------------------------------------------------------ camera: frames whatever is going on, the user turns and zooms on top of that
+const cam = { pw: .5, az: null, el: null, uAz: 0, uEl: 0, zoom: 1, goal: new V3(), dist: 9, lag: new V3(0, -1, 0), extent: 4 };
+const Xc = new V3(), Yc = new V3(), Zc = new V3(), goal = new V3(), qv = new V3(); let first = true;
+const pads = { r: 0, b: 0, t: 0 };
+function stepCam(dt) {
+  const live = S.phase === 'live' || S.phase === 'title' || (S.phase === 'launch' && S.L > FIRE + .2), noz = S.mode === 'bell', pts = [];
+  const ring = (x, y, z, r) => { for (let a = 0; a < 6.28; a += .785) pts.push([x + r * Math.cos(a), y, z + r * Math.sin(a)]); };
+  let az = .16, el = .42, ext = 4;
+  if (live) {
+    cam.lag.lerp(exhaust, 1 - Math.exp(-dt * 1.6)); cam.pw = first ? S.pw : cam.pw + (S.pw - cam.pw) * (1 - Math.exp(-dt * 1.2)); az = .3; el = S.phase === 'title' ? .02 : .07; ext = 4; const both = Math.min(ENG.cone.w, ENG.bell.w), ax = tmpV2.set(1, 0, 0).applyQuaternion(Q).clone(), tall = camera.aspect < .8;
+    for (const s of both > .02 ? [-1, 1] : [0]) for (const [d, r] of [[-H / 2 - .5, .8], [H / 2, 1.05], [H / 2 + (tall ? 2.6 : 1.9) + 3.1 * cam.pw, .75]]) {
+      const c = [0, 1, 2].map(i => ship.position.getComponent(i) + ax.getComponent(i) * s * SEP * both + cam.lag.getComponent(i) * d); for (const [x, y, z] of [[r, 0, 0], [-r, 0, 0], [0, r, 0], [0, -r, 0], [0, 0, r], [0, 0, -r]]) pts.push([c[0] + x, c[1] + y, c[2] + z]);
+    }
+  } else if (S.phase === 'launch') { ring(0, 0, 0, 1.2); ring(0, H + 1.7, 0, 1.1); el = .2; ext = H + 2; cam.lag.set(0, -1, 0); }
+  else {
+    const i = Math.min(Math.floor(S.T), M - 1), c = items[i], p = S.T - i;
+    if (noz && S.T >= M) { const r = S.T - M < .72 ? rise() + H : H + .4; ring(0, 0, 0, 1); ring(0, r, 0, 1); el = .24; ext = r + 1; }
+    else {
+      const top = noz ? Math.max((i ? BASE + H : 0) + c.h + .2, i ? BASE + H : 0) : (i ? items[i - 1].apexY + .12 : .3) + c.h; ext = Math.max(top, Math.hypot(work.x, work.z) + c.R);
+      if (noz && c.R < 1 && S.n <= 16 && p < .7) ring(work.x, 0, work.z, Math.max(.45, c.R * 1.5)); else { ring(0, 0, 0, 1); ring(0, top, 0, noz ? .9 : .15); ring(work.x, 0, work.z, 1.02 * c.R); }
+    }
+  }
+  if (S.orbit && !S.paused) cam.uAz += dt * .12; if (S.phase === 'title') cam.uAz = Math.sin(S.t * .15) * .25;
+  const k = first ? 1 : 1 - Math.exp(-dt * 2.4); cam.az = cam.az == null || first ? az : lerp(cam.az, az, k); cam.el = cam.el == null || first ? el : lerp(cam.el, el, k); cam.extent = first ? ext : lerp(cam.extent, ext, k);
+  const A = cam.az + cam.uAz + (S.sp > 0 && !calm ? Math.PI * 2 * ease((S.sp - 1) / 14) : 0),        // one lap of honour in space
+     E = clamp(cam.el + cam.uEl, live ? -1.35 : .05, 1.4); cam.uEl = E - cam.el;
+  Zc.set(Math.sin(A) * Math.cos(E), Math.sin(E), Math.cos(A) * Math.cos(E)); Xc.set(Math.cos(A), 0, -Math.sin(A)); Yc.crossVectors(Zc, Xc);
+  // what the interface covers is not used for the picture
+  const w = innerWidth, h = innerHeight, bare = S.phase === 'title', hid = document.body.classList.contains('hide'), phone = w <= 820 || h <= 500, kp = first ? 1 : 1 - Math.exp(-dt * 5);
+  const pr = bare ? 0 : phone ? 62 : 104, pb = bare || hid ? 0 : $('bar').offsetHeight + 20, pt = bare || hid ? 0 : phone && h > w ? (live ? Math.min(h * .33, $('brand').offsetHeight + 6) : 120) : phone ? 6 : 34; pads.r += (pr - pads.r) * kp; pads.b += (pb - pads.b) * kp; pads.t += (pt - pads.t) * kp;
+  const tan = Math.tan(camera.fov * Math.PI / 360), ty = tan * .88 * Math.max(.35, 1 - (pads.b + pads.t) / h), tx = tan * camera.aspect * .93 * Math.max(.5, 1 - pads.r / w);
+  goal.set(0, 0, 0); for (const a of pts) goal.add(qv.set(...a)); goal.divideScalar(pts.length); let d = 0;
+  for (let pass = 0; pass < 5; pass++) {
+    d = 0; let lo = 9, hi = -9, l = 9, r = -9;
+    for (const a of pts) { qv.set(...a).sub(goal); d = Math.max(d, qv.dot(Zc) + Math.max(Math.abs(qv.dot(Xc)) / tx, Math.abs(qv.dot(Yc)) / ty)); }
+    for (const a of pts) { qv.set(...a).sub(goal); const z = d - qv.dot(Zc), u = qv.dot(Xc) / z, v = qv.dot(Yc) / z; l = Math.min(l, u); r = Math.max(r, u); lo = Math.min(lo, v); hi = Math.max(hi, v); }
+    if (pass < 4) goal.addScaledVector(Xc, (l + r) / 2 * d).addScaledVector(Yc, (lo + hi) / 2 * d);
+  }
+  cam.goal.lerp(goal, k); cam.dist = lerp(cam.dist, d, k); first = false; const D = cam.dist * cam.zoom;
+  camera.position.copy(cam.goal).addScaledVector(Zc, D);
+  S.shake = Math.max(0, S.shake - dt * .8); const sh = calm ? 0 : (S.shake * .05 + S.lit * S.pw * S.pw * .007 * (.25 + .75 * Math.exp(-S.altS / 16))) * D * .1; tmpV.set((Math.random() - .5) * sh, (Math.random() - .5) * sh, 0);
+  camera.up.set(0, 1, 0); camera.lookAt(cam.goal); camera.position.addScaledVector(Xc, tmpV.x).addScaledVector(Yc, tmpV.y);
+  camera.near = Math.max(.02, D * .01); camera.far = D * 8 + 200; camera.setViewOffset(w, h, pads.r / 2, (pads.b - pads.t) / 2, w, h); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+  const m = Math.max(1, cam.extent / 4), sc = key.shadow.camera, span = cam.extent * 1.1 + .4, cy = S.phase === 'build' ? 0 : ship.position.y;
+  key.position.set(-8 * m, cy + 6.5 * m, 4 * m); key.target.position.set(0, cy, 0); key.target.updateMatrixWorld(); rim.position.set(6, cy + 2, -5); table.scale.setScalar(m); table.scale.y = 1;
+  if (Math.abs(sc.right - span) > .02) { sc.left = sc.bottom = -span; sc.right = sc.top = span; sc.near = .1; sc.far = 28 * m; key.shadow.normalBias = .012 * m; sc.updateProjectionMatrix(); }
+}
+
+// ------------------------------------------------------------------ one finger points the exhaust, two fingers (or the right button) turn the camera
+const PTR = new Map(); let pin = null, lastTap = 0;
+const steerable = () => (S.phase === 'live');
+const tipV = new V3(), newV = new V3();
+function steer(dx, dy) {                                              // dx, dy in fractions of the screen height, y up
+  tipV.set(0, 1, 0).applyQuaternion(Qt); const x = tipV.dot(Xc), y = tipV.dot(Yc), z = tipV.dot(Zc), K = 3.4; let nx, ny, nz;
+  if (z > .5) {                                                       // it looks at us: the tip simply follows the finger
+    nx = x + dx * K; ny = y + dy * K; const r = Math.hypot(nx, ny); if (r > .97) { nx *= .97 / r; ny *= .97 / r; } nz = Math.sqrt(1 - Math.min(.9409, nx * nx + ny * ny));
+  } else {                                                            // across — swings it on the screen; along — brings it closer or sends it into the depth
+    const rho = Math.max(.05, Math.hypot(x, y)), ux = x / rho, uy = y / rho, a = Math.atan2(y, x) + (dy * ux - dx * uy) * K / Math.max(.45, rho), phi = clamp(Math.asin(clamp(z, -1, 1)) - (dx * ux + dy * uy) * K * .8, -1.35, 1.2);
+    nx = Math.cos(a) * Math.cos(phi); ny = Math.sin(a) * Math.cos(phi); nz = Math.sin(phi);
+  }
+  newV.set(0, 0, 0).addScaledVector(Xc, nx).addScaledVector(Yc, ny).addScaledVector(Zc, nz).normalize();
+  Qt.premultiply(tmpQ.setFromUnitVectors(tipV, newV)).normalize(); $('hint').classList.add('gone');
+}
+cv.addEventListener('pointerdown', e => {
+  cv.setPointerCapture(e.pointerId); PTR.set(e.pointerId, { x: e.clientX, y: e.clientY, b: e.button }); cv.classList.add('drag'); Snd.init();
+  if (PTR.size === 2) { const [a, b] = [...PTR.values()]; pin = { d: Math.hypot(a.x - b.x, a.y - b.y), z: cam.zoom }; }
+  else if (e.button === 0) { const now = performance.now(); if (now - lastTap < 320) { Qt.copy(DOWN); cam.uAz = cam.uEl = 0; cam.zoom = 1; } lastTap = now; }
+});
+cv.addEventListener('pointermove', e => {
+  const p = PTR.get(e.pointerId); if (!p) return; const dx = (e.clientX - p.x) / innerHeight, dy = (e.clientY - p.y) / innerHeight; p.x = e.clientX; p.y = e.clientY;
+  if (Math.abs(dx) + Math.abs(dy) > .004) lastTap = 0;
+  const orbit = PTR.size > 1 || p.b === 2 || e.shiftKey || !steerable();
+  if (orbit) { const k = PTR.size > 1 ? 1.4 : 2.8; cam.uAz -= dx * k; cam.uEl += dy * k; if (PTR.size === 2 && pin) { const [a, b] = [...PTR.values()]; cam.zoom = clamp(pin.z * pin.d / Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)), .35, 3); } }
+  else steer(dx, -dy);
+});
+const ptrUp = e => { PTR.delete(e.pointerId); if (!PTR.size) cv.classList.remove('drag'); if (PTR.size < 2) pin = null; };
+for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) cv.addEventListener(n, ptrUp);
+cv.addEventListener('contextmenu', e => e.preventDefault());
+cv.addEventListener('wheel', e => { e.preventDefault(); cam.zoom = clamp(cam.zoom * Math.exp(e.deltaY * .0011), .35, 3); }, { passive: false });
+
+// ------------------------------------------------------------------ the throttle and the height
+const TC = [[120, 150, 190], [255, 140, 60], [255, 205, 120], [255, 244, 222]];
+function setThr(v) {
+  v = clamp(v); S.thr = v; const a = v * 3, i = Math.min(2, a | 0), c = TC[i].map((x, k) => Math.round(lerp(x, TC[i + 1][k], a - i))), el = $('thr'), pc = Math.round(v * 100) + '%';
+  el.style.setProperty('--v', v.toFixed(4)); el.style.setProperty('--tc', c.join(',')); $('th').style.top = ((1 - v) * 100).toFixed(2) + '%'; $('vThr').textContent = pc; el.setAttribute('aria-valuenow', Math.round(v * 100)); el.setAttribute('aria-valuetext', pc);
+}
+const userThr = v => { S.userThr = true; setThr(v); };
+{ // the whole column takes the finger; past an end the value stops at once and the first move back moves it back
+  const vs = $('thr'); let pid = null, off = 0; const raw = y => { const r = $('rail').getBoundingClientRect(); return 1 - (y - r.top) / r.height; };
+  vs.addEventListener('pointerdown', e => { if (pid !== null) return; pid = e.pointerId; S.hold = true; vs.setPointerCapture(pid); vs.classList.add('drag'); vs.focus({ preventScroll: true }); Snd.init(); const v = raw(e.clientY), half = 24 / Math.max(1, $('rail').getBoundingClientRect().height); off = Math.abs(v - S.thr) < half ? S.thr - v : 0; userThr(v + off); e.preventDefault(); });
+  vs.addEventListener('pointermove', e => { if (e.pointerId !== pid) return; let v = raw(e.clientY) + off; if (v > 1) { off -= v - 1; v = 1; } else if (v < 0) { off -= v; v = 0; } userThr(v); });
+  const up = e => { if (e.pointerId !== pid) return; pid = null; S.hold = false; vs.classList.remove('drag'); }; for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) vs.addEventListener(n, up);
+  vs.addEventListener('wheel', e => { e.preventDefault(); userThr(S.thr - e.deltaY * .0006); }, { passive: false });
+}
+function showAlt() { $('iAlt').value = S.alt; $('vAlt').textContent = Math.round(S.alt) + ' ' + D().km; }
+function setAlt(v) { S.alt = clamp(v, 0, 100); showAlt(); }
+$('iAlt').oninput = e => { S.touchedAlt = true; S.climb = false; if (S.sp < 0) S.auto = S.auto && !S.userThr; setAlt(+e.target.value); };
+
+// ------------------------------------------------------------------ sound: scissors, paper, fire. Everything is made of noise, there are no files
+const Snd = (() => {
+  let ac = null, out, press, end, jet, low, mid, hiss, paper, air, crack, hum, on = true, buf, pink; const heard = { idx: 0, cuts: 0, last: 0, tap: 0 };
+  function init() {
+    if (ac) { if (ac.state !== 'running' && !document.hidden) ac.resume(); return; }
+    try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+    const n = ac.sampleRate * 5; buf = ac.createBuffer(1, n, ac.sampleRate); pink = ac.createBuffer(1, n, ac.sampleRate); const w = buf.getChannelData(0), d = pink.getChannelData(0); let b0 = 0, b1 = 0, b2 = 0;
+    for (let i = 0; i < n; i++) { const x = w[i] = Math.random() * 2 - 1; b0 = .99765 * b0 + x * .099046; b1 = .963 * b1 + x * .2965164; b2 = .57 * b2 + x * 1.0526913; d[i] = (b0 + b1 + b2 + x * .1848) * .16; }
+    out = ac.createGain(); out.gain.value = 0; press = ac.createDynamicsCompressor(); press.threshold.value = -9; press.ratio.value = 4; end = ac.createGain(); end.gain.value = .42; const soft = ac.createWaveShaper(), cu = new Float32Array(1025); for (let i = 0; i < 1025; i++) cu[i] = .9 * Math.tanh((i / 512 - 1) * 1.6) / Math.tanh(1.6); soft.curve = cu; out.connect(press); press.connect(end); end.connect(soft); soft.connect(ac.destination); end = soft;
+    const noise = (b, type, freq, q, to, rate = 1) => { const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = b; s.loop = true; s.playbackRate.value = rate; f.type = type; f.frequency.value = freq; f.Q.value = q; g.gain.value = 0; s.connect(f); f.connect(g); g.connect(to); s.start(0, Math.random() * 4); return { f, g }; };
+    jet = ac.createGain(); jet.connect(out);
+    { const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = buf; s.loop = true; s.playbackRate.value = .5; f.type = 'lowpass'; f.frequency.value = 7; g.gain.value = 7; s.connect(f); f.connect(g); g.connect(jet.gain); s.start(); }   // a slow tremble keeps the roar alive
+    low = noise(pink, 'lowpass', 120, .8, jet, .6); mid = noise(pink, 'lowpass', 600, .5, jet); hiss = noise(buf, 'bandpass', 2600, .5, jet); paper = noise(buf, 'bandpass', 3400, .8, out); air = noise(buf, 'bandpass', 700, .7, out);
+    // the hum of the engine body: it is all that is left in the vacuum
+    hum = ac.createGain(); hum.gain.value = 0; hum.connect(out); hum.o = [[55, .5], [82.5, .32], [110.4, .2], [165.3, .1]].map(([f, a]) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.value = a; o.connect(g); g.connect(hum); o.start(); return [o, f]; });
+  }
+  const set = (p, v, k = .08) => p.setTargetAtTime(v, ac.currentTime, k);
+  function burst(b, freq, q, vol, len, type = 'bandpass', at = ac.currentTime) { const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = b; f.type = type; f.frequency.value = freq; f.Q.value = q; g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + .003); g.gain.exponentialRampToValueAtTime(.0005, at + len); s.connect(f); f.connect(g); g.connect(out); s.start(at, Math.random() * 3, len + .02); return f; }
+  const live = () => ac && ac.state === 'running';
+  function thump(f0, f1, len, vol) { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + len * .7); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0005, t + len); o.connect(g); g.connect(out); o.start(t); o.stop(t + len); }
+  const snip = v => { const t = ac.currentTime; burst(buf, 3000, .9, .35 * v, .07, 'bandpass', t); burst(buf, 6200, 5, .8 * v, .035, 'bandpass', t + .055); };
+  const tap = v => { burst(buf, 420, .8, .6 * v, .09, 'lowpass'); thump(150, 70, .15, .3 * v); };
+  function boom() { if (!live()) return; thump(95, 26, 1.5, 1); burst(pink, 900, .4, 3.2, 1.3, 'lowpass').frequency.exponentialRampToValueAtTime(90, ac.currentTime + 1.2); }
+  function whoosh() { if (!live()) return; const f = burst(pink, 300, .8, 0.0001, 1.2), t = ac.currentTime; f.frequency.exponentialRampToValueAtTime(1500, t + .7); const s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = pink; b.type = 'bandpass'; b.Q.value = .9; b.frequency.setValueAtTime(260, t); b.frequency.exponentialRampToValueAtTime(1500, t + .8); g.gain.setValueAtTime(.0005, t); g.gain.linearRampToValueAtTime(1, t + .5); g.gain.linearRampToValueAtTime(0, t + 1.3); s.connect(b); b.connect(g); g.connect(out); s.start(t, Math.random() * 3, 1.4); }
+  function update(b) {
+    if (!live()) return; const now = ac.currentTime; set(out.gain, on && S.phase !== 'title' ? (S.paused ? .0 : .8) : 0, .05);
+    // fire: more throttle — louder, brighter, higher; less air — duller and quieter; the second engine adds its voice
+    const n = ENG.cone.w + ENG.bell.w, p = S.pw * S.lit * (n > 0 ? 1 : 0), a = Math.exp(-S.altS / 13), v = Math.pow(p, 1.35) * 1.8 * Math.sqrt(Math.max(1, n));
+    set(low.g.gain, v * (.25 + 4.2 * a)); set(low.f.frequency, 70 + 130 * p); set(mid.g.gain, v * 2.1 * a * (.35 + p)); set(mid.f.frequency, 260 + 1500 * p * p); set(hiss.g.gain, v * p * .26 * a); set(hiss.f.frequency, 1500 + 2600 * p);
+    set(hum.gain, Math.pow(p, .7) * (.05 + .24 * (1 - a)), .15); hum.o.forEach(([o, f]) => set(o.frequency, f * (.72 + .5 * p), .12));
+    if (p > .55 && a > .05 && Math.random() < (p - .5) * .5) burst(pink, 300 + Math.random() * 900, .7, (.5 + Math.random()) * a * p, .05 + Math.random() * .06);        // crackle
+    // paper and scissors
+    if (S.phase === 'build' && b && !S.paused) {
+      const q = b.fin ? S.T - M : b.p, h = (x, y) => q > x && q < y ? Math.sin(Math.PI * (q - x) / (y - x)) : 0, sm = S.n > 16 ? .5 : 1;
+      set(paper.g.gain, (b.fin ? h(.36, .5) * .6 : h(.33, .48) * .7 + h(.46, .72)) * sm * (.05 + .16 * Math.random()), .025); set(air.g.gain, (b.fin ? h(0, .26) * .5 + h(.52, .8) : h(.75, 1) * .6) * sm * .12, .05);
+      const cuts = b.fin ? Math.floor(clamp((q - .3) / .1) * 4) : Math.floor(part(q, .08, .19) * 4 + 1e-6) + Math.floor(part(q, .21, .32) * 4 + 1e-6);
+      if (b.idx === heard.idx && cuts > heard.cuts && now - heard.last > .06) { snip(sm); heard.last = now; }
+      if (b.idx === heard.idx + 1 && now - heard.tap > .09) { tap(sm); heard.tap = now; } heard.idx = b.idx; heard.cuts = cuts;
+    } else { set(paper.g.gain, S.boom && S.phase === 'launch' ? .12 * Math.exp(-Math.max(0, S.L - FIRE)) : 0); const q = S.phase === 'build' ? 0 : a * a * clamp(S.v / 4) * (1 - Math.exp(-S.altS / 3)); set(air.g.gain, q * 2.2, .2); set(air.f.frequency, 380 + 260 * S.v, .3); }     // the wind outside: it grows with speed and dies with the air
+  }
+  // in space: the roar is gone, only the body of the engine hums — and a chord of joy
+  function chord() {
+    if (!live()) return; const t0 = ac.currentTime + .15; [[0, 196], [.16, 246.9], [.32, 293.7], [.48, 392], [.64, 493.9], [.8, 587.3], [1.1, 784], [3.4, 220], [3.56, 277.2], [3.72, 329.6], [3.9, 440], [4.1, 659.3], [6.6, 196], [6.7, 293.7], [6.85, 392], [7.05, 587.3], [7.3, 987.8]].forEach(([d, f], i) => {
+      for (const [m, v, len] of [[1, .13, 5], [2.004, .045, 3], [3.01, .016, 1.6]]) { const o = ac.createOscillator(), g = ac.createGain(), t = t0 + d; o.frequency.value = f * m; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .02); g.gain.exponentialRampToValueAtTime(.0004, t + len); o.connect(g); g.connect(out); o.start(t); o.stop(t + len + .05); }
+    });
+  }
+  const toggle = () => { on = !on; return on; };
+  document.addEventListener('visibilitychange', () => { if (ac) document.hidden ? ac.suspend() : ac.resume(); });
+  return { init, update, chord, boom, whoosh, toggle, get ctx() { return ac; }, get out() { return out; }, get end() { return end; } };
+})();
+for (const n of ['pointerup', 'keydown']) addEventListener(n, () => Snd.init());
+
+// ------------------------------------------------------------------ buttons
+const tog = (id, on) => { $(id).classList.toggle('on', !!on); $(id).setAttribute('aria-pressed', !!on); };
+function marks() {
+  const live = S.phase === 'live', lit = live && S.lit; tog('bCone', live || S.phase === 'launch' ? S.on.cone || (S.want && S.want.cone) : S.mode === 'cone'); tog('bBell', live || S.phase === 'launch' ? S.on.bell || (S.want && S.want.bell) : S.mode === 'bell');
+  $('bCone').classList.toggle('call', !!lit && !S.on.cone && !S.wasBoth); $('bBell').classList.toggle('call', !!lit && !S.on.bell && !S.wasBoth);
+  $('bSkip').disabled = live; $('bSkip').style.opacity = live ? .35 : 1; $('bArc').style.opacity = live && S.on.cone && S.on.bell ? 1 : .45;
+  document.querySelectorAll('#divs button').forEach(b => b.classList.toggle('on', +b.dataset.n === S.n)); tog('bCut', S.cut); tog('bOrbit', S.orbit); $('bPlay').textContent = S.paused ? '▶' : '❚❚';
+}
+/* One engine at a time is built from paper up to the fire. While one burns, the other button brings the second engine in,
+   already burning at the same throttle; pressing a button of a burning pair takes that engine away. */
+function press(name) {
+  Snd.init(); pause(false); const other = name === 'cone' ? 'bell' : 'cone';
+  if (S.phase === 'live' && S.thr > .01) { if (!S.on[name]) pair(name); else if (S.on[other]) { S.on[name] = false; S.mode = other; arc.a = 0; Snd.whoosh(); marks(); } return; }
+  if (S.phase === 'launch' && name !== S.mode) { S.want = { [name]: !(S.want && S.want[name]) }; marks(); return; }
+  if (S.phase === 'build' && name === S.mode) return; if (S.phase === 'launch') return;
+  startBuild(name);
+}
+$('bCone').onclick = () => press('cone'); $('bBell').onclick = () => press('bell');
+function pause(p = !S.paused) { S.paused = p; $('bPlay').textContent = p ? '▶' : '❚❚'; }
+$('bPlay').onclick = () => pause();
+$('bRestart').onclick = () => { pause(false); startBuild(S.phase === 'live' && !S.on[S.mode] ? (S.on.cone ? 'cone' : 'bell') : S.mode); };
+$('bSkip').onclick = () => { pause(false); S.skip = 1; };
+$('bSet').onclick = () => { const on = document.body.classList.toggle('sets'); tog('bSet', on); $('bSet').setAttribute('aria-expanded', on); };
+$('divs').onclick = e => { const b = e.target.closest('button'); if (!b || +b.dataset.n === S.n) return; const built = S.phase === 'build'; if (S.phase === 'launch') goLive(); setN(+b.dataset.n); if (built) startBuild(S.mode); else { bench.visible = table.visible = false; } marks(); };
+$('bCut').onclick = () => { S.cut = !S.cut; marks(); };
+$('bArc').onclick = () => { if (S.phase !== 'live') return; if (!(S.on.cone && S.on.bell)) { if (S.thr > .01) { if (!S.on.cone) pair('cone'); else pair('bell'); } } else { arc.k = 0; arc.a = 1; } };
+$('bOrbit').onclick = () => { S.orbit = !S.orbit; marks(); };
+$('btnSound').onclick = () => { Snd.init(); const on = Snd.toggle(); $('btnSound').textContent = on ? '🔊' : '🔇'; $('btnSound').setAttribute('aria-pressed', on); };
+const hideUI = () => tog('eye', document.body.classList.toggle('hide')); $('eye').onclick = hideUI;
+// full screen; hidden where the browser cannot do it (Safari on the iPhone)
+const fsOK = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled), fsEl = () => document.fullscreenElement || document.webkitFullscreenElement; if (!fsOK) $('bFull').style.display = 'none';
+function toggleFS() { const d = document, el = d.documentElement; try { if (!fsEl()) { const p = (el.requestFullscreen || el.webkitRequestFullscreen).call(el); if (p && p.catch) p.catch(() => { }); } else (d.exitFullscreen || d.webkitExitFullscreen).call(d); } catch (e) { } }
+$('bFull').onclick = toggleFS; for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, () => tog('bFull', !!fsEl()));
+addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return; const c = e.code, titled = S.phase === 'title';
+  if (titled) { if ((c === 'Enter' || c === 'Space') && !e.target.closest('button')) { e.preventDefault(); start(); } return; }
+  if (e.target.type === 'range') return;
+  if (c === 'Space' && e.target.tagName !== 'BUTTON') { e.preventDefault(); pause(); } else if (c === 'KeyH') hideUI(); else if (c === 'KeyF' && fsOK) toggleFS(); else if (c === 'KeyM') $('btnSound').click();
+  else if (c === 'ArrowUp' || c === 'ArrowDown') { e.preventDefault(); userThr(S.thr + (c === 'ArrowUp' ? .03 : -.03)); } else if (c === 'Home' || c === 'End') userThr(c === 'End' ? 1 : 0);
+  else if ((c === 'ArrowLeft' || c === 'ArrowRight') && steerable()) { e.preventDefault(); steer(c === 'ArrowLeft' ? -.03 : .03, 0); } else if (c === 'Digit1') press('cone'); else if (c === 'Digit2') press('bell');
+});
+// the amber arrow: back to the page the visitor came from
+$('btnHome').onclick = () => {
+  let ref = null; try { ref = document.referrer ? new URL(document.referrer) : null; } catch (e) { }
+  if (ref && /^https?:$/.test(ref.protocol) && ref.href.split('#')[0] !== location.href.split('#')[0]) { if (history.length > 1) history.back(); else location.href = ref.href; return; }
+  location.href = 'https://basereal-os.dev/';
+};
+let hintT = 0; function hint() { if (S.hinted) return; S.hinted = true; $('hint').classList.remove('gone'); clearTimeout(hintT); hintT = setTimeout(() => $('hint').classList.add('gone'), 14000); }
+function start() { if (S.phase !== 'title') return; Snd.init(); $('title').classList.add('off'); $('title').inert = true; document.body.classList.remove('title'); startBuild('cone'); $('btnStart').blur(); }
+$('btnStart').onclick = start;
+
+// ------------------------------------------------------------------ languages: EN · DE · IT · ES · RO · UA · TT · RU
+const I18N = {
+  en: { alt: 'height', prs: 'air pressure', space: 'We are in space!', sSpace: '100 km. Outside it is silent: sound has nothing to travel through. The engine whispers.', title: 'Paper · Fire · BaseReal-OS', h1: 'Paper · Fire', lead: 'Scissors, a few paper circles — and a rocket engine.', start: 'Cut', note: 'Sound starts after the click. The throttle on the right drives everything: first the scissors, then the fire.',
+    cone: 'Cone', bell: 'Bell', gas: 'throttle', air: 'air', vac: 'vacuum', km: 'km', cut: 'Cutaway', arc: 'Arc', thC: 'cone thrust', thB: 'bell thrust', est: 'of a perfect engine in vacuum, no friction; ≈ estimate',
+    hint: 'drag — point the engine · two fingers / right button — camera · pinch / wheel — zoom · double tap — reset',
+    sCut: 'Cutting # out of the circle', sAway: 'The wedge goes aside', sRoll: 'The edges meet — a cone', sFirst: 'The first cone takes its place', sPut: 'Over the previous one', sHole: 'Point down, into the hole in the table', sIn: 'Inside the previous one', sLift: 'Lifting it out: the tails stick out below', sTrim: 'Trimming the tails — the throat opens', sFlip: 'Turning it over, wide end down', sReady: 'Ready…', sFire: 'Ignition!', sOut: 'The fire is out. Push the throttle.',
+    lCone: 'The gas runs along the outside of the paper. Air squeezes the jet from outside; the higher you go, the wider it spreads.', lBell: 'The wall holds the jet. In thick air at low throttle it tears off the paper; in vacuum it opens wide.', lBoth: 'One arc, two engines. Move from air to vacuum and watch the jets change.', lArc: 'It is the same arc: slide it over and it fits the bell.',
+    tCone: 'Cone: gas outside', tBell: 'Bell: gas inside', tPlay: 'Pause (space)', tRestart: 'Build again from the first circle', tSkip: 'Skip to ignition', tSet: 'Settings', tN: 'Divide the circle by', tCut: 'Cut the bell open towards you', tArc: 'Compare the arcs of the two engines', tOrbit: 'Slow camera orbit', tFull: 'Full screen (F)', tEye: 'Leave only the throttle (H)', tSound: 'Sound (M)', home: 'Back to the site', err: 'This demo needs WebGL 2 and an internet connection.' },
+  de: { alt: 'Höhe', prs: 'Luftdruck', space: 'Wir sind im Weltraum!', sSpace: '100 km. Draußen ist es still: Der Schall hat nichts, worin er sich ausbreiten kann. Das Triebwerk flüstert.', title: 'Papier · Feuer · BaseReal-OS', h1: 'Papier · Feuer', lead: 'Eine Schere, ein paar Papierkreise — und ein Raketentriebwerk.', start: 'Schneiden', note: 'Der Ton startet nach dem Klick. Der Gashebel rechts treibt alles an: erst die Schere, dann das Feuer.',
+    cone: 'Kegel', bell: 'Glocke', gas: 'Schub', air: 'Luft', vac: 'Vakuum', km: 'km', cut: 'Schnitt', arc: 'Bogen', thC: 'Schub Kegel', thB: 'Schub Glocke', est: 'eines perfekten Triebwerks im Vakuum, ohne Reibung; ≈ Schätzung',
+    hint: 'ziehen — Triebwerk richten · zwei Finger / rechte Taste — Kamera · zwei Finger / Rad — Zoom · Doppeltipp — zurück',
+    sCut: '# des Kreises wird ausgeschnitten', sAway: 'Der Keil kommt beiseite', sRoll: 'Die Kanten treffen sich — ein Kegel', sFirst: 'Der erste Kegel kommt an seinen Platz', sPut: 'Über den vorigen', sHole: 'Spitze nach unten, ins Loch im Tisch', sIn: 'In den vorigen hinein', sLift: 'Herausheben: unten ragen die Spitzen heraus', sTrim: 'Die Spitzen ab — der Hals öffnet sich', sFlip: 'Umdrehen, weite Seite nach unten', sReady: 'Bereit…', sFire: 'Zündung!', sOut: 'Das Feuer ist aus. Gib Schub.',
+    lCone: 'Das Gas strömt außen am Papier entlang. Die Luft drückt den Strahl zusammen; je höher, desto breiter wird er.', lBell: 'Die Wand hält den Strahl. In dichter Luft bei wenig Schub löst er sich vom Papier, im Vakuum öffnet er sich weit.', lBoth: 'Ein Bogen, zwei Triebwerke. Geh von der Luft ins Vakuum und sieh, wie sich die Strahlen ändern.', lArc: 'Es ist derselbe Bogen: verschoben passt er auf die Glocke.',
+    tCone: 'Kegel: Gas außen', tBell: 'Glocke: Gas innen', tPlay: 'Pause (Leertaste)', tRestart: 'Noch einmal vom ersten Kreis an', tSkip: 'Zur Zündung springen', tSet: 'Einstellungen', tN: 'Kreis teilen durch', tCut: 'Glocke zu dir hin aufschneiden', tArc: 'Bögen der beiden Triebwerke vergleichen', tOrbit: 'Langsamer Kameraflug', tFull: 'Vollbild (F)', tEye: 'Nur den Gashebel zeigen (H)', tSound: 'Ton (M)', home: 'Zurück zur Website', err: 'Diese Demo braucht WebGL 2 und eine Internetverbindung.' },
+  it: { alt: 'quota', prs: 'pressione dell’aria', space: 'Siamo nello spazio!', sSpace: '100 km. Fuori c’è silenzio: il suono non ha dove propagarsi. Il motore sussurra.', title: 'Carta · Fuoco · BaseReal-OS', h1: 'Carta · Fuoco', lead: 'Un paio di forbici, qualche cerchio di carta — e un motore a razzo.', start: 'Taglia', note: 'Il suono parte dopo il clic. La leva a destra muove tutto: prima le forbici, poi il fuoco.',
+    cone: 'Cono', bell: 'Campana', gas: 'spinta', air: 'aria', vac: 'vuoto', km: 'km', cut: 'Sezione', arc: 'Arco', thC: 'spinta cono', thB: 'spinta campana', est: 'di un motore perfetto nel vuoto, senza attrito; ≈ stima',
+    hint: 'trascina — orienta il motore · due dita / tasto destro — camera · pizzica / rotella — zoom · doppio tocco — ripristina',
+    sCut: 'Tagliamo # del cerchio', sAway: 'Lo spicchio va da parte', sRoll: 'I bordi si uniscono — un cono', sFirst: 'Il primo cono va al suo posto', sPut: 'Sopra il precedente', sHole: 'Punta in giù, nel foro del tavolo', sIn: 'Dentro il precedente', sLift: 'Lo solleviamo: sotto sporgono le code', sTrim: 'Via le code — si apre la gola', sFlip: 'Lo capovolgiamo, bocca in giù', sReady: 'Pronti…', sFire: 'Accensione!', sOut: 'Il fuoco è spento. Dai spinta.',
+    lCone: 'Il gas corre fuori, lungo la carta. L’aria stringe il getto da fuori; più in alto sali, più si allarga.', lBell: 'La parete tiene il getto. Nell’aria densa, a bassa spinta, si stacca dalla carta; nel vuoto si apre.', lBoth: 'Un arco, due motori. Passa dall’aria al vuoto e guarda come cambiano i getti.', lArc: 'È lo stesso arco: spostalo e combacia con la campana.',
+    tCone: 'Cono: gas all’esterno', tBell: 'Campana: gas all’interno', tPlay: 'Pausa (spazio)', tRestart: 'Di nuovo dal primo cerchio', tSkip: 'Vai all’accensione', tSet: 'Impostazioni', tN: 'Dividi il cerchio per', tCut: 'Apri la campana verso di te', tArc: 'Confronta gli archi dei due motori', tOrbit: 'Orbita lenta della camera', tFull: 'Schermo intero (F)', tEye: 'Lascia solo la leva (H)', tSound: 'Suono (M)', home: 'Torna al sito', err: 'Questa demo richiede WebGL 2 e una connessione a Internet.' },
+  es: { alt: 'altura', prs: 'presión del aire', space: '¡Estamos en el espacio!', sSpace: '100 km. Afuera hay silencio: el sonido no tiene por dónde viajar. El motor susurra.', title: 'Papel · Fuego · BaseReal-OS', h1: 'Papel · Fuego', lead: 'Unas tijeras, unos círculos de papel — y un motor de cohete.', start: 'Cortar', note: 'El sonido empieza tras el clic. La palanca de la derecha lo mueve todo: primero las tijeras, luego el fuego.',
+    cone: 'Cono', bell: 'Campana', gas: 'empuje', air: 'aire', vac: 'vacío', km: 'km', cut: 'Corte', arc: 'Arco', thC: 'empuje cono', thB: 'empuje campana', est: 'de un motor perfecto en el vacío, sin fricción; ≈ estimación',
+    hint: 'arrastra — orienta el motor · dos dedos / botón derecho — cámara · pellizco / rueda — zoom · doble toque — restablecer',
+    sCut: 'Cortamos # del círculo', sAway: 'La cuña, a un lado', sRoll: 'Los bordes se juntan — un cono', sFirst: 'El primer cono ocupa su sitio', sPut: 'Encima del anterior', sHole: 'Con la punta abajo, en el agujero de la mesa', sIn: 'Dentro del anterior', sLift: 'Lo sacamos: abajo asoman las colas', sTrim: 'Cortamos las colas — se abre la garganta', sFlip: 'Le damos la vuelta, boca abajo', sReady: 'Listos…', sFire: '¡Ignición!', sOut: 'El fuego se apagó. Dale empuje.',
+    lCone: 'El gas corre por fuera del papel. El aire aprieta el chorro desde fuera; cuanto más alto, más se abre.', lBell: 'La pared sujeta el chorro. En aire denso y con poco empuje se despega del papel; en el vacío se abre.', lBoth: 'Un arco, dos motores. Pasa del aire al vacío y mira cómo cambian los chorros.', lArc: 'Es el mismo arco: desplázalo y encaja en la campana.',
+    tCone: 'Cono: gas por fuera', tBell: 'Campana: gas por dentro', tPlay: 'Pausa (espacio)', tRestart: 'Otra vez desde el primer círculo', tSkip: 'Ir a la ignición', tSet: 'Ajustes', tN: 'Dividir el círculo entre', tCut: 'Abrir la campana hacia ti', tArc: 'Comparar los arcos de los dos motores', tOrbit: 'Órbita lenta de la cámara', tFull: 'Pantalla completa (F)', tEye: 'Dejar solo la palanca (H)', tSound: 'Sonido (M)', home: 'Volver al sitio', err: 'Esta demo necesita WebGL 2 y conexión a internet.' },
+  ro: { alt: 'înălțime', prs: 'presiunea aerului', space: 'Suntem în spațiu!', sSpace: '100 km. Afară e liniște: sunetul nu are prin ce călători. Motorul șoptește.', title: 'Hârtie · Foc · BaseReal-OS', h1: 'Hârtie · Foc', lead: 'O foarfecă, câteva cercuri de hârtie — și un motor de rachetă.', start: 'Taie', note: 'Sunetul pornește după clic. Maneta din dreapta mișcă totul: întâi foarfeca, apoi focul.',
+    cone: 'Con', bell: 'Clopot', gas: 'tracțiune', air: 'aer', vac: 'vid', km: 'km', cut: 'Secțiune', arc: 'Arc', thC: 'tracțiune con', thB: 'tracțiune clopot', est: 'dintr-un motor perfect în vid, fără frecare; ≈ estimare',
+    hint: 'trage — îndreaptă motorul · două degete / butonul drept — camera · ciupire / rotiță — zoom · dublă atingere — revenire',
+    sCut: 'Tăiem # din cerc', sAway: 'Felia merge deoparte', sRoll: 'Marginile se unesc — un con', sFirst: 'Primul con la locul lui', sPut: 'Peste cel dinainte', sHole: 'Cu vârful în jos, în gaura din masă', sIn: 'În interiorul celui dinainte', sLift: 'Îl scoatem: dedesubt ies cozile', sTrim: 'Tăiem cozile — se deschide gâtul', sFlip: 'Îl întoarcem cu gura în jos', sReady: 'Gata…', sFire: 'Aprindere!', sOut: 'Focul s-a stins. Dă-i tracțiune.',
+    lCone: 'Gazul curge pe dinafară, de-a lungul hârtiei. Aerul strânge jetul din exterior; cu cât urci, cu atât se lărgește.', lBell: 'Peretele ține jetul. În aer dens, la tracțiune mică, se desprinde de hârtie; în vid se deschide larg.', lBoth: 'Un arc, două motoare. Treci de la aer la vid și privește cum se schimbă jeturile.', lArc: 'Este același arc: mută-l și se potrivește pe clopot.',
+    tCone: 'Con: gazul pe dinafară', tBell: 'Clopot: gazul pe dinăuntru', tPlay: 'Pauză (spațiu)', tRestart: 'Din nou, de la primul cerc', tSkip: 'Direct la aprindere', tSet: 'Setări', tN: 'Împarte cercul la', tCut: 'Deschide clopotul spre tine', tArc: 'Compară arcele celor două motoare', tOrbit: 'Orbită lentă a camerei', tFull: 'Ecran complet (F)', tEye: 'Lasă doar maneta (H)', tSound: 'Sunet (M)', home: 'Înapoi la site', err: 'Această demonstrație are nevoie de WebGL 2 și de internet.' },
+  uk: { alt: 'висота', prs: 'тиск повітря', space: 'Ми в космосі!', sSpace: '100 км. Зовні тиша: звуку немає в чому йти. Двигун шепоче.', title: 'Папір · Вогонь · BaseReal-OS', h1: 'Папір · Вогонь', lead: 'Ножиці, кілька паперових кругів — і ракетний двигун.', start: 'Різати', note: 'Звук вмикається після кліку. Гашетка праворуч керує всім: спершу ножицями, потім вогнем.',
+    cone: 'Конус', bell: 'Дзвін', gas: 'тяга', air: 'повітря', vac: 'вакуум', km: 'км', cut: 'Розріз', arc: 'Дуга', thC: 'тяга конуса', thB: 'тяга дзвона', est: 'від ідеального двигуна у вакуумі, без тертя; ≈ оцінка',
+    hint: 'тягни — спрямовуй двигун · два пальці / права кнопка — камера · щипок / коліщатко — масштаб · подвійний дотик — скинути',
+    sCut: 'Вирізаємо # круга', sAway: 'Дольку — вбік', sRoll: 'Краї сходяться — виходить конус', sFirst: 'Перший конус стає на місце', sPut: 'Надягаємо на попередній', sHole: 'Вістрям униз, в отвір стола', sIn: 'Вкладаємо в попередній', sLift: 'Виймаємо: знизу стирчать хвости', sTrim: 'Зрізаємо хвости — відкривається горло', sFlip: 'Перевертаємо розтрубом униз', sReady: 'Готово…', sFire: 'Запалювання!', sOut: 'Вогонь згас. Дай тягу.',
+    lCone: 'Газ біжить зовні, вздовж паперу. Повітря стискає струмінь ззовні: що вище, то ширше він розкривається.', lBell: 'Струмінь тримає стінка. У густому повітрі на малій тязі він відривається від паперу, у вакуумі розкривається.', lBoth: 'Одна дуга — два двигуни. Веди від повітря до вакууму й дивись, як змінюються струмені.', lArc: 'Дуга та сама: зсунь її — і вона лягає на дзвін.',
+    tCone: 'Конус: газ зовні', tBell: 'Дзвін: газ усередині', tPlay: 'Пауза (пробіл)', tRestart: 'Зібрати знову з першого круга', tSkip: 'Одразу до запалювання', tSet: 'Налаштування', tN: 'Ділити круг на', tCut: 'Розкрити дзвін до себе', tArc: 'Порівняти дуги двох двигунів', tOrbit: 'Повільний обліт', tFull: 'Повний екран (F)', tEye: 'Залишити лише гашетку (H)', tSound: 'Звук (M)', home: 'Назад на сайт', err: 'Для цього демо потрібні WebGL 2 та інтернет.' },
+  tt: { alt: 'биеклек', prs: 'һава басымы', space: 'Без космоста!', sSpace: '100 км. Тышта тынлык: тавышка таралыр өчен һава юк. Двигатель пышылдый.', title: 'Кәгазь · Ут · BaseReal-OS', h1: 'Кәгазь · Ут', lead: 'Кайчы, берничә кәгазь түгәрәк — һәм ракета двигателе.', start: 'Кисәргә', note: 'Тавыш басканнан соң кабына. Уң яктагы тоткыч барысын да йөртә: башта кайчыны, аннары утны.',
+    cone: 'Конус', bell: 'Кыңгырау', gas: 'этеш', air: 'һава', vac: 'вакуум', km: 'км', cut: 'Киселеш', arc: 'Дуга', thC: 'конус этеше', thB: 'кыңгырау этеше', est: 'вакуумдагы идеаль двигательдән, ышкылусыз; ≈ якынча',
+    hint: 'тарт — двигательне юнәлт · ике бармак / уң төймә — камера · чеметү / тәгәрмәч — масштаб · ике тапкыр басу — баштагыча',
+    sCut: 'Түгәрәкнең # өлешен кисәбез', sAway: 'Кисәкне читкә куябыз', sRoll: 'Кырыйлар кушыла — конус килеп чыга', sFirst: 'Беренче конус урынына баса', sPut: 'Алдагысы өстенә кидерәбез', sHole: 'Очы белән аска, өстәлдәге тишеккә', sIn: 'Алдагысы эченә салабыз', sLift: 'Чыгарабыз: аста койрыклар күренә', sTrim: 'Койрыкларны кисәбез — бугаз ачыла', sFlip: 'Киң ягы белән аска әйләндерәбез', sReady: 'Әзер…', sFire: 'Кабыну!', sOut: 'Ут сүнде. Этеш бир.',
+    lCone: 'Газ тыштан, кәгазь буйлап йөгерә. Һава агымны тыштан кыса: биегрәк күтәрелгән саен, ул киңрәк ачыла.', lBell: 'Агымны стена тота. Куе һавада, аз этештә, ул кәгазьдән аерыла, ә вакуумда киң ачыла.', lBoth: 'Бер дуга — ике двигатель. Һавадан вакуумга күчер һәм агымнарның үзгәрүен күзәт.', lArc: 'Дуга шул ук: күчерсәң, кыңгырауга туры килә.',
+    tCone: 'Конус: газ тышта', tBell: 'Кыңгырау: газ эчтә', tPlay: 'Туктату (пробел)', tRestart: 'Беренче түгәрәктән яңадан җыярга', tSkip: 'Кабынуга күчәргә', tSet: 'Көйләүләр', tN: 'Түгәрәкне бүләргә', tCut: 'Кыңгырауны үзеңә таба ачарга', tArc: 'Ике двигательнең дугаларын чагыштырырга', tOrbit: 'Камераның әкрен әйләнеше', tFull: 'Тулы экран (F)', tEye: 'Тоткычны гына калдырырга (H)', tSound: 'Тавыш (M)', home: 'Сайтка кайту', err: 'Бу демога WebGL 2 һәм интернет кирәк.' },
+  ru: { alt: 'высота', prs: 'давление воздуха', space: 'Мы в космосе!', sSpace: '100 км. Снаружи тишина: звуку не в чем идти. Двигатель шепчет.', title: 'Бумага · Огонь · BaseReal-OS', h1: 'Бумага · Огонь', lead: 'Ножницы, несколько бумажных кругов — и ракетный двигатель.', start: 'Резать', note: 'Звук включается после клика. Гашетка справа управляет всем: сначала ножницами, потом огнём.',
+    cone: 'Конус', bell: 'Колокол', gas: 'тяга', air: 'воздух', vac: 'вакуум', km: 'км', cut: 'Разрез', arc: 'Дуга', thC: 'тяга конуса', thB: 'тяга колокола', est: 'от идеального двигателя в вакууме, без трения; ≈ оценка',
+    hint: 'тяни — направляй двигатель · два пальца / правая кнопка — камера · щипок / колесо — масштаб · двойное касание — сброс',
+    sCut: 'Вырезаем # круга', sAway: 'Дольку — в сторону', sRoll: 'Края сходятся — получается конус', sFirst: 'Первый конус встаёт на место', sPut: 'Надеваем на предыдущий', sHole: 'Остриём вниз, в отверстие стола', sIn: 'Вкладываем в предыдущий', sLift: 'Вынимаем: снизу торчат хвосты', sTrim: 'Срезаем хвосты — открывается горло', sFlip: 'Переворачиваем раструбом вниз', sReady: 'Готово…', sFire: 'Зажигание!', sOut: 'Огонь погас. Дай тягу.',
+    lCone: 'Газ бежит снаружи, вдоль бумаги. Воздух поджимает струю снаружи: чем выше, тем шире она раскрывается.', lBell: 'Струю держит стенка. В плотном воздухе на малой тяге она отрывается от бумаги, в вакууме раскрывается.', lBoth: 'Одна дуга — два двигателя. Веди от воздуха к вакууму и смотри, как меняются струи.', lArc: 'Дуга та же самая: сдвинь её — и она ложится на колокол.',
+    tCone: 'Конус: газ снаружи', tBell: 'Колокол: газ внутри', tPlay: 'Пауза (пробел)', tRestart: 'Собрать заново с первого круга', tSkip: 'Сразу к зажиганию', tSet: 'Настройки', tN: 'Круг делим на', tCut: 'Раскрыть колокол к себе', tArc: 'Сравнить дуги двух двигателей', tOrbit: 'Медленный облёт', tFull: 'Весь экран (F)', tEye: 'Оставить только гашетку (H)', tSound: 'Звук (M)', home: 'Назад на сайт', err: 'Для этой демки нужны WebGL 2 и интернет.' }
+};
+let LANG = 'en'; function D() { return I18N[LANG] || I18N.en; }
+function applyLang(l) {
+  LANG = I18N[l] ? l : 'en'; const d = D(); document.documentElement.lang = LANG; document.title = d.title;
+  document.querySelectorAll('[data-i]').forEach(el => { const v = d[el.dataset.i]; if (v != null) el.textContent = v; });
+  document.querySelectorAll('[data-t]').forEach(el => { const v = d[el.dataset.t]; if (v != null) { el.title = v; el.setAttribute('aria-label', v); } });
+  $('thr').setAttribute('aria-label', d.gas); $('iAlt').setAttribute('aria-label', d.air + ' – ' + d.vac);
+  document.querySelectorAll('#langs button').forEach(b => b.classList.toggle('on', b.dataset.lang === LANG)); showAlt(); said = ''; try { localStorage.setItem('pnLang', LANG); } catch (e) { }
+}
+$('langs').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return; const box = $('langs'), phone = matchMedia('(max-width:820px),(max-height:500px)').matches;
+  if (phone && !box.classList.contains('open')) { box.classList.add('open'); return; } box.classList.remove('open'); applyLang(b.dataset.lang); try { localStorage.setItem('br.lang', LANG); } catch (x) { }
+};
+document.addEventListener('pointerdown', e => { if (!e.target.closest('#langs')) $('langs').classList.remove('open'); });
+let said = '', statT = 0;
+function cheer() { Snd.chord(); const f = $('fest'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); }
+const num = (x, k) => { try { return x.toLocaleString(LANG, { minimumFractionDigits: k, maximumFractionDigits: k }); } catch (e) { return x.toFixed(k); } };
+function tele() {
+  const d = D(), h = S.altS, p = 100 * Math.exp(-h / 7.4), on = S.lit && S.phase !== 'title' && S.phase !== 'build'; $('tele').classList.toggle('on', !!on); if (!on) return;
+  $('tH').textContent = num(h, h < 99.95 ? 1 : 0) + ' ' + d.km; $('tP').textContent = p < .01 ? '<' + num(.01, 2) + ' %' : num(p, p < 1 ? 2 : p < 10 ? 1 : 0) + ' %';
+}
+function say(b, dt) {
+  const d = D(); let s;
+  if (S.phase === 'build') { const c = items[Math.min(b.idx, M - 1)]; s = b.fin ? (b.q < .28 ? d.sLift : b.q < .5 ? d.sTrim : d.sFlip) : b.p < .33 ? d.sCut.replace('#', c.k + '/' + S.n) : b.p < .46 ? d.sAway : b.p < .75 ? d.sRoll : S.mode === 'bell' ? (b.idx ? d.sIn : d.sHole) : b.idx ? d.sPut : d.sFirst; }
+  else if (S.phase === 'launch') s = S.L < FIRE ? d.sReady : d.sFire; else if (S.sp >= 0 && S.sp < 15) s = d.sSpace; else s = S.pw < .01 && S.thr < .01 ? d.sOut : S.on.cone && S.on.bell ? (arc.a > .5 ? d.lArc : d.lBoth) : S.on.cone ? d.lCone : d.lBell;
+  if (s !== said) { said = s; $('say').textContent = s; } tele();
+  statT += dt; if (statT < .12) return; statT = 0; const on = S.lit && (S.phase === 'live' || (S.phase === 'launch' && S.L > FIRE + 1)); $('stats').classList.toggle('on', !!on);
+  for (const [k, id, v] of [['cone', 'stC', 'vC'], ['bell', 'stB', 'vB']]) { $(id).style.display = S.on[k] ? '' : 'none'; $(v).textContent = (k === 'cone' ? '≈' : '') + Math.round(ENG[k].F * 100) + '%'; }
+}
+
+// ------------------------------------------------------------------ picture: scene → fire (half size, stops at the paper) → glow → film curve
+const rtS = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }); rtS.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType);
+const rtV = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false }); shared.tDepth.value = rtS.depthTexture;
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }));
+const mixPass = new ShaderPass({ uniforms: { tDiffuse: { value: null }, tS: { value: null }, tV: { value: null }, uFade: { value: 0 } },
+  vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+  fragmentShader: 'varying vec2 u; uniform sampler2D tS, tV; uniform float uFade; void main(){ vec2 q = u - .5; vec4 f = texture2D(tV, u); vec3 c = texture2D(tS, u).rgb * (1. - f.a * .85) + f.rgb; gl_FragColor = vec4(min(c, vec3(24.)) * uFade * (1. - dot(q, q) * .75), 1.); }' });
+mixPass.uniforms.tS.value = rtS.texture; mixPass.uniforms.tV.value = rtV.texture;
+const bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .4, .55, 1); composer.addPass(mixPass); composer.addPass(bloom); composer.addPass(new OutputPass());
+const PRMAX = Math.min(devicePixelRatio || 1, small ? 1.6 : 1.75); let VS = .55, PR = PRMAX, acc = 0, cnt = 0;
+function resize() {
+  const w = innerWidth, h = innerHeight, W = Math.round(w * PR), Hh = Math.round(h * PR), vw = Math.max(2, Math.round(w * Math.min(.8, PR * VS))), vh = Math.max(2, Math.round(h * Math.min(.8, PR * VS)));
+  renderer.setPixelRatio(PR); renderer.setSize(w, h); composer.setPixelRatio(PR); composer.setSize(w, h); bloom.setSize(W / 2, Hh / 2); rtS.setSize(W, Hh); rtV.setSize(vw, vh); shared.uRes.value.set(vw, vh); camera.aspect = w / h;
+}
+addEventListener('resize', resize);
+let last = performance.now(), fadeV = 0, booted = false;
+function frame(now) {
+  requestAnimationFrame(frame); const raw = Math.max(0, now - last); last = now; let dt = Math.min(.05, raw / 1000); const run = S.paused ? 0 : dt; S.t += run;
+  if (raw < 250) { acc += raw; cnt++; } if (acc > 1200) { const ms = acc / cnt; if (ms > 21 && VS > .32) { VS = Math.max(.32, VS * .8); resize(); } else if (ms > 27 && PR > .7) { PR = Math.max(.7, PR * .85); resize(); } acc = cnt = 0; }      // a coarser picture rather than a stuttering one
+  let b = null;
+  if (S.phase === 'build') {
+    // the throttle drives the work on the table too: push it and the paper flies
+    const rate = S.skip ? 14 : 1 + 7 * S.thr; S.T = Math.min(total() + 1e-6, S.T + run * rate / seconds(Math.min(M, Math.floor(S.T)))); b = poseBuild(); if (S.T >= total()) startLaunch();
+  }
+  if (S.phase === 'launch') stepLaunch(run); if (S.phase === 'launch' || S.phase === 'live') flight(run);
+  if (S.phase === 'title') { const a = S.t * .5; Qt.setFromAxisAngle(tmpV.set(1, 0, 0), Math.PI).premultiply(tmpQ.setFromAxisAngle(tmpV.set(0, 0, 1), .16 * Math.sin(a))).premultiply(tmpQ.setFromAxisAngle(tmpV.set(1, 0, 0), .2 * Math.sin(a * .7))); Q.slerp(Qt, 1 - Math.exp(-dt * 2)); }
+  S.pw += ((S.lit ? S.thr : 0) - S.pw) * (1 - Math.exp(-run * 9)); if (S.pw < .003 && S.thr < .003) S.pw = 0; S.altS += (S.alt - S.altS) * (1 - Math.exp(-dt * 5)); S.dim = lerp(S.dim == null ? S.dimT : S.dim, S.dimT, 1 - Math.exp(-dt * .9));
+  if (S.phase !== 'build') poseShip(run || 1e-6); poseSpeed(run); stepCam(dt); poseCut(dt); poseFire(run); Snd.update(b); if (S.phase !== 'title') say(b, dt);
+  // light: the evening lamp on the table gives way to the fire
+  const lamp = sstep(.95, .55, S.dim), n = ENG.cone.pw + ENG.bell.pw; key.intensity = lerp(.55, 3.4, lamp) * (S.phase === 'title' ? .8 : 1); hemi.intensity = lerp(.28, 1.9, lamp); rim.intensity = lerp(1.1, .8, lamp);
+  fireLight.position.copy(ship.position).addScaledVector(exhaust, H / 2 + .7); fireLight.intensity = n * 13 * (1 + .12 * (Math.random() - .5)) * (S.phase === 'build' ? 0 : 1);
+  const su = sky.material.uniforms; su.uAlt.value = S.altS; su.uDim.value = S.dim; su.uTime.value = S.t; shared.uTime.value = S.t % 1000; shared.uSeed.value = (shared.uSeed.value + 5.588) % 97;
+  bloom.strength = .30 + .16 * S.pw * S.lit + .15 * S.joy; fadeV += (1 - fadeV) * (1 - Math.exp(-dt * 2.6)); if (S.fade === 0) { fadeV = 0; S.fade = 1; } mixPass.uniforms.uFade.value = fadeV;
+  renderer.setRenderTarget(rtS); renderer.clear(); renderer.render(scene, camera); renderer.setRenderTarget(rtV); renderer.clear(); renderer.render(volScene, camera); renderer.setRenderTarget(null); composer.render(dt);
+  if (!booted) { booted = true; window.demoReady = true; $('err').style.display = 'none'; }
+}
+
+// link options, as in the other demos: #lang=ru&stage=cone|bell|both&thr=0.8&alt=40&n=16&ui=0  or  &build=bell
+const opt = Object.fromEntries(new URLSearchParams(location.hash.slice(1)));
+{ let l = opt.lang; if (!l) { try { l = localStorage.getItem('br.lang') || localStorage.getItem('pnLang') || localStorage.getItem('gbLang'); } catch (e) { } } if (!l || !I18N[l]) { const nl = (navigator.language || 'en').slice(0, 2).toLowerCase(); l = I18N[nl] ? nl : 'en'; } applyLang(l); }
+S.lit = 0; S.dimT = 1; resize(); setN([8, 16].includes(+opt.n) ? +opt.n : 8);
+skipTo(['cone', 'bell']);
+if (opt.stage || opt.build) {
+  $('title').classList.add('off'); $('title').style.transition = 'none'; $('title').inert = true; document.body.classList.remove('title');
+  if (opt.build) startBuild(opt.build === 'bell' ? 'bell' : 'cone'); else { skipTo(opt.stage === 'both' ? ['cone', 'bell'] : [opt.stage === 'bell' ? 'bell' : 'cone']); setThr(opt.thr != null ? +opt.thr : .7); setAlt(opt.alt != null ? +opt.alt : 9); S.altS = S.alt; S.pw = S.thr; }
+} else { S.phase = 'title'; S.cut = true; setThr(.72); S.pw = .72; S.alt = S.altS = 24; }
+if (opt.ui === '0') hideUI();
+if (opt.debug != null) window.demo = { S, ENG, cam, Snd, Qt, ship, setThr, setAlt, press, steer, flowState, get PR() { return [PR, VS]; }, solved: () => solved };
+marks(); requestAnimationFrame(frame);
+</script>
+</body>
+</html>
