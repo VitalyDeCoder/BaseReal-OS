@@ -794,7 +794,8 @@ ru: {
 }};
 const TITLE = { en: 'BaseReal-OS — a universe built from two numbers', de: 'BaseReal-OS — ein Universum aus zwei Zahlen', es: 'BaseReal-OS — un universo hecho de dos números', ro: 'BaseReal-OS — un univers din două numere', uk: 'BaseReal-OS — всесвіт із двох чисел', fr: 'BaseReal-OS — un univers bâti sur deux nombres', tt: 'BaseReal-OS — ике саннан торган галәм', ru: 'BaseReal-OS — вселенная из двух чисел' };
 let LANG = 'en';
-try { const s = localStorage.getItem('br.lang'); if (TX[s]) LANG = s; } catch (e) { } // the site opens in English; another language only if the visitor picked it
+{ const n = (navigator.language || 'en').slice(0, 2).toLowerCase(); if (TX[n]) LANG = n; } // a new visitor: the language of the system, as in the demos; English if there is no such language here
+try { const s = localStorage.getItem('br.lang'); if (TX[s]) LANG = s; } catch (e) { } // the language the visitor picked comes first
 
 document.querySelectorAll('[data-mail]').forEach(a => { a.href = 'mailto:' + ['contact', 'basereal-os.dev'].join('@'); }); // the address is put together here, not written in the page: fewer spam robots find it
 function applyLang() {

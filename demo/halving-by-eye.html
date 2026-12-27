@@ -50,12 +50,12 @@ html,body{margin:0;height:100%;overflow:hidden;color:var(--ink);font:15px/1.4 "S
 /* phones, portrait: title and languages in one row, the side view as a strip under them, a compact panel at the bottom;
    the pipe is fitted into the free space left between them (freeRect) */
 @media (max-width:759px){
-  .title{left:12px;top:10px;right:124px}
-  .title h1{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .title{left:12px;top:10px;right:104px}
+  .title h1{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .title div{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .lang{left:auto;right:10px;top:10px;gap:4px}
-  .lang button{padding:4px 7px} #fs{padding:4px 6px}
-  .fsok .title{right:158px}
+  .lang{left:auto;right:10px;top:10px}
+  .lang button{padding:4px 9px} #fs{padding:4px 7px}
+  .fsok .title{right:146px}
   .side{left:10px;right:10px;top:58px;bottom:auto;width:auto;padding:4px 8px}
   #s{height:92px}
   .cap,.hint{display:none}
@@ -100,7 +100,7 @@ html,body{margin:0;height:100%;overflow:hidden;color:var(--ink);font:15px/1.4 "S
 <body>
 <canvas id="c"></canvas>
 <div class="title"><h1 data-k="title"></h1><div data-k="sub"></div></div>
-<div class="lang"><button type="button" data-l="en">EN</button><button type="button" data-l="fr">FR</button><button type="button" data-l="ru">RU</button><button type="button" id="fs" aria-label="Full screen"><svg class="e" viewBox="0 0 16 16"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg><svg class="x" viewBox="0 0 16 16"><path d="M6 2v4H2M14 6h-4V2M10 14v-4h4M2 10h4v4"/></svg></button></div>
+<div class="lang"><button type="button" data-l="en">EN</button><button type="button" data-l="ru">RU</button><button type="button" id="fs" aria-label="Full screen"><svg class="e" viewBox="0 0 16 16"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg><svg class="x" viewBox="0 0 16 16"><path d="M6 2v4H2M14 6h-4V2M10 14v-4h4M2 10h4v4"/></svg></button></div>
 
 <div class="panel">
   <div class="row"><span data-k="rowA"></span><b id="pa"></b></div>
@@ -356,21 +356,11 @@ const TX={
     capK:'<b>Kepler triangle 1 : √φ : φ.</b> It gives the golden split for a flat picture at d = L.',
     capGn:'<b style="color:#0f7e70">Golden gnomon 36° – 36° – 108°.</b> Eye, near end and far end: sides 1 : 1 : φ; the bisector of the visual angle cuts the pipe in the golden section.',
     capGk:'<b style="color:#0f7e70">Golden gnomon 36° – 36° – 108°.</b> It gives the golden split when the eye halves the visual angle.',
-    bK:'51.83° · Kepler',bG:'72° · gnomon',modeP:'flat picture — like a photo',modeA:'visual angle — like turning the eye',formulaA:'far / near = |EF| / d',fs:'Full screen (F)'},
-  fr:{doc:'Le tuyau et la section dorée',title:'Le tuyau et la section dorée',sub:'à l’œil, deux moitiés ; en vrai, 0.382 : 0.618',
-    rowA:'angle α entre le tuyau et le regard',rowD:'distance d / L jusqu’au bout proche',ratio:'loin / près =',
-    formula:'loin / près = 1 + (L/d)·cos α',gold:'Section dorée',hint:'glisser : tourner · molette : approcher / éloigner',
-    cap0:'Vue de côté : l’œil est à la hauteur du point vu au milieu et le regarde droit devant lui. En couleur : le triangle du tuyau et de sa profondeur.',
-    cap0A:'Vue de côté : l’œil, le regard vers le bout proche et le tuyau. En couleur : le triangle du tuyau et de sa profondeur.',
-    capG:'<b>Triangle de Kepler 1 : √φ : φ.</b> Le tuyau est l’hypoténuse, sa profondeur le petit côté ; l’œil regarde droit vers le point au milieu de l’image, et ce point partage le tuyau selon la section dorée.',
-    capK:'<b>Triangle de Kepler 1 : √φ : φ.</b> Il donne le partage doré sur une image plane quand d = L.',
-    capGn:'<b style="color:#0f7e70">Gnomon d’or 36° – 36° – 108°.</b> L’œil, le bout proche et le bout lointain : côtés 1 : 1 : φ ; la bissectrice de l’angle de vue partage le tuyau selon la section dorée.',
-    capGk:'<b style="color:#0f7e70">Gnomon d’or 36° – 36° – 108°.</b> Il donne le partage doré quand l’œil coupe l’angle de vue en deux.',
-    bK:'51.83° · Kepler',bG:'72° · gnomon',modeP:'image plane — comme une photo',modeA:'angle de vue — comme l’œil qui tourne',formulaA:'loin / près = |EF| / d',fs:'Plein écran (F)'}
+    bK:'51.83° · Kepler',bG:'72° · gnomon',modeP:'flat picture — like a photo',modeA:'visual angle — like turning the eye',formulaA:'far / near = |EF| / d',fs:'Full screen (F)'}
 };
 let LANG='en';
-try{ const s=localStorage.getItem('pipe-lang'); if(TX[s]) LANG=s; }catch(e){}
-if(/lang=(ru|en|fr)/.test(location.hash)) LANG=location.hash.match(/lang=(ru|en|fr)/)[1];
+try{ const s=localStorage.getItem('pipe-lang'); if(s==='ru'||s==='en') LANG=s; }catch(e){}
+if(/lang=(ru|en)/.test(location.hash)) LANG=location.hash.match(/lang=(ru|en)/)[1];
 function setLang(l){
   LANG=l; document.documentElement.lang=l; document.title=TX[l].doc;
   document.querySelectorAll('[data-k]').forEach(el=>el.textContent=TX[l][el.dataset.k]);

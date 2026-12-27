@@ -237,6 +237,7 @@ const TX = {
 /* the amber arrow: back to the page of the site the visitor came from (the same as on the demos) */
 const HOME = { en: 'Back to the site', de: 'Zurück zur Website', es: 'Volver al sitio', ro: 'Înapoi la site', uk: 'Назад на сайт', fr: 'Retour au site', it: 'Torna al sito', tt: 'Сайтка кайту', ru: 'Назад на сайт' };
 let LANG = 'en';
+{ const n = (navigator.language || 'en').slice(0, 2).toLowerCase(); if (TX[n]) LANG = n; } // a new visitor: the language of the system, as in the demos; English if there is no such language here
 // the language picked on the main page (or here, or inside a world) is the same for the whole site: the key br.lang
 try { const s = localStorage.getItem('br.lang'); if (TX[s]) LANG = s; } catch (e) { }
 function pickLang(l) { if (!TX[l] || l === LANG) return; LANG = l; try { localStorage.setItem('br.lang', l); } catch (e) { } applyLang(); }
