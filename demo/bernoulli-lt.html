@@ -66,7 +66,7 @@ p.note{font-size:12.5px;color:var(--mut);margin:14px 0 0}
 <main>
 <div class="hd"><div class="k">BaseReal-OS · LT-System v2</div><div id="tools">
 <button id="btnHome" class="rb" data-t="home" aria-label="Back to the site" title="Back to the site"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 8H2.5M7 3.2 2.2 8 7 12.8"/></svg></button>
-<div id="langs" role="group" aria-label="Language"><button data-lang="en" lang="en" title="English">EN</button><button data-lang="de" lang="de" title="Deutsch">DE</button><button data-lang="es" lang="es" title="Español">ES</button><button data-lang="ro" lang="ro" title="Română">RO</button><button data-lang="uk" lang="uk" title="Українська">UA</button><button data-lang="tt" lang="tt" title="Татарча">TT</button><button data-lang="ru" lang="ru" title="Русский">RU</button></div>
+<div id="langs" role="group" aria-label="Language"><button data-lang="en" lang="en" title="English">EN</button><button data-lang="de" lang="de" title="Deutsch">DE</button><button data-lang="fr" lang="fr" title="Français">FR</button><button data-lang="es" lang="es" title="Español">ES</button><button data-lang="ro" lang="ro" title="Română">RO</button><button data-lang="uk" lang="uk" title="Українська">UA</button><button data-lang="tt" lang="tt" title="Татарча">TT</button><button data-lang="ru" lang="ru" title="Русский">RU</button></div>
 <button id="btnFS" class="rb" data-t="fs" aria-label="Full screen" title="Full screen"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg></button>
 </div></div>
 <h1 data-i="h1">Bernoulli's law in the LT cells</h1>
@@ -227,6 +227,28 @@ const I18N = {
     c3: '<i>L²T⁻² · НАПІР</i><span class="f">½v² + p/ρ = const</span>Кінетична частина і тиск живуть в одній комірці й усюди складаються в той самий напір. Де потік швидкий, там тиск низький.',
     note: 'Ідеальна нестислива рідина, усталена течія, без в’язкості. Одиниці: R₀ = 1, v₀ = 1 на вході, напір E = 8,5 v₀². У LT-системі v2 густина має розмірність T⁻², тому p/ρ — це L²T⁻², та сама комірка, що v² і орбітальне M/r. Це класичний баланс енергії, записаний у комірках LT, а не новий закон.',
     cvHead: 'напір  E = ½v² + p/ρ = const   (L²T⁻²)', cvClocks: 'Годинники LT: кільце R, період T = 2πR/v  (показано T / T₀)', cvFlow: 'витрата Q = πR²v = const  (L³T⁻¹)', thSec: 'Переріз', thHead: 'напір E', inlet: 'вхід', throat: 'горло', home: 'Назад на сайт', fs: 'На весь екран (F)' },
+  fr: {
+    wPress: 'pression',
+    wSpeed: 'vitesse',
+    title: 'La loi de Bernoulli dans le système LT',
+    h1: 'La loi de Bernoulli dans les cases LT',
+    sub: 'Un fluide idéal dans un tuyau, écrit avec deux grandeurs seulement : le rayon R et le temps T. Resserrez le tuyau : dans la partie étroite, l’écoulement accélère et la pression baisse, tandis que le débit et la charge restent constants.',
+    throatR: 'Rayon du col',
+    aria: 'Tuyau à col, colonnes d’énergie et horloges LT',
+    c1: '<i>L³T⁻¹ · CONTINUITÉ</i><span class="f">Q = πR²·v = const</span>Chaque seconde, le même volume traverse chaque section : une section plus étroite doit donc être plus rapide : <b>v ∝ 1/R²</b>.',
+    c2: '<i>T¹ · L’HORLOGE LT</i><span class="f">T = 2πR / v ∝ R³</span>Chaque section a sa propre période : le temps que met l’écoulement à parcourir une circonférence 2πR. Divisez le rayon par deux et l’horloge tourne <b>8 fois plus vite</b>, la puissance 3 de R.',
+    c3: '<i>L²T⁻² · CHARGE</i><span class="f">½v² + p/ρ = const</span>Le terme cinétique et le terme de pression sont dans la même case et donnent partout la même charge. Là où l’écoulement est rapide, la pression est basse.',
+    note: 'Fluide idéal incompressible, écoulement permanent, sans viscosité. Unités : R₀ = 1, v₀ = 1 à l’entrée, charge E = 8,5 v₀². Dans LT-System v2, la densité a pour dimension T⁻², donc p/ρ a L²T⁻², la même case que v² et que le M/r orbital. C’est le bilan d’énergie classique écrit dans les cases LT, pas une nouvelle loi.',
+    cvHead: 'charge  E = ½v² + p/ρ = const   (L²T⁻²)',
+    cvClocks: 'horloges LT : anneau R, T = 2πR/v  (T / T₀)',
+    cvFlow: 'débit Q = πR²v = const  (L³T⁻¹)',
+    thSec: 'Section',
+    thHead: 'charge E',
+    inlet: 'entrée',
+    throat: 'col',
+    home: 'Retour au site',
+    fs: 'Plein écran (F)'
+  },
   tt: {
     wPress: 'басым',
     wSpeed: 'тизлек',
