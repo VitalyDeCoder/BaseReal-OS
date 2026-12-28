@@ -470,6 +470,8 @@ body.demo #crumb .l1{display:block!important}
 body.aiming #toasts{top:58px!important;bottom:auto!important}
 /* tablets lying down: the body's card stands above the bottom row, so the buttons and the time scale have the whole width */
 @media (min-width:1001px) and (max-width:1320px){ #card{bottom:calc(68px + max(14px,env(safe-area-inset-bottom)))} #ui:has(#card:not(.hidden)) #bottom{left:14px} }
+/* the moment of the blow: nothing but the blow; a tap anywhere skips it */
+#ui{transition:opacity .5s} body.cine #ui{opacity:0;transition:opacity .2s} body.cine #ui *{pointer-events:none!important}
 </style>
 <script>/* one language for all pages of the project. The visitor's choice (br.lang, as on the main page) goes to the game's own key before the game reads it, and a choice made in the game goes back; a new visitor gets the language of the system, as on the other pages. */
 try { const n = (navigator.language || 'en').slice(0, 2).toLowerCase(), s = localStorage.getItem('br.lang') || (!localStorage.getItem('genesisForce.lang') && ['en', 'de', 'fr', 'it', 'es', 'ro', 'uk', 'tt', 'ru'].includes(n) && n); if (s) localStorage.setItem('genesisForce.lang', s); } catch (e) { }
@@ -833,12 +835,19 @@ const Snd = (() => {
     { f: [62, 23], fall: 1.1, d: 2.4, n: [460, 70], nd: 4, roll: .5, two: .7, rocks: 30 },      // 4 the blow, then falling rock
     { f: [58, 21], fall: 1.3, d: 2.8, n: [360, 55], nd: 4, roll: .3, two: .4, gong: 1 }];       // 5 the blow, then the whole planet hums
   let brown, bend, lastCrash = -9, lastLevel = 0;
-  function crash(re = 1, level = 1, kind = CRASH) {
-    if (!ac || !on) return; const t0 = now(), V = CRASHES[kind], small = level < .6; if (t0 - lastCrash < .09 && level <= lastLevel) return; lastCrash = t0; lastLevel = level; // a light bounce is short
+  function lowNoise() {
     if (!brown) { // brown noise: all its strength is at the bottom; the bend adds the warm overtones that small speakers can play
       const n = ac.sampleRate * 4, d = (brown = ac.createBuffer(1, n, ac.sampleRate)).getChannelData(0); let y = 0, m = 0; for (let i = 0; i < n; i++) { y = y * .996 + (Math.random() * 2 - 1) * .06; d[i] = y; m = Math.max(m, Math.abs(y)); } for (let i = 0; i < n; i++) d[i] *= Math.min(1, i / 2000, (n - i) / 2000) / m;
       bend = new Float32Array(1025); for (let i = 0; i < 1025; i++) bend[i] = (Math.tanh((i / 512 - 1) * 5 + .7) - Math.tanh(.7)) * .6;
     }
+  }
+  function rush(dur, level) { // the ground of space trembles nearer and nearer: low noise that swells and is cut by the blow
+    if (!ac || !on) return; lowNoise(); const t0 = now(), p = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); p.buffer = brown; p.loop = true; f.type = 'bandpass'; f.Q.value = .8; f.frequency.setValueAtTime(70, t0); f.frequency.exponentialRampToValueAtTime(240, t0 + dur);
+    g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(1.1 * level, t0 + dur); g.gain.exponentialRampToValueAtTime(.0001, t0 + dur + .35); p.connect(f); f.connect(g); g.connect(master); p.start(t0); p.stop(t0 + dur + .4);
+  }
+  function crash(re = 1, level = 1, kind = CRASH) {
+    if (!ac || !on) return; const t0 = now(), V = CRASHES[kind], small = level < .6; if (t0 - lastCrash < .09 && level <= lastLevel) return; lastCrash = t0; lastLevel = level; // a light bounce is short
+    lowNoise();
     const q = clamp(Math.pow(2, -.42 * Math.log10(Math.max(re, 1e-3))), .62, 1.4), slow = 1 / Math.sqrt(q);
     const out = ac.createGain(), sub = ac.createBiquadFilter(); out.gain.value = level * (V.l || 1) * 1.15 * Math.pow(q, -1.3); sub.type = 'highpass'; sub.frequency.value = 32; sub.Q.value = .5; out.connect(sub); sub.connect(master); // below 32 Hz nobody hears anything, it only eats the loudness
     const blow = (t, f, l) => { // the blow itself: a falling tone, bent
@@ -871,7 +880,7 @@ const Snd = (() => {
     [659.25, 987.77, 1318.5].forEach((f, i) => { const o = ac.createOscillator(); o.type = 'sine'; o.frequency.value = f; const g = ac.createGain(); env(g, t0 + i * .09, .01, .05, 1.6); o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + 2.2); });
   }
   function toggle() { on = !on; if (ac) master.gain.setTargetAtTime(on ? .85 : 0, now(), .05); return on; }
-  return { init, crackle, zap, setHum, setDrone, riser, boom, crash, whoosh, tick, chime, toggle, get on() { return on; }, get ready() { return !!ac; } };
+  return { init, crackle, zap, setHum, setDrone, riser, boom, crash, rush, whoosh, tick, chime, toggle, get on() { return on; }, get ready() { return !!ac; } };
 })();
 
 
@@ -1740,7 +1749,7 @@ function drawPlanet(ctx, b, sx, sy, Rpx, cam, simT, molten = 0) {
     ctx.fillStyle = rgbStr(mixc(c.map(v => v * lit), [255, 140, 60], molten)); ctx.beginPath(); ctx.arc(sx, sy, Math.max(1, Rpx), 0, TAU); ctx.fill();
     return;
   }
-  const N = Math.min(Math.ceil(Rpx * 2), 320), buf = sphereBuf(b.id, N), d = buf.img.data;
+  const N = Math.min(Math.ceil(Rpx * 2), GRAIN), buf = sphereBuf(b.id, N), d = buf.img.data;
   const zb = vnorm(vsub(cam.pos, b.wp)); let xb = vsub(cam.right, vmul(zb, vdot(cam.right, zb))); xb = vnorm(xb); const yb = vcross(zb, xb);
   const tv = v => [vdot(v, xb), vdot(v, yb), vdot(v, zb)];
   const sp = TAU * (b.spinPh || 0);
@@ -1871,7 +1880,7 @@ function drawStarGlow(ctx, b, sx, sy, Rpx, time, k = 1) {
 /* Saturn-style rings: drawn in two halves around the planet */
 const RING_PROFILE = (() => { const a = []; for (let i = 0; i < 46; i++) { const r = 1.24 + i / 45 * 1.03; let al = r < 1.52 ? .18 : r < 1.95 ? .7 + .15 * Math.sin(r * 40) : r < 2.03 ? .04 : r < 2.27 ? .45 + .1 * Math.sin(r * 55) : 0; a.push([r, al]); } return a; })();
 function drawRings(ctx, b, cam, Rd, front) {
-  const ax = b.axis, e1 = b.e1, e2 = b.e2, n = 72;
+  const [e1, e2] = swayed(b), n = 72;
   const camDir = vnorm(vsub(cam.pos, b.wp)), sunDir = vnorm(vsub(starOf(b).wp, b.wp));
   const lit = .9;
   ctx.save(); ctx.lineCap = 'butt';
@@ -2848,10 +2857,11 @@ function focusOn(b, dist, dur = 1.6, opts = {}) {
 function flashTimebar() { const tb = $('timebar'); tb.classList.remove('flash'); void tb.offsetWidth; tb.classList.add('flash'); }
 function focusOverview(dur = 1.4) { panReset(); focusOn(ovTarget(S.sys), overviewDist(S.sys), dur); }
 function updateCamera(dt) {
+  if (cineCam()) return;
   const a = S.camAnim;
   if (a) {
     a.t += dt; const k = easeIO(Math.min(1, a.t / a.dur));
-    cam.target = vlerp(a.from, a.b.wp, k); cam.dist = Math.exp(lerp(Math.log(a.fromD), Math.log(a.toD), k));
+    cam.dist = Math.exp(lerp(Math.log(a.fromD), Math.log(a.toD), k)); cam.target = vlerp(flyFrom(a, k), a.b.wp, clamp(flyK(a, k), 0, 1));
     if (a.y1 !== undefined && !S.dragging) { cam.yaw = lerp(a.y0, a.y1, k); cam.pitch = lerp(a.p0, a.p1, k); }
     if (a.t >= a.dur) S.camAnim = null;
   } else if (S.follow) cam.target = S.follow.wp.slice();
@@ -3309,13 +3319,13 @@ function drawOrbit(b) {
   const p = b.parent, pq = cam.project(p.wp) || cam.project(b.wp); if (!pq) return;
   const rpx = pq.s * dispOrbit(b, b.a);
   if (b.kind !== 'planet' && rpx < 7 * DPR) return;
-  const pts = orbitPath(b, 120), col = mixc(bodyColor(b), [190, 215, 255], .4), sel = S.sel === b, str = strobing(b);
+  const fine = orbitFine(b, pq), pts = orbitPath(b, 120 * fine), col = mixc(bodyColor(b), [190, 215, 255], .4), sel = S.sel === b, str = strobing(b);
   const baseA = sel ? .6 : b.kind === 'planet' ? .32 : .26;
   const lw = (sel ? 1.6 : 1) * DPR, am = hairA(lw); ctx.lineWidth = hairW(lw);
   const L = new ClipLine(ctx, clipWin()); // an orbit passing by the camera would otherwise be a giant path
   for (let c = 0; c < 12; c++) {
     ctx.beginPath(); L.lift(); let pv = null;
-    for (let k = c * 10; k <= c * 10 + 10; k++) { const w = pts[k], q = cam.project([p.wp[0] + w[0], p.wp[1] + w[1], p.wp[2] + w[2]]); if (!q) { pv = null; L.lift(); continue; } if (pv) L.seg(pv.x, pv.y, q.x, q.y); pv = q; }
+    for (let k = c * 10 * fine; k <= (c * 10 + 10) * fine; k++) { const w = pts[k], q = cam.project([p.wp[0] + w[0], p.wp[1] + w[1], p.wp[2] + w[2]]); if (!q) { pv = null; L.lift(); continue; } if (pv) L.seg(pv.x, pv.y, q.x, q.y); pv = q; }
     const a = str ? baseA * .9 : baseA * (.16 + .84 * Math.pow(1 - c / 12, 2.2));
     ctx.strokeStyle = rgbStr(col, Math.min(1, a * am)); ctx.stroke();
   }
@@ -3346,18 +3356,18 @@ function drawBodyAt(b, q) {
   if (b.kind !== 'planet' && q.s * dispOrbit(b, b.a) < 7 * DPR) return; // moon would sit on top of its planet
   if (strobing(b)) return;
   const host = (S.follow || S.draft)?.parent; // the body the camera's subject circles stays until the camera is really inside it
-  if (b !== S.follow && q.z < dispR(b) * (b === host ? 1.1 : 2)) return; // a neighbour flying through the camera would blank the screen
+  if (b !== S.follow && !(S.cine && (b === S.cine.a || b === S.cine.o) && q.z > dispR(b)) && q.z < dispR(b) * (b === host ? 1.1 : 2)) return; // a neighbour flying through the camera would blank the screen
   const cool = b.TK < 200 ? 2 : 3.2, Rp = Math.max(R, (b.kind === 'planet' ? 2.2 : 1.6) * DPR), molten = age < cool ? Math.pow(1 - age / cool, 1.4) : 0;
   if (R < 5 * DPR) { // distant body: soft halo so it reads as a point of light
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; const hr = (b.kind === 'planet' ? 9 : 6) * DPR, c = bodyColor(b);
     const g = ctx.createRadialGradient(q.x, q.y, 0, q.x, q.y, hr); g.addColorStop(0, rgbStr(c, .45)); g.addColorStop(1, rgbStr(c, 0));
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(q.x, q.y, hr, 0, TAU); ctx.fill(); ctx.restore();
   }
-  if (b.ring) drawRings(ctx, b, cam, dispR(b) * grow, false);
-  const hb = b.hit && S.time - b.hit.t0 < .6 ? b.hit.o : null, sqv = hb ? .34 * (1 - (S.time - b.hit.t0) / .6) : b.sq; // …or against the body it has just met
+  drawTail(b); if (b.ring) drawRings(ctx, b, cam, dispR(b) * grow, false);
+  const hb = b.hit && S.time - b.hit.t0 < .6 ? b.hit.o : null, sqv = hb ? squeeze(b, q) * (1 - (S.time - b.hit.t0) / .6) : b.sq; // …or against the body it has just met
   const hq0 = sqv > .01 ? cam.project((hb || b.parent).wp) : null; // the elastic shell flattens against its host at the touch
-  if (hq0) { const an = Math.atan2(q.y - hq0.y, q.x - hq0.x); ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(an); ctx.scale(1 - sqv, 1 + sqv * .55); ctx.rotate(-an); ctx.translate(-q.x, -q.y); }
-  drawPlanet(ctx, b, q.x, q.y, Rp, cam, S.sys.t, molten);
+  if (hq0) { const an = Math.atan2(q.y - hq0.y, q.x - hq0.x); ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(an); if (hb && S.burst) ctx.translate(-sqv * R, 0); ctx.scale(1 - sqv, 1 + sqv * .55); ctx.rotate(-an); ctx.translate(-q.x, -q.y); }
+  drawPlanet(ctx, b, q.x, q.y, Rp, cam, S.sys.t, molten); if (b.scars && b.scars.length) drawScars(b, q, Rp);
   if (hq0) ctx.restore();
   if (b.ring) drawRings(ctx, b, cam, dispR(b) * grow, true);
   if (molten > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(q.x, q.y, Rp * .8, q.x, q.y, Rp * 2.4); g.addColorStop(0, `rgba(255,150,60,${.5 * molten})`); g.addColorStop(1, 'rgba(255,120,40,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(q.x, q.y, Rp * 2.4, 0, TAU); ctx.fill(); ctx.restore(); }
@@ -3411,7 +3421,7 @@ function drawSystemScene(dt) {
   // labels: selected/hovered first, no overlaps, kept on screen
   ctx.font = `500 ${11 * DPR}px 'Exo 2',sans-serif`; ctx.shadowColor = 'rgba(0,0,0,.9)'; ctx.shadowBlur = 5 * DPR;
   const boxes = [], lh = 14 * DPR, order = S.pick.slice().sort((A, B) => ((B.b === S.sel || B.b === S.hover) - (A.b === S.sel || A.b === S.hover)) || (B.r - A.r));
-  for (const pk of order) {
+  if (!S.cine) for (const pk of order) {
     const b = pk.b; if (b.kind === 'star' && pk.r < 12 * DPR && S.sel !== b && S.hover !== b && !liveMate(b)) continue; // in a pair A and B are always named
     if (b.kind === 'moon' && S.sel !== b && S.sel !== b.parent && S.hover !== b && !(S.sel && S.sel.parent === b.parent)) continue;
     const hl = S.sel === b || S.hover === b, txt = nameOf(b), w = ctx.measureText(txt).width;
@@ -3425,7 +3435,7 @@ function drawSystemScene(dt) {
     ctx.fillText(txt, x, y);
   }
   ctx.shadowBlur = 0;
-  const selPk = S.pick.find(p => p.b === S.sel); if (selPk && S.mode === 'view') drawBrackets(selPk.x, selPk.y, selPk.r, 'rgba(98,216,255,.85)');
+  const selPk = S.pick.find(p => p.b === S.sel); if (selPk && S.mode === 'view' && !S.cine) drawBrackets(selPk.x, selPk.y, selPk.r, 'rgba(98,216,255,.85)');
   const hovPk = S.hover && S.hover !== S.sel && S.pick.find(p => p.b === S.hover); if (hovPk) drawBrackets(hovPk.x, hovPk.y, hovPk.r, 'rgba(255,255,255,.4)');
   // template while configuring / charging
   if (S.draft && (S.mode === 'config' || S.mode === 'birth')) {
@@ -3450,7 +3460,7 @@ function drawSystemScene(dt) {
     if (res && S.mode === 'config') { Charge.run(dt, res, res.rx, res.ry, chargeBase(gRel), mixc(col, [255, 255, 255], .2)); Charge.drawCore(ctx, res, res.rx, col, S.time); S.humSet = true; }
   } else S.cfgPts = {};
   if (sys.star2 && sys.star2.draft && (S.mode === 'twin' || S.mode === 'birth')) drawTwinDraft(dt);
-  drawWaves(cam); drawPush(); drawDraftFuture();
+  drawBurst(); drawWaves(cam); drawPush(); drawDraftFuture();
   drawVignette();
 }
 /* ---------------- pulling the rings in config mode ---------------- */
@@ -3671,7 +3681,7 @@ function serBody(b) { return { ...serMoved(b), ...serFate(b), isB: b.isB || unde
 function save() {
   try {
     const kept = S.systems.filter(s => !isDemoLeftover(s)); // the demo's untouched world is never saved
-    const data = { v: 3, nSys: maxSysN(kept), systems: kept.map(s => ({ sysN: s.sysN, t: s.t, gal: serGal(s), demo: !!s.demo, touched: !!s.touched, bodies: allBodies(s).map(serBody) })), done: [...S.done], best: S.best, them: serThem(S.them) };
+    const data = { v: 3, nSys: maxSysN(kept), systems: kept.map(s => ({ sysN: s.sysN, t: s.t, gal: serGal(s), demo: !!s.demo, touched: !!s.touched, near: nearOf(s), bodies: allBodies(s).map(serBody) })), done: [...S.done], best: S.best, them: serThem(S.them) };
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
   } catch (e) { }
 }
@@ -3697,7 +3707,7 @@ function load() {
       restoreBodies(s.bodies, map);
       const sys = { id: 's' + s.sysN, sysN: s.sysN, t: s.t || 0, star, gal: s.gal, demo: !!s.demo, touched: !!s.touched };
       if (star2) { sys.star2 = star2; sys.binK = 1; }
-      S.systems.push(sys);
+      nearBack(sys, s.near); S.systems.push(sys);
     }
     S.nSys = maxSysN(S.systems);
     S.done = new Set(d.done || []); S.best = d.best || {}; restoreThem(d.them);
@@ -6855,9 +6865,13 @@ function makeThem() {
 const theirs = () => S.them || (S.them = makeThem());
 function restoreThem(d) {
   if (!d) return; const F = S.them = makeThem(), map = {}; F.t = d.t || 0; F.xn = d.xn || 0; if (d.gal) F.gal = d.gal;
-  for (const b of allBodies(F)) map[b.nameKey] = b; restoreReal(d.real, map); restoreBodies(d.bodies || [], map); for (const b of allBodies(F)) if (b.kind !== 'star') { b.rNow = distNow(b, F.t); derive(b); }
+  for (const b of allBodies(F)) map[b.nameKey] = b; restoreReal(d.real, map); restoreBodies(d.bodies || [], map); for (const b of allBodies(F)) if (b.kind !== 'star') { b.rNow = distNow(b, F.t); derive(b); } nearBack(F, d.near);
 }
-const serThem = F => F ? { gal: serGal(F), real: allBodies(F).filter(b => b.nameKey && b.moved).map(serReal), t: F.t, xn: F.xn || 0, bodies: allBodies(F).filter(b => b.user).map(serBody) } : null;
+// who is touching whom, and who has just passed whom: without it a moon left behind by a push strikes its planet as soon as the page is opened again
+const nearKey = b => b.nameKey || b.uid;
+function nearOf(sys) { const m = new Map(allBodies(sys).map(b => [String(b.id), nearKey(b)])), out = T => [...T || []].map(k => k.split('_').map(i => m.get(i))).filter(p => p[0] && p[1]); return { touch: out(sys.touch), swung: out(sys.swung) }; }
+function nearBack(sys, d) { const m = new Map(allBodies(sys).map(b => [nearKey(b), b])), back = L => new Set((L || []).map(p => p.map(k => m.get(k))).filter(p => p[0] && p[1]).map(p => pairKey(p[0], p[1]))); if (d) { sys.touch = back(d.touch); sys.swung = back(d.swung); } }
+const serThem = F => F ? { gal: serGal(F), real: allBodies(F).filter(b => b.nameKey && b.moved).map(serReal), t: F.t, xn: F.xn || 0, near: nearOf(F), bodies: allBodies(F).filter(b => b.user).map(serBody) } : null;
 
 /* Genesis Force texts in the other seven languages: German, French, Italian, Spanish, Romanian, Ukrainian, Tatar.
  * The player is spoken to as a friend (du, tu, tú, ти, син), as in Russian. Keys that the game never shows (tip_…) are not here. */
@@ -7065,7 +7079,7 @@ function camTo(b, dist, dur, pitch) { S.camAnim = { from: cam.target.slice(), fr
 const DEEDS = [['push', '⇝'], ['hit', '✸'], ['hand', '⌖'], ['star', '☀'], ['out', '↗'], ['moon', '☾'], ['carom', '⚈'], ['sling', '⤿'], ['cheap', '½'], ['free', '◌'], ['ghit', '✦'], ['core', '◉'], ['gout', '⇱']];
 function deed(k) {
   if (S.demo || S.done.has(k)) return; S.done.add(k); updateDeeds(); save();
-  const wait = Math.max(0, (S.deedAt || 0) - S.time); S.deedAt = S.time + wait + 2.6; setTimeout(() => showDeed(k), wait * 1000);
+  told(() => { const wait = Math.max(0, (S.deedAt || 0) - S.time); S.deedAt = S.time + wait + 2.6; setTimeout(() => showDeed(k), wait * 1000); });
 }
 function showDeed(k) {
   const el = $('deed'); el.innerHTML = `<span class="di">${DEEDS.find(d => d[0] === k)[1]}</span><span>${t('d_' + k)}</span>`; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
@@ -7243,9 +7257,10 @@ function shotTick(dt) {
   if (S.later && S.time >= S.later.at) { const f = S.later.fn; S.later = null; f(); }
   const H = S.shot; if (!H) return;
   if (S.scene !== 'system' || S.mode !== 'view' || H.sys !== S.sys || (S.sel && S.sel !== H.b)) { S.later = null; endShot(); return; }
+  if (H.over && H.cine && !H.free && !S.paused && !(S.freeze > 0)) cineAfter(H, dt);
   if (S.paused || S.freeze > 0 || H.over) return; if (S.speed !== H.last) { H.free = true; }
-  const rem = H.ev.t - S.sys.t;
-  if (H.end && !H.dive && rem < H.end * 1.15 + S.speed * .25) { H.dive = true; Snd.setDrone(.03); H.ev.k === 'swing' ? camTo(heavier(H.b, H.ev.o), 3.4 * (dispR(H.b) + dispR(H.ev.o) + 2.6 * Math.max(dispR(H.b), dispR(H.ev.o))), .95, .8) : H.ev.k === 'hit' ? camTo(H.b, (dispR(H.b) + dispR(H.ev.o)) * 7.5, .95, .42) : camTo(H.b.parent, fitDist(dispR(H.b.parent) * 3.1), .95, .5); }
+  const rem = H.ev.t - S.sys.t; if (H.end && H.ev.k === 'hit') { cineTick(H, rem, dt); return; }
+  if (H.end && !H.dive && rem < H.end * 1.15 + S.speed * .25) { H.dive = true; Snd.setDrone(.03); H.ev.k === 'swing' ? camTo(heavier(H.b, H.ev.o), 3.4 * (dispR(H.b) + dispR(H.ev.o) + 2.6 * Math.max(dispR(H.b), dispR(H.ev.o))), .95, .8) : camTo(H.b.parent, fitDist(dispR(H.b.parent) * 3.1), .95, .5); }
   if (H.free) return;
   const want = H.end && rem < H.end * 1.3 ? H.end : H.base; S.speed = H.last = lerp(S.speed, want, Math.min(1, dt * 7));
 }
@@ -7275,9 +7290,9 @@ function happen(ev, sys) { // the event has come
     }
   } else if (ev.k === 'hit') {
     const w = vlerp(a.wp, o.wp, dispR(a) / (dispR(a) + dispR(o))), ra = a.a, ro = o.a, v = strike(a, o, sys); a.hit = { t0: S.time, o }; o.hit = { t0: S.time, o: a };
-    impactFX(w, a, o, hard(v)); if (mine) { S.freeze = .12; if (!(S.sel && S.sel !== H.b)) S.cardOff = true; }
-    if (mine || big > .1 && !(S.time < (S.hitNote || 0))) { S.hitNote = S.time + 5; toast(`<b>${escHTML(nameOf(a))} ✸ ${escHTML(nameOf(o))}</b> · ${sig(v, 3)} ${t('u_kms')}${mine && !run.chain ? account(H.b, 'hit', H.b === a ? o : a, run) : ''}`, 6); }
-    if (mine) { deed('hit'); if (run.hand && !run.chain) deed('hand'); if (run.struck.size && [a, o].some(c => run.struck.has(c.id))) deed('carom'); run.struck.add(a === H.b ? o.id : a.id); H.over = true; later(1.5, () => aftermath([a, o], run)); }
+    (mine ? blowFX : S.cine ? farFX : impactFX)(w, a, o, hard(v)); if (mine) { S.freeze = .015; if (!(S.sel && S.sel !== H.b)) S.cardOff = true; }
+    if (mine || big > .1 && !(S.time < (S.hitNote || 0))) { S.hitNote = S.time + 5; const note = `<b>${escHTML(nameOf(a))} ✸ ${escHTML(nameOf(o))}</b> · ${sig(v, 3)} ${t('u_kms')}${mine && !run.chain ? account(H.b, 'hit', H.b === a ? o : a, run) : ''}`; told(() => { if (S.scene === 'system' && S.sys === sys) toast(note, 6); }); }
+    if (mine) { deed('hit'); if (run.hand && !run.chain) deed('hand'); if (run.struck.size && [a, o].some(c => run.struck.has(c.id))) deed('carom'); run.struck.add(a === H.b ? o.id : a.id); H.over = true; later(1.75, () => aftermath([a, o], run)); }
   } else if (ev.k === 'host') {
     const first = !a.hops, v = bounceHost(a, sys); a.hops = (a.hops || 0) + 1;
     const w = vadd(o.wp, vmul(vnorm(vsub(a.wp, o.wp)), dispR(o))); if (mine || first) impactFX(w, a, o, mine ? (first ? 1.2 : .3) : .15); if (mine) S.freeze = first ? .12 : .03;
@@ -7502,6 +7517,147 @@ function playNow() { // straight into the hand: the cue ball, an arrow, the Bage
 for (const k of ['pointerdown', 'click']) document.addEventListener(k, e => { if (S.time < (S.noClick || 0)) { e.stopPropagation(); e.preventDefault(); } }, true);
 
 /* =====================================================================
+ *  Genesis Force · the moment of the blow (the look the author chose on 28.12.2026 out of three)
+ *  The eye flies behind your own planet; at the very touch time runs three or four times slower for half a second,
+ *  and the planet is flung back at you. Then the eye falls behind, and the game goes on. A tap on the screen skips.
+ * ===================================================================== */
+Object.assign(S, { cine: null, burst: null, slow: 1, rdt: 0 });
+const FOV0 = 50 * DEG, WIDE = 66 * DEG, HOT = [255, 150, 70], EMBER = [214, 52, 18], WHITEHOT = [255, 240, 214];
+let GRAIN = 320, frameMs = 16; // how finely a near body is painted: on a slow machine coarser while the blow lasts, then fine again
+const perp = (v, u) => vsub(v, vmul(u, vdot(v, u))), H1 = () => Math.min(W, H), ramp = (x, a, d) => easeIO(clamp((x - a) / d, 0, 1));
+
+/* ---------- time: the whole picture slows down — bodies, sparks, light; only the eye keeps its own pace ---------- */
+const PACE = { lead: .05, near: .3, slow: .28, hold: .5, free: .8 }; // how long before the touch it begins (s of the usual pace), how slow it is then, how slow after the touch, how long that holds (s of the wall clock), how long it lets go
+function slowed(r) {
+  S.rdt = r; if (S.cine && S.scene !== 'system') cineEnd(); const C = S.cine, P = PACE; if (!C || C.H.chain || C.H.skip || C.H.free) { S.slow = 1; return r; }
+  if (C.hit) S.slow = lerp(P.slow, 1, ramp(C.ht, P.hold, P.free)); else S.slow = lerp(S.slow, C.H.ev.t - S.sys.t < P.lead * C.H.end ? P.near : 1, Math.min(1, r * 26));
+  return r * S.slow;
+}
+
+/* ---------- the camera ---------- */
+function relTrack(a, o) { const ka = track(a), ko = track(o); return t => { follow(ka, t); follow(ko, t); return [ka.x - ko.x, ka.y - ko.y, ka.z - ko.z]; }; } // where a is, seen from o
+function cineStart(H) {
+  const a = H.b, o = H.ev.o, at = relTrack(a, o), u = vnorm(vsub(at(H.ev.t), at(H.ev.t - Math.max(1, .2 * H.end)))); // u — the way a comes to o
+  let up = perp([0, 1, 0], u); up = vlen(up) > .05 ? vnorm(up) : vnorm(perp([1, 0, 0], u));
+  const sun = perp(vnorm(vsub(starOf(a).wp, a.wp)), u), side = vlen(sun) > .05 ? vnorm(sun) : vcross(u, up); // the lit side
+  S.camAnim = null; S.follow = a;
+  S.cine = { H, then: [], yaw0: cam.yaw, sys: S.sys, a, o, u, up, side, share: o.mu / (a.mu + o.mu), t: 0, dur: 1, ht: 0, hit: 0, big: 1, from: { target: cam.target.slice(), dist: cam.dist, yaw: cam.yaw, pitch: cam.pitch } };
+  GRAIN = 270; document.body.classList.add('cine'); Snd.setDrone(.02); Snd.rush(1.9, 1.1);
+}
+function cineEnd() { const C = S.cine; if (!C) return; S.cine = null; S.slow = 1; document.body.classList.remove('cine'); for (const f of C.then) f(); }
+const told = f => { S.cine ? S.cine.then.push(f) : f(); }; // words wait until the look is over
+const eye = (pos, look, fov = WIDE) => { const v = vsub(pos, look), D = vlen(v) || 1; return { target: look, dist: D, yaw: Math.atan2(v[0], v[2]), pitch: Math.asin(clamp(v[1] / D, -.99, .99)), fov }; };
+const outOf = (p, b, r) => { const v = vsub(p, b.wp), l = vlen(v) || 1; return l < r ? vadd(b.wp, vmul(v, r / l)) : p; }; // never inside a body
+function cineView(C) { // where the eye wants to be now
+  const A = C.a.wp, B = C.o.wp, ra = dispR(C.a), rb = dispR(C.o), d = vsub(B, A), l = vlen(d) || 1, e = vmul(d, 1 / l), gap = Math.max(0, l - ra - rb), x = C.ht, q = rb / ra;
+  const small = clamp((1.05 - q) / .6, 0, 1), h = lerp(q > 1.43 ? 1.7 : 3.2, 5, small), b0 = lerp(4.6, 1.5, small), top = vnorm(vadd(C.up, vmul(C.side, .5 * small))), kick = C.hit ? (1 - Math.exp(-x / .16)) * Math.exp(-Math.max(0, x - .5) / .35) * C.share : 0, bk = b0 - .43 * b0 * kick + 5 * ramp(x, .9, 1.5); // behind it, and above it when the target is small and would be hidden; the blow throws it at the eye, then the eye falls back
+  return eye(vadd(A, vadd(vmul(C.u, -bk * ra), vmul(top, h * Math.pow(bk / b0, .7) * ra))), vadd(A, vmul(vnorm(vlerp(C.u, e, C.hit ? ramp(x, 0, .8) : 0)), (1 - .8 * kick) * ra + Math.min(gap, 9 * ra) * .5)));
+}
+function cineCam() { // → true: the camera is led here
+  const dt = S.rdt, C = S.cine; if (C && (S.camAnim || S.scene !== 'system' || S.mode !== 'view' || S.sys !== C.sys || C.a.parent !== C.o.parent)) { const A = S.camAnim; if (A && A.y1 !== undefined) A.y1 = cam.yaw + Math.atan2(Math.sin(C.yaw0 - cam.yaw), Math.cos(C.yaw0 - cam.yaw)); if (A) { A.tr = C.a; A.off = vsub(cam.target, A.tr.wp); } cineEnd(); } // back to the side the player was looking from
+  if (!S.cine) { GRAIN = 320; frameMs = 16; if (cam.fov !== FOV0) { cam.fov = lerp(cam.fov, FOV0, Math.min(1, dt * 7)); if (Math.abs(cam.fov - FOV0) < 1e-3) cam.fov = FOV0; } return false; }
+  frameMs = lerp(frameMs, dt * 1000, .25); if (frameMs > 21) GRAIN = Math.max(180, GRAIN - 20); C.t += dt; if (C.hit) C.ht += dt;
+  const k = easeIO(Math.min(1, C.t / C.dur)), V = cineView(C), F = C.from, near = (x, y) => y + Math.round((x - y) / TAU) * TAU;
+  cam.dist = Math.exp(lerp(Math.log(F.dist), Math.log(V.dist), k)); const m = F.dist > 1.3 * V.dist ? clamp((cam.dist - V.dist) / (F.dist - V.dist), 0, 1) : 1 - k; // the subject keeps to its place in the frame while the view flies in
+  cam.target = vlerp(V.target, F.target, m); cam.yaw = lerp(F.yaw, near(F.yaw, V.yaw), k); cam.pitch = lerp(F.pitch, V.pitch, k); cam.fov = lerp(cam.fov, V.fov, Math.min(1, dt * 4));
+  if (C.hit) { const x = C.ht; cam.target = vadd(cam.target, vmul(C.u, .13 * Math.min(dispR(C.a), dispR(C.o)) * C.big * Math.exp(-6 * x) * Math.cos(34 * x))); FX.shake = Math.max(0, FX.shake - 26 * dt); FX.flash = Math.max(0, FX.flash - 2.2 * dt); } // the blow is felt in the hand that holds the camera; the glare does not wait for slow time
+  if (S.burst) S.burst.rt += dt;
+  return true;
+}
+
+// flying in or out over a great distance, the camera first keeps to what is near: neither end of the way slips out of the frame
+function flyK(a, k) { const x = Math.log(a.toD / a.fromD); return Math.abs(x) < .5 ? k : (cam.dist - a.fromD) / (a.toD - a.fromD); }
+const flyFrom = (a, k) => a.tr ? vadd(a.tr.wp, vmul(a.off, 1 - k)) : a.from; // and leaving a blow, it leaves together with the body it was following
+// how flat the shell is at the touch: the lighter one more; the two faces stay together; seen from behind there is nothing to see
+function squeeze(b, q) { if (!S.burst || b !== S.burst.own && b !== S.burst.oth) return .34; const o = b.hit.o, p = cam.project(o.wp), s = dispR(b) + dispR(o); return (.07 + .24 * dispR(o) / s) * Math.min(1, S.burst.rt / .12) * (p ? Math.min(1, Math.hypot(p.x - q.x, p.y - q.y) / (q.s * s)) : 1); }
+
+/* ---------- the pace of the world's clock ---------- */
+function cineTick(H, rem, dt) {
+  if (!H.cine) { const R = Math.min(330, .3 * H1()); for (const b of [H.b, H.ev.o]) texOf(b, R); } // the grounds are made ready before they are seen from near
+  if (!H.cine && rem < H.end * 2 + S.speed * .3) { H.cine = true; cineStart(H); }
+  if (!H.free) S.speed = H.last = lerp(S.speed, rem < H.end * 2.05 ? H.end : H.base, Math.min(1, dt * 10));
+}
+const cineAfter = (H, dt) => { S.speed = H.last = lerp(S.speed, H.end * 1.1, Math.min(1, dt * 5)); }; // no leap after the touch: they part as they came
+document.addEventListener('pointerdown', e => { // a tap skips: before the touch the slow bit, after it the rest of the look
+  const C = S.cine; if (!C || e.target !== cv) return; C.H.skip = true; if (C.hit && S.later) S.later.at = S.time; e.stopPropagation(); e.preventDefault();
+}, true);
+
+/* ---------- the blow ---------- */
+const farFX = (w, a, b, big) => { S.waves.push({ c: w, t0: S.time, dur: .8, r: (dispR(a) + dispR(b)) * 5 * (.4 + big), col: C_AMBER }); }; // other moons meet meanwhile: a small quiet wave in space, nothing on the glass
+function blowFX(w, a, b, big) {
+  Snd.setDrone(.6); Snd.crash(Math.max(a.R, b.R) / EARTH.R, .3 + .7 * big); S.crashAt = S.time;
+  const own = S.shot && S.shot.b === b ? b : a, oth = own === a ? b : a, hv = heavier(a, b), n = vnorm(vsub(oth.wp, own.wp)), s = dispR(a) + dispR(b), C = S.cine, q = cam.project(w);
+  const K = S.burst = { sys: S.sys, t0: S.time, rt: 0, hv, off: vsub(w, hv.wp), n, s, big, own, oth, trail: [], bits: [] };
+  addScar(own, n, .62 * Math.min(1, dispR(oth) / dispR(own)) + .12, big); addScar(oth, vmul(n, -1), .62 * Math.min(1, dispR(own) / dispR(oth)) + .12, big);
+  for (const c of [a, b]) if (c.ring) c.sway = { t0: S.time, ax: vnorm(vcross(n, c.axis)), g: .16 * big };
+  FX.flash = FX.flashPeak = .7 * big; FX.flashAt = q ? { x: q.x, y: q.y } : null; FX.flashCol = [255, 178, 110]; FX.shake = Math.max(FX.shake, 24 * big);
+  if (C) { C.hit = S.time; C.big = big; }
+  const e1 = vnorm(perp(Math.abs(n[1]) < .9 ? [0, 1, 0] : [1, 0, 0], n)), e2 = vcross(n, e1), cols = [bodyColor(own), bodyColor(oth), [255, 190, 110], WHITEHOT];
+  for (let i = 0; i < 300 * big; i++) { const f = rand(0, TAU), g = i % 4; K.bits.push({ d: vnorm(vadd(vadd(vmul(e1, Math.cos(f)), vmul(e2, Math.sin(f))), vmul(n, rand(-1, 1) * Math.random() * .9))), v: s * rand(.3, 1) * rand(1, 6.5), l: rand(.5, 1.9), w: Math.random() < .3 ? 2 : 1, g, c: g < 2 ? mixc(cols[g], [255, 190, 110], .5) : cols[g] }); } // the ground flies out in real space: the eye can go round it
+}
+
+/* ---------- the wound stays on the body and turns with it ---------- */
+function groundOf(b) { const x = TAU * (b.spinPh || 0), c = Math.cos(x), s = Math.sin(x); return [vadd(vmul(b.e1, c), vmul(b.e2, s)), vadd(vmul(b.e1, -s), vmul(b.e2, c)), b.axis]; }
+function addScar(b, dir, r, g) { const F = groundOf(b); (b.scars || (b.scars = [])).push({ e: F.map(x => vdot(dir, x)), t0: S.time, r: Math.min(r, .75), g }); if (b.scars.length > 5) b.scars.shift(); }
+function drawScars(b, q, R) {
+  const F = groundOf(b), z = vnorm(vsub(cam.pos, b.wp)), x = vnorm(perp(cam.right, z)), y = vcross(z, x); let old = 0;
+  for (const c of b.scars) {
+    const age = S.time - c.t0; if (age > 26) { old++; continue; } if (age < 0 || R < 3 * DPR) continue;
+    const d = vadd(vadd(vmul(F[0], c.e[0]), vmul(F[1], c.e[1])), vmul(F[2], c.e[2])), dx = vdot(d, x), dy = vdot(d, y), dz = vdot(d, z), heat = Math.exp(-age / 3.4), rr = c.r * R * (.55 + .45 * easeOut(clamp(age / .25, 0, 1)));
+    ctx.save(); ctx.beginPath(); ctx.arc(q.x, q.y, R, 0, TAU); ctx.save(); ctx.clip();
+    if (dz > -.35) {
+      ctx.save(); ctx.translate(q.x + dx * R, q.y - dy * R); ctx.rotate(Math.atan2(-dy, dx)); ctx.scale(Math.max(.2, dz), 1);
+      let g = ctx.createRadialGradient(0, 0, 0, 0, 0, rr * 1.15); const dk = .7 * (1 - heat) * clamp((26 - age) / 12, 0, 1); g.addColorStop(0, `rgba(16,7,4,${dk})`); g.addColorStop(.6, `rgba(24,10,6,${.7 * dk})`); g.addColorStop(1, 'rgba(24,10,6,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, rr * 1.15, 0, TAU); ctx.fill();
+      ctx.globalCompositeOperation = 'lighter'; const core = mixc(HOT, WHITEHOT, clamp(1.15 - age / 1.1, 0, 1)), hot = heat * (.62 + .38 * clamp(age / .5, 0, 1)); g = ctx.createRadialGradient(0, 0, 0, 0, 0, rr * 1.5);
+      g.addColorStop(0, rgbStr(core, hot)); g.addColorStop(.32, rgbStr(mixc(EMBER, core, heat), .8 * hot)); g.addColorStop(.62, rgbStr(EMBER, .5 * Math.sqrt(heat))); g.addColorStop(1, rgbStr(EMBER, 0)); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, rr * 1.5, 0, TAU); ctx.fill(); ctx.restore();
+    }
+    if (age < 1.7 && R > 14 * DPR) { // the wave over the ground, from the wound to the far side
+      const u = age / 1.7, th = c.r * .6 + 2.6 * easeOut(u), a1 = vnorm(perp(Math.abs(d[1]) < .9 ? [0, 1, 0] : [1, 0, 0], d)), a2 = vcross(d, a1); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+      const P = new Path2D(); let on = false; for (let i = 0; i <= 72; i++) { const f = i / 72 * TAU, v = vadd(vmul(d, Math.cos(th)), vmul(vadd(vmul(a1, Math.cos(f)), vmul(a2, Math.sin(f))), Math.sin(th))); if (vdot(v, z) < .02) { on = false; continue; } const X = q.x + vdot(v, x) * R, Y = q.y - vdot(v, y) * R; on ? P.lineTo(X, Y) : P.moveTo(X, Y); on = true; }
+      const al = c.g * (1 - u) * (1 - u); ctx.strokeStyle = rgbStr(HOT, .3 * al); ctx.lineWidth = .17 * R; ctx.stroke(P); ctx.strokeStyle = rgbStr(WHITEHOT, .75 * al); ctx.lineWidth = Math.max(1.2 * DPR, .035 * R); ctx.stroke(P);
+    }
+    ctx.restore();
+    if (dz > -.3 && heat > .03) { ctx.globalCompositeOperation = 'lighter'; const X = q.x + dx * R, Y = q.y - dy * R, h = Math.min(rr * 1.5, .4 * H1()), g = ctx.createRadialGradient(X, Y, 0, X, Y, h); g.addColorStop(0, rgbStr(HOT, .4 * heat)); g.addColorStop(1, rgbStr(EMBER, 0)); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(X, Y, h, 0, TAU); ctx.fill(); } // its light spills over the edge
+    ctx.restore();
+  }
+  if (old) b.scars.splice(0, old);
+}
+function swayed(b) { // rings sway after a blow and calm down
+  const w = b.sway, x = w && S.time - w.t0; if (!w || x > 3.5) return [b.e1, b.e2];
+  const f = w.g * Math.exp(-1.3 * x) * Math.sin(8.5 * x), c = Math.cos(f), s = Math.sin(f), rot = v => vadd(vadd(vmul(v, c), vmul(vcross(w.ax, v), s)), vmul(w.ax, vdot(w.ax, v) * (1 - c))); return [rot(b.e1), rot(b.e2)];
+}
+
+/* ---------- light in space: the burst, the sheet of shock, the hot tail ---------- */
+function drawTail(b) { // behind the body: the way it has flown since the touch, seen from the one it struck
+  const K = S.burst; if (!K || b === K.hv || b !== K.own && b !== K.oth || S.time - K.t0 > 3) return; const L = K.trail, o = K.hv.wp, // the lighter one is thrown, the tail is its own
+     now = S.time; if (!(S.freeze > 0) && (!L.length || now - L[L.length - 1].t > .008)) L.push({ p: vsub(b.wp, o), t: now }); while (L.length && now - L[0].t > .8) L.shift();
+  if (L.length < 3) return; const pts = []; for (const c of L) { const q = cam.project(vadd(o, c.p)); if (q) pts.push([q.x, q.y, q.s * dispR(b), 1 - (now - c.t) / .8]); } if (pts.length < 3) return;
+  const l = [], r = [], z = pts[pts.length - 1], y = pts[0], len = Math.hypot(z[0] - y[0], z[1] - y[1]); if (len < .3 * z[2]) return;
+  for (let i = 0; i < pts.length; i++) { const p = pts[Math.max(0, i - 1)], q = pts[Math.min(pts.length - 1, i + 1)], dx = q[0] - p[0], dy = q[1] - p[1], m = Math.hypot(dx, dy) || 1, w = Math.min(pts[i][2], z[2]) * .86 * Math.pow(pts[i][3], .7); l.push([pts[i][0] - dy / m * w, pts[i][1] + dx / m * w]); r.push([pts[i][0] + dy / m * w, pts[i][1] - dx / m * w]); }
+  const fade = clamp((3 - (now - K.t0)) / 1.4, 0, 1), g = ctx.createLinearGradient(z[0], z[1], y[0], y[1]); g.addColorStop(0, rgbStr([255, 190, 110], .1 * fade)); g.addColorStop(.45, rgbStr(HOT, .05 * fade)); g.addColorStop(1, rgbStr(EMBER, 0));
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = g; // ten sheets, one within another: bright along the middle, no hard edge
+  for (let m = 1.15; m > .1; m -= .11) { ctx.beginPath(); const at = (p, i) => [lerp(pts[i][0], p[0], m), lerp(pts[i][1], p[1], m)]; l.forEach((p, i) => { const c = at(p, i); i ? ctx.lineTo(c[0], c[1]) : ctx.moveTo(c[0], c[1]); }); for (let i = r.length - 1; i >= 0; i--) { const c = at(r[i], i); ctx.lineTo(c[0], c[1]); } ctx.closePath(); ctx.fill(); }
+  ctx.restore();
+  if (now - K.t0 < 1.3) for (let i = 0; i < 3; i++) { const vx = z[0] - pts[pts.length - 2][0], vy = z[1] - pts[pts.length - 2][1], f = rand(0, TAU), R = z[2] * Math.sqrt(Math.random()) * .8; FX.spark(z[0] + Math.cos(f) * R, z[1] + Math.sin(f) * R, vx * rand(-6, 10), vy * rand(-6, 10), mixc(HOT, WHITEHOT, Math.random() * .6), rand(.25, .8), rand(.8, 2.4), .95); }
+}
+function drawBits(K, c) { // splinters of the ground, hot, each with its short trace
+  const x = (S.time - K.t0) * .92 + K.rt * .08, G = new Map(), far = (b, y) => vadd(c, vmul(b.d, .3 * K.s + b.v * (1 - Math.exp(-1.9 * y)) / 1.9)); if (x > 2) return;
+  for (const b of K.bits) { const a = 1 - x / b.l; if (a <= 0) continue; const p = cam.project(far(b, x)), q = cam.project(far(b, Math.max(0, x - .045))); if (!p || !q) continue; const k = b.g * 8 + Math.ceil(a * 3) * 2 + b.w; let P = G.get(k); if (!P) G.set(k, P = { p: new Path2D(), a: Math.ceil(a * 3) / 3, w: b.w, c: b.c }); P.p.moveTo(q.x, q.y); P.p.lineTo(p.x + .6, p.y); }
+  ctx.lineCap = 'round'; for (const P of G.values()) { ctx.strokeStyle = rgbStr(P.c, .95 * P.a); ctx.lineWidth = (P.w === 2 ? 3.4 : 1.7) * DPR; ctx.stroke(P.p); }
+}
+function drawBurst() {
+  const K = S.burst; if (!K || K.sys !== S.sys) return; const x = S.time - K.t0; if (x > 3) { if (x > 4) S.burst = null; return; } const c = vadd(K.hv.wp, K.off), q = cam.project(c); if (!q) return; const U = q.s * K.s, y = .6 * x + .4 * K.rt; // light is quicker than slow time
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  if (y < .6) { const k = y / .6, r = U * (.35 + 1.1 * easeOut(k)), a = Math.pow(1 - k, 2) * Math.min(1, K.big) * (1 - .6 * clamp(-vdot(K.n, vnorm(vsub(cam.pos, c))) * 1.6 - .5, 0, 1)), g = ctx.createRadialGradient(q.x, q.y, 0, q.x, q.y, r); g.addColorStop(0, `rgba(255,252,240,${a})`); g.addColorStop(.16, rgbStr([255, 226, 170], .85 * a)); g.addColorStop(.45, rgbStr(HOT, .4 * a)); g.addColorStop(1, rgbStr(EMBER, 0)); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(q.x, q.y, r, 0, TAU); ctx.fill(); }
+  const e1 = vnorm(perp(Math.abs(K.n[1]) < .9 ? [0, 1, 0] : [1, 0, 0], K.n)), e2 = vcross(K.n, e1); // the sheet of shock: a circle in the plane of the touch
+  for (const [t0, dur, rad, w, col] of [[0, .85, 6.5, 5, HOT], [.07, .7, 3.6, 2.4, WHITEHOT]]) { const k = (y - t0) / dur; if (k > 0 && k < 1) strokeGlow(ctx, circlePath3(cam, c, K.s * rad * K.big * easeOut(k), 90, 0, TAU, [e1, e2]), col, (w * (1 - k) + .7) * DPR, Math.pow(1 - k, 1.3)); }
+  drawBits(K, c); ctx.restore();
+}
+function orbitFine(b, pq) { // a long way after a strong push: as many pieces as the eye needs, not always 120
+  if (!b.moved) return 1; const d = b.e < 1 ? dispOrbit(b, b.a * (1 + b.e)) : dispOrbit(b, 90 * AU * (b.parent.kind === 'star' ? 1 : .001)); return clamp(Math.ceil(pq.s * d * TAU / 120 / (7 * DPR)), 1, S.cine ? 3 : 12);
+}
+
+/* =====================================================================
  *  Genesis Force · stars passing by each other, and a new star that turns another one
  *  The same turn of the relative velocity as for planets. Real stars almost never come close enough, so the map is squeezed:
  *  the touch on the map (GTOUCH) is the touch of the two spheres, and the distance grows from there as the fourth power.
@@ -7565,7 +7721,7 @@ function applyLang() {
 let lastT = performance.now();
 function frame(now) {
   const frozen = S.demo && S.dpause; // demo paused: the whole world holds its breath
-  const rawDt = frozen ? 0 : Math.max(0, (now - lastT) / 1000), dt = Math.min(.05, rawDt) * (window.__ts || 1); lastT = now; // __ts: test fast-forward
+  const rawDt = frozen ? 0 : Math.max(0, (now - lastT) / 1000), dt = slowed(Math.min(.05, rawDt) * (window.__ts || 1)); lastT = now; // __ts: test fast-forward
   S.time += dt; S.humSet = false; TexQ.busy = 0; TexQ.t0 = performance.now();
   if (QUAL.pend) { QUAL.pend = false; resize(); } // a resolution step lands before the frame is drawn, not after (no blank frame)
   try {
