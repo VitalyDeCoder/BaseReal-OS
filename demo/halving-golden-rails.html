@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>BaseReal-OS · Половина на глаз</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--line:rgba(120,200,255,.16);--line2:rgba(120,200,255,.34);--cyan:#62d8ff;--cyan2:#b4efff;--amber:#ffb84d;--amber2:#ffe0a8;--text:#e8f0fa;--mut:#8b9cb4;
+  --ui:'Exo 2',system-ui,'Segoe UI',Roboto,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html,body{width:100%;height:100%;overflow:hidden;background:#000;color:var(--text);font-family:var(--ui);user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#bg{z-index:0} #c{z-index:1;touch-action:none;cursor:grab}
+#c.pipe{cursor:pointer} #c.drag{cursor:grabbing}
+#ui{position:fixed;inset:0;z-index:2;pointer-events:none}
+#ui button{pointer-events:auto}
+#crumb{position:absolute;top:max(16px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);text-align:center;white-space:nowrap}
+#crumb .l1{font-size:11px;letter-spacing:.32em;text-transform:uppercase;color:var(--mut);padding-left:.32em}
+#crumb .l2{font-size:16px;font-weight:600;letter-spacing:.08em;margin-top:2px;text-shadow:0 0 18px rgba(98,216,255,.35)}
+#topR{position:absolute;top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));display:flex;gap:8px}
+.pill{display:flex;gap:2px;padding:3px;border-radius:999px;background:rgba(10,20,36,.62);border:1px solid var(--line2)}
+.pill button{font:600 11.5px var(--ui);letter-spacing:.08em;color:var(--mut);background:transparent;border:1px solid transparent;border-radius:999px;min-width:34px;height:30px;cursor:pointer}
+.pill button.on{color:var(--cyan2);background:rgba(98,216,255,.18);border-color:rgba(98,216,255,.6)}
+.ic{width:38px;height:38px;border-radius:50%;background:rgba(10,20,36,.62);border:1px solid var(--line2);color:var(--text);cursor:pointer;display:grid;place-items:center}
+.ic svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ic:hover,.pill button:hover{color:var(--cyan2)} .ic:hover{border-color:var(--cyan)}
+#tris{position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:12px}
+#tris button{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;width:124px;height:86px;padding:10px 6px 9px;border-radius:14px;cursor:pointer;
+  font:600 13px var(--ui);letter-spacing:.05em;color:#b9c6d8;background:rgba(7,13,24,.7);border:1px solid var(--line2);transition:color .15s,border-color .15s,box-shadow .15s,background .15s}
+#tris svg{width:74px;height:40px;overflow:visible;fill:rgba(255,184,77,.07);stroke:#93a5bd;stroke-width:1.6;stroke-linejoin:round;transition:fill .15s,stroke .15s}
+#tris button:hover{border-color:var(--amber);color:var(--text)}
+#tris button.on{color:#fff3dc;border-color:var(--amber);background:rgba(70,42,8,.62);box-shadow:0 0 26px rgba(255,184,77,.45)}
+#tris button.on svg{fill:rgba(255,184,77,.6);stroke:#ffe6b8}
+#tris button.st{width:44px;justify-content:center;padding:0;color:var(--amber2)} #tris .st svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round}
+button:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+#lens{position:absolute;border-radius:50%;background:transparent;border:0;cursor:pointer}
+@media (max-width:759px){
+  #crumb{left:14px;transform:none;text-align:left} #crumb .l1{font-size:9.5px;padding:0} #crumb .l2{font-size:14px;letter-spacing:.03em}
+  #topR{gap:6px} .ic{width:34px;height:34px} .pill button{height:26px;min-width:30px}
+  #tris{gap:8px;left:10px;right:10px;transform:none} #tris button{flex:1;width:auto;min-width:0;height:74px;font-size:12px;padding:8px 2px 7px;gap:5px} #tris svg{width:56px;height:30px} #tris{gap:6px} #tris button.st{flex:0 0 36px;width:36px}
+}
+@media (max-height:520px) and (min-aspect-ratio:1/1){
+  #crumb{left:14px;transform:none;text-align:left}
+  #tris{display:grid;grid-template-columns:1fr 1fr;width:112px;left:auto;right:max(12px,env(safe-area-inset-right));transform:none;bottom:10px;gap:6px} #tris [data-g]{grid-column:1/3} #tris #prev{order:1} #tris #next{order:2}
+  #tris button.st{width:auto;flex:none;height:36px} #tris button{width:auto;height:clamp(50px,17vh,70px);font-size:11.5px;padding:6px 2px 5px;gap:3px} #tris svg{width:50px;height:26px}
+}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<canvas id="c"></canvas>
+<div id="ui">
+  <div id="crumb"><div class="l1">BaseReal-OS</div><div class="l2" data-t="title"></div></div>
+  <div id="topR">
+    <div class="pill"><button type="button" data-l="en">EN</button><button type="button" data-l="ru">RU</button></div>
+    <button type="button" class="ic" id="again"><svg viewBox="0 0 16 16"><path d="M13.5 8a5.5 5.5 0 1 1-1.7-4M13.6 1.6v3.1h-3.1"/></svg></button>
+    <button type="button" class="ic" id="fs"><svg viewBox="0 0 16 16"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg></button>
+  </div>
+  <button type="button" id="lens"></button>
+  <div id="tris">
+    <button type="button" class="st" id="prev"><svg viewBox="0 0 16 16"><path d="M10 2.5 4.5 8 10 13.5"/></svg></button>
+    <!-- the silhouettes are drawn to scale: 1:√φ:φ, 1:1:φ, 1:φ:φ -->
+    <button type="button" data-g="kepler"><svg viewBox="0 0 74 40"><path d="M11.6 39 L62.4 39 L11.6 -1 Z"/></svg><span data-t="kepler"></span></button>
+    <button type="button" data-g="gnomon"><svg viewBox="0 0 74 40"><path d="M2 36 L72 36 L37 10.6 Z"/></svg><span data-t="gnomon"></span></button>
+    <button type="button" data-g="golden"><svg viewBox="0 0 74 40"><path d="M23.7 40 L50.3 40 L37 -1 Z"/></svg><span data-t="golden"></span></button>
+    <button type="button" class="st" id="next"><svg viewBox="0 0 16 16"><path d="M6 2.5 11.5 8 6 13.5"/></svg></button>
+  </div>
+</div>
+<script>
+'use strict';
+/* ==========================================================================================
+   Geometry (top view, the eye at the origin, looking along +z straight at the cut):
+     near end  N = (-w, 1)      — on the near rail, distance 1
+     far end   F = (q·w, q)     — on the far rail, q times farther
+   Both ends are seen under the same angle to the left and to the right, so the cut is exactly the middle of the view.
+   The pipe crosses the line of sight at t = 1/(1+q), whatever w is.   q = φ  →  0.382 | 0.618.
+   w only turns the pipe about the golden point M = (0, 2/φ). The eye never moves.
+   One angle for all cases: α between the pipe and the straight gaze.  cos α = (d/L)/φ,  tan α = φ³·w,  pipe L = 1/(d/L).
+   ========================================================================================== */
+const PHI=(1+Math.sqrt(5))/2, DEG=180/Math.PI, SQ=Math.sqrt(PHI);
+// Digits are computed with 60 places and cut off (…), never rounded; a number without … is exact.
+// k — d/L; a — α; e — the exact form; g/kind — the famous triangle (rail: the pipe between the rails, eye: the eye and both ends)
+const POS=[
+  {k:1.6, dl:'1.6',a:'8.5623683574…°', e:'1.6/φ'},
+  {k:1.4, dl:'1.4',a:'30.0890118312…°',e:'1.4/φ'},
+  {k:SQ,  dl:'√φ = 1.2720196495…',a:'38.1727076270…°',e:'1/√φ',g:'kepler',kind:'rail'},
+  {k:1.2, dl:'1.2',a:'42.1286264023…°',e:'1.2/φ'},
+  {k:1.1, dl:'1.1',a:'47.1690627542…°',e:'1.1/φ'},
+  {k:1,   dl:'1',  a:'51.8272923729…°',e:'1/φ',g:'kepler',kind:'rail'},
+  {k:Math.cos(18/DEG),dl:'cos 18° = 0.9510565162…',a:'54°',e:'cos 18°/φ',g:'gnomon',kind:'eye'},
+  {k:0.9, dl:'0.9',a:'56.2044833525…°',e:'0.9/φ'},
+  {k:0.8, dl:'0.8',a:'60.3680142446…°',e:'0.8/φ'},
+  {k:Math.SQRT1_2,dl:'1/√2 = 0.7071067811…',a:'64.0863538135…°',e:'1/(φ√2)',g:'kepler',kind:'eye'},
+  {k:0.7, dl:'0.7',a:'64.3658118111…°',e:'0.7/φ'},
+  {k:0.6, dl:'0.6',a:'68.2337780466…°',e:'0.6/φ'},
+  {k:0.5, dl:'0.5',a:'72°',e:'0.5/φ',g:'golden',kind:'eye'}
+];
+POS.forEach(p=>p.w=Math.tan(Math.acos(p.k/PHI))/PHI**3);
+const NP=POS.length, SHORT={q:1.5,w:0}; // SHORT: d/L = 2, the pipe straight ahead still does not reach the golden rail
+const WMAX=0.80, QMAX=2.2;
+const S={q:PHI,w:0.42,s:0,yaw:0,pitch:62/DEG,zoom:1};   // s: 0 — inside the eye, 1 — the view from above
+let lit=-1; const glow=POS.map(()=>0); let flash=0, gold=1, shake=0, wave=9, nums=0, rails=0, cutA=0, handle=0;
+const sparks=[];
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const num=(x,n)=>{const e=Math.round(x*1e4)/1e4; if(Math.abs(x-e)<1e-12) return String(e); const k=10**n; return (Math.floor(x*k+1e-7)/k).toFixed(n)+'…';};
+/* ---------- words ---------- */
+const TX={
+ ru:{title:'Половина на глаз',kepler:'Кеплер',gnomon:'Гномон',golden:'Золотой',N:{kepler:'ТРЕУГОЛЬНИК КЕПЛЕРА',gnomon:'ЗОЛОТОЙ ГНОМОН',golden:'ЗОЛОТОЙ ТРЕУГОЛЬНИК'},short:'НЕ ДОСТАЁТ ДО РЕЛЬСА',prev:'Предыдущая точка',next:'Следующая точка',lens:'Посмотреть из глаза',again:'Показать сначала',fs:'Полный экран'},
+ en:{title:'Halving by Eye',kepler:'Kepler',gnomon:'Gnomon',golden:'Golden',N:{kepler:'KEPLER TRIANGLE',gnomon:'GOLDEN GNOMON',golden:'GOLDEN TRIANGLE'},short:'TOO SHORT FOR THE RAIL',prev:'Previous point',next:'Next point',lens:'Look from the eye',again:'Play again',fs:'Full screen'}};
+const RATIO={kepler:'1 : √φ : φ',gnomon:'1 : 1 : φ',golden:'1 : φ : φ'};
+let LANG=(navigator.language||'en').toLowerCase().startsWith('ru')?'ru':'en';
+try{const l=localStorage.getItem('rails-lang'); if(TX[l]) LANG=l;}catch(e){}
+{const m=location.hash.match(/lang=(ru|en)/); if(m) LANG=m[1];}
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+function setLang(l){LANG=l; document.documentElement.lang=l; document.title='BaseReal-OS · '+TX[l].title;
+  $$('[data-t]').forEach(e=>e.textContent=TX[l][e.dataset.t]); $$('[data-l]').forEach(b=>b.classList.toggle('on',b.dataset.l===l));
+  for(const id of ['lens','again','fs','prev','next']){$('#'+id).title=TX[l][id]; $('#'+id).setAttribute('aria-label',TX[l][id]);}
+  try{localStorage.setItem('rails-lang',l);}catch(e){} dirty=true;}
+
+/* ---------- helpers ---------- */
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), lerp=(a,b,t)=>a+(b-a)*t, sst=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x);};
+const rgba=(c,a)=>`rgba(${c[0]},${c[1]},${c[2]},${a})`;
+const BLUE=[92,150,255], RED=[255,92,92], GOLD=[255,190,84], HOT=[255,238,200], COOL=[150,185,220], WHITE=[232,240,250];
+const cv=$('#c'), cx=cv.getContext('2d'), bg=$('#bg'), bx=bg.getContext('2d');
+let W=0,H=0,DPR=1,dirty=true,free={x:0,y:0,w:1,h:1},lens={x:0,y:0,r:90},eyeBox={x:0,y:0,hw:100};
+
+/* ---------- camera: one path from inside the eye up to the view from above ---------- */
+const FIT=[[-1.02,-0.02],[0.1,-0.13],[1.36,0.6],[-1.06,1],[-1.06,1.66],[1.36,1.66],[-0.5,2.19],[1.0,2.19]];
+function basis(s,yaw,pitch){
+  const P=s*pitch, Y=s*yaw, d=lerp(2/PHI,4.6,s), tx=lerp(0,0.12,s), tz=lerp(2/PHI,0.95,s);
+  const sp=Math.sin(P), cp=Math.cos(P), sy=Math.sin(Y), cy=Math.cos(Y);
+  const f=[sy*cp,-sp,cy*cp], r=[cy,0,-sy], u=[sp*sy,cp,sp*cy];
+  return {f,r,u,C:[tx-f[0]*d,-f[1]*d,tz-f[2]*d]};
+}
+function makeView(ctx,s,rect,o={}){
+  const b=basis(s,o.yaw??S.yaw,o.pitch??S.pitch);
+  const m=basis(1,o.yaw??S.yaw,o.pitch??S.pitch); let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9; // the view from above always fits its part of the screen
+  for(const [x,z] of FIT){const d=[x-m.C[0],-m.C[1],z-m.C[2]], k=d[0]*m.f[0]+d[1]*m.f[1]+d[2]*m.f[2], X=(d[0]*m.r[0]+d[1]*m.r[1]+d[2]*m.r[2])/k, Y=-(d[0]*m.u[0]+d[1]*m.u[1]+d[2]*m.u[2])/k;
+    x0=Math.min(x0,X);x1=Math.max(x1,X);y0=Math.min(y0,Y);y1=Math.max(y1,Y);}
+  const Fm=Math.min(rect.w/(x1-x0),rect.h/(y1-y0))*(o.zoom??S.zoom), mx=rect.x+rect.w/2-Fm*(x0+x1)/2, my=rect.y+rect.h/2-Fm*(y0+y1)/2;
+  const e=o.eye||eyeBox, Fe=e.hw/Math.max(e.fix||S.w,0.40);
+  const F=Math.exp(lerp(Math.log(Fe),Math.log(Fm),s)), ox=lerp(e.x,mx,s), oy=lerp(e.y,my,s), {C,f,r,u}=b;
+  const cam=(x,y,z)=>{const a=x-C[0],b_=y-C[1],c=z-C[2];return [a*r[0]+b_*r[1]+c*r[2],a*u[0]+b_*u[1]+c*u[2],a*f[0]+b_*f[1]+c*f[2]];};
+  const scr=p=>({x:ox+F*p[0]/p[2],y:oy-F*p[1]/p[2],z:p[2]});
+  return {ctx,s,C,f,r,u,F,ox,oy,cam,scr,p:(x,z,y=0)=>scr(cam(x,y,z)),A:sst(0.14,0.6,s)};
+}
+const NEAR=0.03;
+function clip(pts){const o=[];for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length],ia=a[2]>NEAR,ib=b[2]>NEAR;if(ia)o.push(a);if(ia!==ib){const t=(NEAR-a[2])/(b[2]-a[2]);o.push([lerp(a[0],b[0],t),lerp(a[1],b[1],t),NEAR]);}}return o;}
+function poly(V,pts,fill){const c=clip(pts.map(p=>V.cam(p[0],0,p[1]))); if(c.length<3) return; const g=V.ctx; g.beginPath(); c.forEach((p,i)=>{const q=V.scr(p); i?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y);}); g.closePath(); g.fillStyle=fill; g.fill();}
+function line(V,pts,col,lw,a,dash){ // a glowing line on the floor
+  if(a<=0.004) return; const g=V.ctx; g.beginPath(); let pen=false;
+  for(let i=0;i<pts.length-1;i++){let A=V.cam(pts[i][0],0,pts[i][1]),B=V.cam(pts[i+1][0],0,pts[i+1][1]); if(A[2]<=NEAR&&B[2]<=NEAR){pen=false;continue;}
+    if(A[2]<=NEAR){const t=(NEAR-A[2])/(B[2]-A[2]);A=[lerp(A[0],B[0],t),lerp(A[1],B[1],t),NEAR];pen=false;} let cut=false; if(B[2]<=NEAR){const t=(NEAR-B[2])/(A[2]-B[2]);B=[lerp(B[0],A[0],t),lerp(B[1],A[1],t),NEAR];cut=true;}
+    const p=V.scr(A),q=V.scr(B); if(!pen) g.moveTo(p.x,p.y); g.lineTo(q.x,q.y); pen=!cut;}
+  g.lineCap='round'; g.lineJoin='round'; g.setLineDash(dash||[]);
+  if(!dash){for(const [m,k] of [[8,0.05],[5,0.08],[3,0.13],[1.9,0.2]]){g.strokeStyle=rgba(col,a*k); g.lineWidth=lw*m; g.stroke();}}
+  const op=g.globalCompositeOperation; g.globalCompositeOperation='source-over'; g.strokeStyle=rgba(dash?col:col.map(c=>Math.min(255,c+22)),a); g.lineWidth=lw; g.stroke(); g.globalCompositeOperation=op; g.setLineDash([]);
+}
+function text(V,str,x,z,dx,dz,size,col,a,o={}){ // letters lie on the floor and turn with it
+  if(a<=0.01) return; const g=V.ctx, l=Math.hypot(dx,dz); dx/=l; dz/=l; const e=0.004;
+  const p=V.p(x,z); if(p.z<0.1) return; const q=V.p(x+dx*e,z+dz*e), t=V.p(x-dz*e,z+dx*e);
+  let A=(q.x-p.x)/e,B=(q.y-p.y)/e,C=-(t.x-p.x)/e,D=-(t.y-p.y)/e; let al=o.align||'center';
+  if(A<-1e-6){A=-A;B=-B;C=-C;D=-D; al=al==='left'?'right':al==='right'?'left':al;}
+  const sc=Math.hypot(A,B); size=Math.max(size,(o.min||11)/sc); const k=size/100;
+  g.save(); g.transform(A*k,B*k,C*k,D*k,p.x,p.y); g.font=`${o.weight||600} 100px "Exo 2","Segoe UI",system-ui,sans-serif`; try{g.letterSpacing=(o.ls||0)+'px';}catch(_){}
+  g.textAlign=al; g.textBaseline='middle'; g.shadowColor=rgba(o.sh||[0,0,0],a*0.9); g.shadowBlur=(o.glow??5)*DPR; g.fillStyle=rgba(col,a); g.fillText(str,0,4); if(o.glow) g.fillText(str,0,4); g.restore();
+}
+function arc(V,x,z,r,a0,a1,col,lw,a){const p=[];for(let i=0;i<=20;i++){const t=lerp(a0,a1,i/20);p.push([x+r*Math.sin(t),z+r*Math.cos(t)]);}line(V,p,col,lw,a);} // angles from +z
+
+/* ---------- the steel pipe ---------- */
+const R=0.040, RI=0.0325, NA=44, NL=2;
+const nrm=a=>{const l=Math.hypot(a[0],a[1],a[2])||1;return [a[0]/l,a[1]/l,a[2]/l];}, dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const LK=nrm([-0.45,0.85,-0.25]), LF=nrm([0.8,0.25,0.5]);
+const grain=[...Array(NA)].map((_,j)=>{let h=Math.sin(j*12.9898+1.7)*43758.5453;return (h-Math.floor(h)-0.5)*0.06;});
+function pipe(V,q,w,lw){
+  const N=[-w,0,1], F=[q*w,0,q], L=Math.hypot(F[0]-N[0],F[2]-N[2]), D=[(F[0]-N[0])/L,0,(F[2]-N[2])/L], E=[D[2],0,-D[0]], g=V.ctx, C=V.C;
+  const P=(t,r,a)=>{const c=Math.cos(a)*r,s=Math.sin(a)*r;return [N[0]+D[0]*L*t+E[0]*s,c,N[2]+D[2]*L*t+E[2]*s];};
+  const out=[]; const add=(p,n,k,gr,t)=>{
+    const m=[0,1,2].map(i=>(p[0][i]+p[1][i]+p[2][i]+p[3][i])/4), v=nrm([C[0]-m[0],C[1]-m[1],C[2]-m[2]]); if(dot(n,v)<=0) return;
+    const c=p.map(a=>V.cam(a[0],a[1],a[2])); if(c.some(a=>a[2]<NEAR)) return;
+    const dn=dot(n,v), h=nrm([LK[0]+v[0],LK[1]+v[1],LK[2]+v[2]]), sp=Math.pow(Math.max(0,dot(n,h)),26), ry=2*dn*n[1]-v[1], env=0.5+0.5*clamp(ry*1.5,-1,1);
+    let I=0.06+0.30*Math.pow(Math.max(0,dot(n,LK)),1.6)+0.12*Math.max(0,dot(n,LF))+0.30*env*env+0.62*sp+0.16*Math.pow(1-dn,3)+gr;
+    if(k===1) I=(0.05+0.2*env+0.1*Math.max(0,dot(n,LK)))*(0.3+0.7*Math.pow(Math.abs(1-2*t),2)); if(k===2) I=0.62+0.3*Math.max(0,dot(n,LK));
+    I=clamp(I,0,1); const b=Math.round(18+I*222); out.push({s:c.map(V.scr),z:k===1?1e6:(c[0][2]+c[1][2]+c[2][2]+c[3][2])/4,c:`rgb(${b},${Math.min(255,b+3)},${Math.min(255,b+9)})`});};
+  const seam=0.35; // every strip reaches a little under the next one, so no outline is needed (hundreds of tiny outlines made the browser drop the canvas)
+  for(let j=0;j<NA;j++){const a0=j/NA*2*Math.PI,a1=(j+1)/NA*2*Math.PI,am=(a0+a1)/2,a2=a1+seam*(a1-a0),b0=a0-seam*(a1-a0),n=[E[0]*Math.sin(am),Math.cos(am),E[2]*Math.sin(am)],ni=n.map(x=>-x);
+    for(let i=0;i<NL;i++){const t0=i/NL,t1=(i+1)/NL+(i<NL-1?0.004:0); add([P(t0,R,b0),P(t1,R,b0),P(t1,R,a2),P(t0,R,a2)],n,0,grain[j],0);}
+    for(const [t0,t1] of [[0,0.12],[0.88,1]]) add([P(t0,RI,b0),P(t1,RI,b0),P(t1,RI,a2),P(t0,RI,a2)],ni,1,0,(t0+t1)/2);
+    for(const e of [0,1]) add([P(e,RI,b0),P(e,R,b0),P(e,R,a2),P(e,RI,a2)],e?D:D.map(x=>-x),2,0,0);}
+  out.sort((a,b)=>b.z-a.z);
+  for(const o of out){const s=o.s; g.beginPath(); g.moveTo(s[0].x,s[0].y); g.lineTo(s[1].x,s[1].y); g.lineTo(s[2].x,s[2].y); g.lineTo(s[3].x,s[3].y); g.closePath(); g.fillStyle=o.c; g.fill();}
+  // the cut lies in the plane of the gaze (x = 0): from the eye it is a straight vertical exactly in the middle of the view
+  if(cutA>0.01){ const rr=R*1.07, col=gold>0.5?GOLD:COOL, side=[];
+    for(let j=0;j<=72;j++){const a=j/72*2*Math.PI, sn=Math.sin(a)*rr, l=L/(1+q)-sn*Math.min(E[0]/Math.max(D[0],1e-6),1.9), c=[0,Math.cos(a)*rr,N[2]+D[2]*l+E[2]*sn], n=[E[0]*Math.sin(a),Math.cos(a),E[2]*Math.sin(a)];
+      if(dot(n,nrm([C[0]-c[0],C[1]-c[1],C[2]-c[2]]))<-0.02||l<0||l>L){side.push(null);continue;} const k=V.cam(...c); side.push(k[2]>NEAR?V.scr(k):null);}
+    const zc=Math.abs(V.cam(0,0,2*q/(1+q))[2]), k=clamp(V.F/zc*0.0125,1.6,14)*(lw||1);
+    g.save(); g.lineCap='round'; g.lineJoin='round'; g.beginPath(); let pen=false; for(const p of side){if(!p){pen=false;continue;} pen?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y); pen=true;}
+    g.globalCompositeOperation='lighter'; for(let i=0;i<9;i++){g.lineWidth=k*(1.5+i*0.62+flash*i*0.5); g.strokeStyle=rgba(col,(0.15-i*0.013)*cutA); g.stroke();}
+    g.globalCompositeOperation='source-over'; g.lineWidth=k; g.strokeStyle=rgba(gold>0.5?HOT:WHITE,cutA); g.stroke(); g.restore(); }
+}
+
+/* ---------- what the eye sees: the pipe with a dimension line, 0.5 | 0.5 ---------- */
+function dims(V,a){
+  if(a<=0.01||S.w<0.02) return; const g=V.ctx, y0=R*1.15, n=V.p(-S.w,1,y0), f=V.p(S.q*S.w,S.q,y0), m=V.p(0,2*S.q/(1+S.q),y0), small=V.small, up=small?small*0.36:clamp(H*0.13,54,130), fs=small?small*0.2:clamp(H*0.062,24,52), y=n.y-up;
+  g.strokeStyle=rgba(COOL,0.85*a); g.lineWidth=small?1:1.6; g.beginPath(); for(const p of [n,f,m]){g.moveTo(p.x,p.y-4); g.lineTo(p.x,y-(small?4:9));} g.moveTo(n.x,y); g.lineTo(f.x,y); g.stroke();
+  g.font=`600 ${fs}px "Exo 2","Segoe UI",sans-serif`; g.textAlign='center'; g.textBaseline='alphabetic'; const tight=f.x-n.x<fs*3.4, xb=tight?n.x-fs*0.95:(n.x+m.x)/2, xr=tight?f.x+fs*0.95:(m.x+f.x)/2, yt=tight?y+fs*0.4:y-fs*0.32; g.fillStyle=rgba(BLUE.map(c=>Math.min(255,c+40)),a); g.fillText('0.5',xb,yt); g.fillStyle=rgba(RED.map(c=>Math.min(255,c+30)),a); g.fillText('0.5',xr,yt);
+}
+
+/* ---------- the scene ---------- */
+const N3=x=>Math.abs(x-1)<5e-4?'1':x.toFixed(3);
+function scene(V,mini){
+  const g=V.ctx, {q,w}=S, N=[-w,1], F=[q*w,q], M=[0,2*q/(1+q)], E=[0,0], A=V.A, px=mini?0.6:clamp(V.F/900,0.62,1.5);
+  let lr=0,le=0,cur=-1; POS.forEach((p,i)=>{if(!p.g) return; if(p.kind==='rail') lr=Math.max(lr,glow[i]); else le=Math.max(le,glow[i]); if(glow[i]>0&&(cur<0||glow[i]>glow[cur])) cur=i;}); const any=Math.max(lr,le);
+  const L=Math.hypot(F[0]-N[0],F[1]-N[1]), D=[(F[0]-N[0])/L,(F[1]-N[1])/L], O=[D[1],-D[0]]; // O points from the pipe to the eye's side
+  const hue=[0,1,2].map(i=>Math.round(lerp(COOL[i],GOLD[i],gold)));
+  if(A>0.004){
+    g.save(); g.globalCompositeOperation='lighter';
+    // a faint floor grid
+    for(let i=-6;i<=7;i++) line(V,[[i*0.25,-0.1],[i*0.25,2.2]],COOL,0.6*px,0.05*A,[1,0]); for(let i=0;i<=8;i++) line(V,[[-1.5,i*0.25],[1.75,i*0.25]],COOL,0.6*px,0.05*A,[1,0]);
+    // two equal halves of the view
+    const e=V.p(0,0.001), m=V.p(...M), dim=1-0.80*any, gr=(c,k)=>{ if(V.cam(0,0,0)[2]<0.05) return rgba(c,0.13*k); const G=g.createLinearGradient(e.x,e.y,m.x,m.y); G.addColorStop(0,rgba(c,0.42*k)); G.addColorStop(0.55,rgba(c,0.20*k)); G.addColorStop(1,rgba(c,0.13*k)); return G; };
+    poly(V,[E,N,M],gr(BLUE,A*dim)); poly(V,[E,M,F],gr(RED,A*dim));
+    // rails: distance 1 and distance q
+    const ra=A*rails*(1-0.35*le), off=1-gold; line(V,[[-1.02,1],[1.5,1]],COOL,2*px,0.75*ra);
+    line(V,[[-1.02,PHI],[1.5,PHI]],GOLD,1.3*px,(0.30+0.30*gold)*ra); if(off>0.01) line(V,[[-1.02,q],[1.5,q]],COOL,2*px,0.8*ra*off); // the golden rail stands still, the grey one follows the end of the pipe
+    line(V,[[-1.02,0],[-1.02,PHI]],COOL,1.1*px,0.32*ra,[2,5]); line(V,[[-1.02,0],[-0.13,0]],COOL,1.1*px,0.32*ra,[2,5]);
+    // the line of sight
+    line(V,[[0,0.05],[0,q]],WHITE,1.2*px,0.5*A*(1-0.5*any),[5,6]);
+    // the same half of the view covers 1 near and q far away
+    const bf=A*rails*(1-0.92*any); line(V,[N,[0,1]],BLUE,4.2*px,0.9*bf); line(V,[[0,q],F],RED,4.2*px,0.9*bf);
+    line(V,[E,N],BLUE,1.7*px,0.85*A*(1-0.75*le)); line(V,[E,F],RED,1.7*px,0.85*A*(1-0.75*le));
+    // the famous triangle
+    if(any>0.01&&cur>=0){ const P=POS[cur], T=P.kind==='rail'?[N,[-w,q],F]:[E,N,F], f2=flash*0.5; poly(V,T,rgba(GOLD,A*any*(0.30+f2))); line(V,[...T,T[0]],flash>0.45?HOT:GOLD,2.6*px,A*any); }
+    g.restore();
+  }
+  if(A>0.004) dots(V,A*rails,mini);
+  pipe(V,q,w,mini?0.8:1);
+  if(A>0.004&&!mini){
+    const a=A, ang=(p,a0,a1,r,rt,str,al,sz=0.072)=>{arc(V,p[0],p[1],r,a0,a1,HOT,1.5*px,al); const c=(a0+a1)/2; text(V,str,p[0]+rt*Math.sin(c),p[1]+rt*Math.cos(c),1,0,sz,HOT,al,{min:11});};
+    const beta=Math.atan2(D[0],D[1]), h=Math.atan(w), blue=[150,190,255], red=[255,142,138];
+    // the halves of the view
+    const ha=a*nums*(1-any), zc=0.60; line(V,[[-w*zc,zc],[w*zc,zc]],WHITE,1.3*px,0.6*ha); line(V,[[0,zc-0.03],[0,zc+0.03]],WHITE,1.3*px,0.8*ha);
+    if(w>0.12){const sz=Math.min(0.088,w*0.27); text(V,'0.5',-w*0.36,0.70,1,0,sz,blue,ha,{min:11}); text(V,'0.5',w*0.36,0.70,1,0,sz,red,ha,{min:11});}
+    // the pieces of the pipe
+    const t=1/(1+q), o=0.105, pt=(k,c)=>[N[0]+D[0]*k+O[0]*c,N[1]+D[1]*k+O[1]*c], sN=0.064+0.010*gold*(1-any), nd=Math.abs(q-PHI)<1e-9?6:3, na=a*nums*(L>1/PHI-1e-9||gold>0.5?1:0.55); // pt: length along the pipe, offset
+    const c0=L*t, pn=pt(c0-0.035,o), pf=pt(c0+0.035,o); text(V,num(t,nd),pn[0],pn[1],D[0],D[1],sN,blue,na,{align:'right',min:10.5,weight:700}); text(V,num(1-t,nd),pf[0],pf[1],D[0],D[1],sN,red,na,{align:'left',min:10.5,weight:700});
+    // the distances
+    const rl=a*rails*(1-0.3*le); text(V,'1',-1.02,1.075,1,0,0.10,WHITE,0.9*rl,{align:'left',min:13});
+    text(V,'φ = 1.6180339887…',-1.02,PHI+0.068,1,0,0.078,[255,214,140],rl*(0.45+0.55*gold),{align:'left',min:11.5,weight:700,glow:gold*8,sh:GOLD});
+    if(gold<0.99) text(V,num(q,3),1.5,q+0.07,1,0,0.09,WHITE,rl*(1-gold)*sst(0.07,0.2,Math.abs(q-1)),{align:'right',min:13});
+    // one angle for all cases: between the straight gaze and the pipe
+    const ra=a*rails; line(V,[N,[-w,1.34]],WHITE,1*px,0.5*ra*(1-lr),[3,5]); if(beta>0.02){arc(V,-w,1,0.17,0,beta,HOT,1.6*px,0.9*ra); const cc=Math.max(beta*0.45,0.2); text(V,'α',-w+(beta<0.35?-0.05:0.235*Math.sin(cc)),1+(beta<0.35?0.20:0.235*Math.cos(cc)),1,0,0.078,HOT,ra,{min:13,weight:600});}
+    // the exact numbers of this position
+    const P0=lit>=0?POS[lit]:null, pl=a*rails, live=!P0&&S.q===PHI, tooShort=L<1/PHI-1e-6;
+    text(V,'α = '+(P0?P0.a:num(beta*DEG,2)+'°'),0.17,1.965,1,0,0.100,P0?[255,226,170]:WHITE,pl,{min:14,weight:700,glow:P0?10:0,sh:GOLD,ls:2});
+    text(V,P0?`d/L = ${P0.dl}     cos α = ${P0.e}`:'d/L = '+num(1/L,2),0.17,1.835,1,0,0.066,P0?[255,222,160]:WHITE,pl*0.92,{min:11,weight:500,ls:1});
+    if(tooShort) text(V,TX[LANG].short,0.17,2.105,1,0,0.090,WHITE,pl,{min:12,weight:700,ls:6});
+    if(any>0.01&&cur>=0){
+      const P=POS[cur], v=a*any, gc=[255,222,160], sz=0.078, T=x=>num(x,6), op={min:11.5}; // all lengths in one unit: the distance to the near rail is 1
+      if(P.kind==='rail'){ // the triangle between the rails
+        text(V,'0.618033…',-w-0.045,(1+q)/2,1,0,sz,gc,v,{align:'right',...op}); const c=pt(L*(L<1?0.70:0.56),-0.075); text(V,T(L),c[0],c[1],D[0],D[1],sz,gc,v,op);
+        line(V,[[-w,q-0.07],[-w+0.07,q-0.07],[-w+0.07,q]],HOT,1.4*px,v);
+      }else{ // the triangle with the eye
+        const en=Math.hypot(w,1), lf=(p,s,k)=>[p[0]*k+s*Math.cos(h)*0.045,p[1]*k-0.045*Math.sin(h)], n=lf(N,-1,0.60), f=lf(F,1,0.56); text(V,T(en),n[0],n[1],1,0,sz,gc,v,{align:'right',...op}); text(V,T(q*en),f[0],f[1],1,0,sz,gc,v,{align:'left',...op});
+        const c=pt(L*0.56,-0.085); text(V,T(L),c[0],c[1],D[0],D[1],sz,gc,v,op);
+        if(P.g==='kepler'){const u=[Math.sin(h),-Math.cos(h)],k=0.075; line(V,[[N[0]+u[0]*k,N[1]+u[1]*k],[N[0]+(u[0]+D[0])*k,N[1]+(u[1]+D[1])*k],[N[0]+D[0]*k,N[1]+D[1]*k]],HOT,1.4*px,v);}
+        else{ const G=P.g==='gnomon', a0=beta, a1=Math.PI-h, cc=lerp(a0,a1,G?0.74:0.62), rr=G?0.225:0.21; ang(E,-h,h,0.21,0.335,G?'36°':'72°',v); ang(F,Math.PI+h,Math.PI+beta,0.13,0.215,G&&V.F/V.p(0,1).z<230?'':'36°',v,0.056); arc(V,N[0],N[1],0.075,a0,a1,HOT,1.5*px,v); text(V,G?'108°':'72°',N[0]+rr*Math.sin(cc),N[1]+rr*Math.cos(cc),1,0,0.062,HOT,v,{min:11}); }
+      }
+      text(V,TX[LANG].N[P.g]+'   '+RATIO[P.g],0.17,2.105,1,0,0.088,[255,226,170],v,{ls:5,min:12,weight:700,glow:12,sh:GOLD});
+    }
+  }
+  if(!mini) dims(V,(1-sst(0.02,0.22,V.s))*cutA);
+  if(A>0.004) eye(V,A,mini);
+  if(!mini){
+    // the blow: a wave on the floor and sparks from the cut
+    if(wave<1&&A>0.05){const r=0.05+wave*0.75, p=[];for(let i=0;i<=48;i++){const t=i/48*2*Math.PI;p.push([M[0]+r*Math.sin(t),M[1]+r*Math.cos(t)]);} g.save(); g.globalCompositeOperation='lighter'; line(V,p,HOT,2.4*px,(1-wave)*(1-wave)*0.8*A); g.restore();}
+    if(sparks.length){g.save(); g.globalCompositeOperation='lighter'; g.lineCap='round'; for(const k of sparks){const c=V.cam(k.x,k.y,k.z), d=V.cam(k.x-k.vx*0.03,k.y-k.vy*0.03,k.z-k.vz*0.03); if(c[2]<NEAR||d[2]<NEAR) continue; const p=V.scr(c),t=V.scr(d); g.strokeStyle=rgba(k.t>0.6?HOT:GOLD,clamp(k.t*1.6,0,1)); g.lineWidth=1.6*px; g.beginPath(); g.moveTo(p.x,p.y); g.lineTo(t.x,t.y); g.stroke();} g.restore();}
+    // the end of the pipe can be taken by hand
+    if(handle>0.01){const p=V.p(...F), k=0.5+0.5*Math.sin(performance.now()/260), r=clamp(V.F*0.017,13,26); g.save(); g.globalCompositeOperation='lighter'; g.strokeStyle=rgba(HOT,handle*(0.35+0.5*k)); g.lineWidth=2; g.beginPath(); g.arc(p.x,p.y,r+k*5,0,7); g.stroke();
+      const a=V.s>0.5?V.p(F[0]+0.01,q):{x:p.x+1,y:p.y}, b=Math.atan2(a.y-p.y,a.x-p.x); for(const s of [-1,1]){g.save(); g.translate(p.x,p.y); g.rotate(b); g.beginPath(); g.moveTo(s*(r+13+k*5),-6); g.lineTo(s*(r+20+k*5),0); g.lineTo(s*(r+13+k*5),6); g.stroke(); g.restore();} g.restore();}
+  }
+}
+function dots(V,a,mini){ // every case of the table is a golden point where the end of the pipe must stand
+  if(a<0.01) return; const g=V.ctx, x=S.q*S.w; g.save();
+  const put=(X,big,hot,open)=>{const p=V.p(X,PHI), r=clamp(V.F/p.z*(big?0.0205:0.0145),mini?1.2:big?4.6:3.3,big?12:8.5)*(1+0.45*hot); if(!mini){const h=g.createRadialGradient(p.x,p.y,0,p.x,p.y,r*(2.3+1.6*hot)); h.addColorStop(0,rgba(GOLD,a*(0.75+0.25*hot))); h.addColorStop(1,rgba(GOLD,0)); g.fillStyle=h; g.beginPath(); g.arc(p.x,p.y,r*(2.3+1.6*hot),0,7); g.fill();}
+    g.beginPath(); g.arc(p.x,p.y,r,0,7); if(open) g.fillStyle='#05080f'; else {const c=g.createRadialGradient(p.x-r*0.3,p.y-r*0.35,r*0.1,p.x,p.y,r); c.addColorStop(0,rgba([255,250,228],a)); c.addColorStop(0.45,rgba([255,212,112],a)); c.addColorStop(1,rgba([236,150,34],a)); g.fillStyle=c;} g.fill(); g.lineWidth=mini?0.5:1; g.strokeStyle=open?rgba([255,214,130],a*0.9):rgba([40,20,0],a*0.85); g.stroke();};
+  put(0,false,0,true); for(const [i,p] of POS.entries()) put(p.w*PHI,!!p.g,Math.max(glow[i],S.q===PHI?0.7*Math.exp(-Math.pow((x-p.w*PHI)/0.014,2)):0)); g.restore();
+}
+function eye(V,a,mini){
+  const c=V.cam(0,0,0); if(c[2]<0.25) return; const p=V.scr(c), g=V.ctx, r=clamp(V.F/c[2]*0.095,mini?7:20,V.F/c[2]*0.12+20); g.save(); g.translate(p.x,p.y); g.globalAlpha=a*sst(0.25,0.8,c[2]);
+  const b=g.createRadialGradient(0,0,0,0,0,r*2.4); b.addColorStop(0,'rgba(98,216,255,.42)'); b.addColorStop(1,'rgba(98,216,255,0)'); g.fillStyle=b; g.beginPath(); g.arc(0,0,r*2.4,0,7); g.fill();
+  g.beginPath(); g.moveTo(-r*1.25,0); g.quadraticCurveTo(0,-r*1.32,r*1.25,0); g.quadraticCurveTo(0,r*1.32,-r*1.25,0); g.closePath(); g.fillStyle='#eef6ff'; g.fill(); g.save(); g.clip();
+  const i=g.createRadialGradient(0,-r*0.08,r*0.1,0,-r*0.08,r*0.56); i.addColorStop(0,'#0a2a44'); i.addColorStop(0.45,'#1d8fd0'); i.addColorStop(0.9,'#7fe0ff'); i.addColorStop(1,'#0d3f63'); g.fillStyle=i; g.beginPath(); g.arc(0,-r*0.08,r*0.56,0,7); g.fill();
+  g.fillStyle='#02060c'; g.beginPath(); g.arc(0,-r*0.08,r*0.25,0,7); g.fill(); g.fillStyle='#fff'; g.beginPath(); g.arc(-r*0.17,-r*0.26,r*0.095,0,7); g.fill(); g.restore();
+  g.strokeStyle='rgba(98,216,255,.95)'; g.lineWidth=Math.max(1.2,r*0.07); g.stroke(); g.restore();
+}
+function drawLens(){ // the round window: what the eye sees now (or, from inside the eye, the view from above)
+  const {x,y,r}=lens, g=cx, k=sst(0.5,0.95,S.s), k0=sst(0.5,0.95,1-S.s), a=Math.max(k,k0)*clamp(nums*1.2,0,1); if(a<0.01) return;
+  g.save(); g.globalAlpha=a; g.beginPath(); g.arc(x,y,r,0,7); g.save(); g.clip(); const b=g.createRadialGradient(x,y,r*0.2,x,y,r); b.addColorStop(0,'#0b1626'); b.addColorStop(0.8,'#050b15'); b.addColorStop(1,'#0c3550'); g.fillStyle=b; g.fillRect(x-r,y-r,2*r,2*r);
+  if(k>k0){const V=makeView(g,0,free,{eye:{x,y:y+r*0.16,hw:r*0.80}}); V.small=r; pipe(V,S.q,S.w,1); dims(V,1);}
+  else{const V=makeView(g,1,{x:x-r*0.74,y:y-r*0.62,w:r*1.48,h:r*1.24},{yaw:0,zoom:1}); scene(V,true);}
+  g.restore(); g.beginPath(); g.arc(x,y,r,0,7); g.strokeStyle='rgba(98,216,255,.22)'; g.lineWidth=9; g.stroke(); g.strokeStyle='rgba(98,216,255,.9)'; g.lineWidth=2; g.stroke(); g.restore();
+}
+let VM=null;
+function draw(){
+  cx.setTransform(1,0,0,1,0,0); cx.clearRect(0,0,cv.width,cv.height); const sh=calm?0:shake*7*DPR, t=performance.now(); cx.setTransform(DPR,0,0,DPR,Math.sin(t*0.11)*sh,Math.cos(t*0.137)*sh);
+  VM=makeView(cx,S.s,free); scene(VM,false); drawLens();
+}
+
+/* ---------- motion ---------- */
+const tw=[]; const ease=t=>t<0.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2, out=t=>1-Math.pow(1-t,3);
+function to(k,v,ms,e=ease){for(let i=tw.length;i--;) if(tw[i].k===k){tw[i].r();tw.splice(i,1);} return new Promise(r=>tw.push({k,a:S[k],b:v,t:0,ms,e,r}));}
+function stopTw(){while(tw.length) tw.pop().r();}
+function strike(p=1){flash=1; shake=Math.max(shake,p); wave=0; const z=2*S.q/(1+S.q); if(!calm) for(let i=0;i<26*p;i++){const a=Math.random()*6.283,v=0.5+Math.random()*1.5;sparks.push({x:0,y:R,z,vx:Math.cos(a)*v*0.8,vy:0.5+Math.random()*1.5,vz:Math.sin(a)*v*0.8,t:0.6+Math.random()*0.5});} if(navigator.vibrate&&touch) try{navigator.vibrate(14);}catch(e){} dirty=true;}
+function light(i,p=0.8){if(lit===i) return; lit=i; if(i>=0) strike(POS[i].g?p:p*0.3); $$('#tris [data-g]').forEach(b=>b.classList.toggle('on',i>=0&&POS[i].g===b.dataset.g)); dirty=true;}
+let last=0, railsT=0, numsT=0, cutT=0, handT=0, touch=false;
+function loop(now){
+  const dt=Math.min(0.05,(now-last)/1000||0.016); last=now; let mv=false;
+  for(let i=tw.length;i--;){const a=tw[i]; a.t+=dt*1000; const k=clamp(a.t/a.ms,0,1); S[a.k]=k>=1?a.b:lerp(a.a,a.b,a.e(k)); mv=true; if(k>=1){tw.splice(i,1);a.r();}}
+  const ap=(v,t,k)=>{const n=v+(t-v)*(1-Math.exp(-dt*k)); return Math.abs(n-t)<0.002?t:n;};
+  const g0=ap(gold,Math.abs(S.q-PHI)<1e-4?1:0,16), r0=ap(rails,railsT,5), n0=ap(nums,numsT,7), c0=ap(cutA,cutT,18), h0=ap(handle,handT,4);
+  if(g0!==gold||r0!==rails||n0!==nums||c0!==cutA||h0!==handle) mv=true; gold=g0;rails=r0;nums=n0;cutA=c0;handle=h0; if(handle>0) mv=true;
+  for(let i=0;i<NP;i++){const t=lit===i?1:0, n=ap(glow[i],t,t?30:9); if(n!==glow[i]){glow[i]=n;mv=true;}}
+  if(flash>0){flash=Math.max(0,flash-dt*2.2);mv=true;} if(shake>0){shake=Math.max(0,shake-dt*3.6);mv=true;} if(wave<1){wave+=dt*1.7;mv=true;}
+  for(let i=sparks.length;i--;){const k=sparks[i];k.t-=dt;if(k.t<=0){sparks.splice(i,1);continue;}k.vy-=4*dt;k.x+=k.vx*dt;k.y+=k.vy*dt;k.z+=k.vz*dt;mv=true;}
+  if(mv||dirty){dirty=false;draw();}
+  requestAnimationFrame(loop);
+}
+
+/* ---------- the show: from inside the eye to the four triangles; any touch hands it over ---------- */
+let run=0; const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function show(){
+  const me=++run, ok=()=>me===run; stopTw(); light(-1); Object.assign(S,{q:PHI,w:0.42,s:0,yaw:0,pitch:62/DEG,zoom:1}); railsT=numsT=cutT=handT=0; rails=nums=cutA=handle=0; dirty=true;
+  await wait(700); if(!ok()) return; cutT=1; cutA=1; strike(1);                         // cut in half by eye
+  await wait(1700); if(!ok()) return; await to('s',1,1500); if(!ok()) return;            // fly out: the halves are not halves
+  numsT=1; await wait(1100); if(!ok()) return; railsT=1; await wait(900); if(!ok()) return;
+  await to('q',1,900); if(!ok()) return; await wait(900); if(!ok()) return;              // both ends equally far: an honest half
+  await to('q',PHI,1000,t=>t*t*t); if(!ok()) return; strike(1); await wait(1500); if(!ok()) return; // the far end 1.618 times farther: a golden cut
+  await to('w',POS[0].w,700); if(!ok()) return; await to('w',POS[NP-1].w+0.03,2600,t=>t); if(!ok()) return;   // past all the golden points: turning does not touch the cut
+  await to('w',POS[5].w-0.03,600); if(!ok()) return;
+  for(const i of [5,6,9,12]){await to('w',POS[i].w,i===6?380:560,out); if(!ok()) return; light(i); await wait(2500); if(!ok()) return; if(i<12){light(-1); await wait(180); if(!ok()) return;}}
+  light(-1); await to('w',0.42,700); if(!ok()) return; handT=1;
+}
+function mine(){run++; stopTw(); railsT=numsT=cutT=1; handT=0; if(gold<0.5&&Math.abs(S.q-PHI)<0.02) S.q=PHI;}
+async function at(i){ // stand exactly on a golden point; -1: the pipe that is too short
+  mine(); const me=run, p=i<0?SHORT:POS[i]; light(-1); if(S.s<1) to('s',1,900); to('q',i<0?p.q:PHI,420,out); await to('w',p.w,460,out); if(me===run&&i>=0) light(i);
+}
+const KEP=POS.map((p,i)=>p.g==='kepler'?i:-1).filter(i=>i>=0); // 38.17…°, 51.82…°, 64.08…°
+function go(g){ const i=g==='kepler'?(lit===5?9:lit===9?KEP[0]:5):POS.findIndex(p=>p.g===g); if(lit===i){strike(0.6);return;} at(i); }
+let aim=null; // where the last step was going
+function step(d){ let i; if(aim!==null&&tw.length) i=aim+d; else if(S.q<PHI&&S.w<0.02) i=d>0?0:-1; else if(lit>=0) i=lit+d; else i=d>0?POS.findIndex(p=>p.w>S.w+1e-6):POS.findLastIndex(p=>p.w<S.w-1e-6); if(d>0&&i<0) i=NP-1; i=clamp(i,-1,NP-1); aim=i; if(i<0||i!==lit) at(i); }
+$('#prev').onclick=()=>step(-1); $('#next').onclick=()=>step(1);
+$$('#tris [data-g]').forEach(b=>b.onclick=()=>go(b.dataset.g));
+$('#lens').onclick=()=>{mine(); to('s',S.s>0.5?0:1,1100);};
+$('#again').onclick=()=>show();
+$$('[data-l]').forEach(b=>b.onclick=()=>setLang(b.dataset.l));
+$('#fs').onclick=()=>{const d=document,e=d.documentElement; if(d.fullscreenElement||d.webkitFullscreenElement) (d.exitFullscreen||d.webkitExitFullscreen).call(d); else {const f=e.requestFullscreen||e.webkitRequestFullscreen; if(f) f.call(e);}};
+if(!(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen)) $('#fs').style.display='none';
+
+/* ---------- hands ---------- */
+const ptr=new Map(); let mode='',hold=null,p0=0,z0=1;
+function floorAt(px,py){const V=VM, a=(px-V.ox)/V.F, b=-(py-V.oy)/V.F, d=[0,1,2].map(i=>V.f[i]+V.r[i]*a+V.u[i]*b); if(d[1]>-1e-4) return null; const t=-V.C[1]/d[1]; return [V.C[0]+d[0]*t,V.C[2]+d[2]*t];}
+function onDot(px,py){let k=-1,b=touch?24:13; POS.forEach((p,i)=>{const c=VM.p(p.w*PHI,PHI),e=Math.hypot(px-c.x,py-c.y); if(e<b){b=e;k=i;}}); return S.s>0.9&&rails>0.5?k:-1;}
+function onPipe(px,py){const N=VM.p(-S.w,1),F=VM.p(S.q*S.w,S.q),dx=F.x-N.x,dy=F.y-N.y,t=clamp(((px-N.x)*dx+(py-N.y)*dy)/(dx*dx+dy*dy||1),0,1),d=Math.hypot(px-N.x-dx*t,py-N.y-dy*t),r=Math.max(touch?34:20,VM.F*R/N.z*1.3); return d<r+(t>0.9?14:0)?t:-1;}
+function pull(x,z,near){ // the far end goes where the hand goes; the golden rail and the famous triangles hold it a little
+  let q=S.q; if(!near&&z!=null){q=clamp(z,1,QMAX); const wide=Math.abs(S.q-PHI)<1e-4?0.14:0.05; if(Math.abs(q-PHI)<wide) q=PHI;}
+  let w=clamp(near?-x:x/q,0,WMAX), k=-1; if(q===PHI){w=Math.max(w,0.012); let b=0.008; POS.forEach((p,i)=>{const e=Math.abs(w-p.w); if(e<b){b=e;k=i;}}); if(k>=0) w=POS[k].w;}
+  if(q===PHI&&S.q!==PHI) strike(0.7); S.q=q; S.w=w; light(k,0.6); dirty=true;
+}
+cv.addEventListener('pointerdown',e=>{touch=e.pointerType!=='mouse'; cv.setPointerCapture(e.pointerId); ptr.set(e.pointerId,[e.clientX,e.clientY]); mine(); if(S.s<1&&S.s>0) to('s',S.s>0.3?1:0,500);
+  if(ptr.size===2){const [a,b]=[...ptr.values()]; p0=Math.hypot(a[0]-b[0],a[1]-b[1]); z0=S.zoom; mode='zoom'; return;}
+  const t=onPipe(e.clientX,e.clientY), dot=t<0?onDot(e.clientX,e.clientY):-1; if(dot>=0){mode=''; aim=dot; at(dot); return;} if(t>=0){mode='pipe'; const near=t<0.38, end=near?[-S.w,1]:[S.q*S.w,S.q]; if(S.s>0.5){const f=floorAt(e.clientX,e.clientY)||end; hold={near,dx:end[0]-f[0],dz:end[1]-f[1]};} else hold={near,eye:true,F:VM.F,x:e.clientX,w:S.w};} else mode=S.s>0.5?'orbit':''; cv.classList.add('drag');});
+cv.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId); if(!p){ if(e.pointerType==='mouse'&&VM) cv.classList.toggle('pipe',onPipe(e.clientX,e.clientY)>=0||onDot(e.clientX,e.clientY)>=0); return; }
+  const dx=e.clientX-p[0], dy=e.clientY-p[1]; p[0]=e.clientX; p[1]=e.clientY;
+  if(mode==='zoom'&&ptr.size===2){const [a,b]=[...ptr.values()]; S.zoom=clamp(z0*Math.hypot(a[0]-b[0],a[1]-b[1])/(p0||1),0.6,3);}
+  else if(mode==='pipe'){ if(hold.eye){const w=hold.w+(hold.near?-1:1)*(e.clientX-hold.x)/hold.F; pull(S.q*w,null,false);} else {const f=floorAt(e.clientX,e.clientY); if(f) pull(f[0]+hold.dx,f[1]+hold.dz,hold.near);} }
+  else if(mode==='orbit'){S.yaw=clamp(S.yaw+dx*0.005,-1.1,1.1); S.pitch=clamp(S.pitch+dy*0.005,0.35,1.565);}
+  dirty=true;});
+const up=e=>{ptr.delete(e.pointerId); if(!ptr.size){mode='';cv.classList.remove('drag');} else mode='';}; cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',e=>{e.preventDefault(); mine(); if(S.s<1) to('s',1,500); S.zoom=clamp(S.zoom*Math.exp(-e.deltaY*0.001),0.6,3); dirty=true;},{passive:false});
+cv.addEventListener('dblclick',()=>{to('yaw',0,400);to('pitch',62/DEG,400);to('zoom',1,400);});
+addEventListener('keydown',e=>{const k=e.key; if(k==='ArrowRight'||k==='ArrowLeft') step(k==='ArrowRight'?1:-1); else if(k==='f'||k==='F'||k==='а'||k==='А') $('#fs').click();});
+
+/* ---------- the sky and the layout ---------- */
+function sky(){ let s=7; const rnd=()=>{s=(s*16807)%2147483647;return s/2147483647;}; bx.setTransform(DPR,0,0,DPR,0,0); bx.fillStyle='#000'; bx.fillRect(0,0,W,H);
+  const D=Math.hypot(W,H); bx.save(); bx.translate(W*0.72,H*0.30); bx.rotate(-0.55); for(const [ry,a] of [[0.30,0.10],[0.16,0.09]]){bx.save(); bx.scale(1,ry); const g=bx.createRadialGradient(0,0,0,0,0,D*0.75); g.addColorStop(0,`rgba(70,95,160,${a*1.9})`); g.addColorStop(1,'rgba(20,30,70,0)'); bx.fillStyle=g; bx.fillRect(-D,-D/ry,2*D,2*D/ry); bx.restore();}
+  const n=Math.round(W*H/520); for(let i=0;i<n;i++){const x=(rnd()-0.5)*2*D,y=(rnd()+rnd()+rnd()-1.5)*D*0.34,m=Math.pow(rnd(),5); bx.fillStyle=`rgba(${205+rnd()*50|0},${215+rnd()*30|0},255,${0.10+0.42*m})`; bx.fillRect(x,y,0.6+m*1.1,0.6+m*1.1);} bx.restore();
+  for(let i=0;i<W*H/2600;i++){const m=Math.pow(rnd(),6); bx.fillStyle=`rgba(255,${225+rnd()*30|0},${205+rnd()*50|0},${0.14+0.6*m})`; const r=0.6+m*1.5; bx.fillRect(rnd()*W,rnd()*H,r,r);}
+  const g=bx.createRadialGradient(W/2,H*0.55,0,W/2,H*0.55,D*0.5); g.addColorStop(0,'rgba(2,6,14,.62)'); g.addColorStop(1,'rgba(0,0,0,0)'); bx.fillStyle=g; bx.fillRect(0,0,W,H); }
+function layout(){
+  W=innerWidth; H=innerHeight; DPR=Math.min(devicePixelRatio||1,2); for(const c of [cv,bg]){c.width=W*DPR;c.height=H*DPR;}
+  const tr=$('#tris').getBoundingClientRect(), low=H<=520&&W>=H, slim=W<760&&!low;
+  if(low){lens={x:14+H*0.2,y:58+H*0.2,r:H*0.2}; free={x:lens.r*2+26,y:46,w:tr.left-lens.r*2-40,h:H-60};}
+  else if(slim){const r=clamp((H-430)*0.27,48,104); lens={x:W/2,y:66+r,r}; const y=66+2*r+14; free={x:12,y,w:W-24,h:tr.top-y-14};}
+  else{const r=clamp(Math.min(W*0.095,H*0.17),80,150); lens={x:36+r,y:84+r,r}; const side=W>1100?r*2+24:0; free={x:40+side*0.55,y:80,w:W-80-side*0.75,h:tr.top-96};}
+  eyeBox=low?{x:(lens.x+lens.r+tr.left)/2,y:H*0.62,hw:(tr.left-lens.x-lens.r)/2-22}:slim?{x:W/2,y:Math.max(H*0.56,Math.min(lens.y+lens.r+120,tr.top-40)),hw:W*0.44}:{x:W/2,y:H*0.55,hw:Math.min(W/2-lens.x-lens.r-26,H*0.85)};
+  Object.assign($('#lens').style,{left:lens.x-lens.r+'px',top:lens.y-lens.r+'px',width:2*lens.r+'px',height:2*lens.r+'px'});
+  sky(); dirty=true;
+}
+addEventListener('resize',layout); for(const c of [cv,bg]) c.addEventListener('contextrestored',()=>layout()); // the sky and the scene come back by themselves
+ setLang(LANG); layout();
+if(document.fonts&&document.fonts.ready) document.fonts.load('600 20px "Exo 2"','0.5Кк').then(()=>{layout();},()=>{});
+window.__d={S,POS,go,at,step,show,mine,pull,get lit(){return lit;},get view(){return VM;},set(o){mine();Object.assign(S,o);rails=nums=cutA=1;dirty=true;},light};
+requestAnimationFrame(loop);
+{const h=location.hash; if(/kepler|gnomon|golden/.test(h)){mine(); S.s=1; go(h.match(/kepler|gnomon|golden/)[0]);} else show();}
+</script>
+</body>
+</html>

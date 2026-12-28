@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>BaseReal-OS · Половина на глаз</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--line2:rgba(120,200,255,.3);--cyan:#62d8ff;--cyan2:#b4efff;--amber:#ffb84d;--text:#e8f0fa;--mut:#8b9cb4;--ui:'Exo 2',system-ui,'Segoe UI',Roboto,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html,body{width:100%;height:100%;overflow:hidden;background:#02050b;color:var(--text);font-family:var(--ui);user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#gl{z-index:0} #c{z-index:1;touch-action:none;cursor:default}
+#c.eye{cursor:grab} #c.drag{cursor:grabbing}
+#ui{position:fixed;inset:0;z-index:2;pointer-events:none}
+#ui button,#rule{pointer-events:auto}
+#crumb{position:absolute;top:max(16px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);text-align:center;white-space:nowrap}
+#crumb .l1{font-size:11px;letter-spacing:.32em;text-transform:uppercase;color:var(--mut);padding-left:.32em}
+#crumb .l2{font-size:16px;font-weight:600;letter-spacing:.08em;margin-top:2px}
+#topR{position:absolute;top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));display:flex;gap:8px}
+.pill{display:flex;gap:2px;padding:3px;border-radius:999px;background:rgba(10,20,36,.62);border:1px solid var(--line2)}
+.pill button{font:600 11.5px var(--ui);letter-spacing:.08em;color:var(--mut);background:transparent;border:1px solid transparent;border-radius:999px;min-width:34px;height:30px;cursor:pointer}
+.pill button.on{color:var(--cyan2);background:rgba(98,216,255,.18);border-color:rgba(98,216,255,.6)}
+.ic{width:38px;height:38px;border-radius:50%;background:rgba(10,20,36,.62);border:1px solid var(--line2);color:var(--text);cursor:pointer;display:grid;place-items:center}
+.ic svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ic:hover,.pill button:hover{color:var(--cyan2)} .ic:hover{border-color:var(--cyan)}
+/* one control: a steel ruler, the eye slides along it, the three figures stand at their own marks */
+#ctl{position:absolute;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(760px,calc(100vw - 72px));height:158px}
+#rule{position:absolute;left:0;right:0;bottom:0;height:52px;touch-action:none;cursor:pointer;outline:0}
+#rule svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#thumb{position:absolute;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;cursor:grab;background:radial-gradient(circle at 38% 30%,#16314f,#071222 72%);border:2px solid var(--cyan);box-shadow:0 5px 16px rgba(0,0,0,.65),0 0 20px rgba(98,216,255,.45);display:grid;place-items:center}
+#thumb svg{position:static;width:36px;height:24px}
+#thumb:before,#thumb:after{content:"";position:absolute;top:50%;width:9px;height:9px;margin-top:-5px;border:solid var(--cyan2);border-width:2.5px 0 0 2.5px;opacity:.95;filter:drop-shadow(0 0 3px #02101c)}
+#thumb:before{left:-17px;transform:rotate(-45deg)} #thumb:after{right:-17px;transform:rotate(135deg)}
+#rule.drag,#rule.drag #thumb{cursor:grabbing} #rule:focus-visible #thumb{outline:3px solid #fff;outline-offset:2px}
+.hint #thumb{animation:pu 1.25s ease-out infinite} .hint #thumb:before{animation:ql 1.25s ease-in-out infinite} .hint #thumb:after{animation:qr 1.25s ease-in-out infinite}
+@keyframes pu{0%{box-shadow:0 5px 16px rgba(0,0,0,.65),0 0 0 0 rgba(98,216,255,.75)}100%{box-shadow:0 5px 16px rgba(0,0,0,.65),0 0 0 24px rgba(98,216,255,0)}}
+@keyframes ql{50%{left:-27px}} @keyframes qr{50%{right:-27px}}
+.stop{position:absolute;bottom:60px;width:112px;height:96px;margin-left:-56px;padding:0 0 4px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;border:0;background:transparent;cursor:pointer;font:600 14.5px var(--ui);letter-spacing:.04em;color:#b9c6d8;transition:color .12s,transform .12s}
+.stop svg{width:88px;height:66px;overflow:visible;fill:rgba(255,184,77,.10);stroke:#9fb0c6;stroke-width:1.7;stroke-linejoin:round;transition:fill .12s,stroke .12s,filter .12s}
+.stop .p{stroke:#dfe6ee;stroke-width:4;stroke-linecap:round} .stop .e{fill:#8fdcff;stroke:none}
+.stop:hover{color:#fff;transform:translateY(-2px)} .stop:hover svg{stroke:#ffd48a}
+.stop.on{color:#ffe2ab} .stop.on svg{fill:rgba(255,184,77,.72);stroke:#ffe6b8;filter:drop-shadow(0 0 9px rgba(255,176,60,.85))}
+button:focus-visible{outline:2px solid var(--cyan);outline-offset:2px;border-radius:12px}
+@media (max-width:759px){
+  #crumb{left:14px;transform:none;text-align:left} #crumb .l1{font-size:9.5px;padding:0} #crumb .l2{font-size:14px;letter-spacing:.03em}
+  #ctl{height:138px} .stop{width:92px;margin-left:-46px;height:78px;font-size:13.5px} .stop svg{width:66px;height:50px}
+  #topR{gap:6px} .ic{width:34px;height:34px} .pill button{height:26px;min-width:30px}
+}
+@media (max-height:520px) and (min-aspect-ratio:1/1){
+  #crumb{left:14px;transform:none;text-align:left}
+  #ctl{height:92px;width:min(560px,52vw);bottom:max(8px,env(safe-area-inset-bottom));left:auto;right:max(24px,env(safe-area-inset-right));transform:none} #rule{height:36px} #thumb{width:42px;height:42px;margin:-21px 0 0 -21px} #thumb svg{width:28px;height:19px}
+  .stop{bottom:38px;height:54px;font-size:11.5px;gap:1px} .stop svg{width:44px;height:33px}
+}
+@media (prefers-reduced-motion:reduce){.hint #thumb,.hint #thumb:before,.hint #thumb:after{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<canvas id="c"></canvas>
+<div id="ui">
+  <div id="crumb"><div class="l1">BaseReal-OS</div><div class="l2" data-t="title"></div></div>
+  <div id="topR">
+    <div class="pill"><button type="button" data-l="en">EN</button><button type="button" data-l="ru">RU</button></div>
+    <button type="button" class="ic" id="again" data-a="again"><svg viewBox="0 0 16 16"><path d="M13.4 8a5.4 5.4 0 1 1-1.7-3.9M13.6 1.8v3h-3"/></svg></button>
+    <button type="button" class="ic" id="full" data-a="full"><svg viewBox="0 0 16 16"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg></button>
+  </div>
+  <div id="ctl">
+    <div id="rule" role="slider" tabindex="0" data-a="dist"><svg id="ticks"></svg>
+      <div id="thumb"><svg viewBox="0 0 36 24"><path d="M1.5 12C8 2.6 28 2.6 34.5 12 28 21.4 8 21.4 1.5 12Z" fill="#f4f9ff"/><circle cx="18" cy="12" r="7.6" fill="#2ea6e8"/><circle cx="18" cy="12" r="3.7" fill="#04101c"/><circle cx="15.6" cy="9.4" r="1.7" fill="#fff"/></svg></div>
+    </div>
+  </div>
+</div>
+<script id="fs" type="x-shader">#version 300 es
+precision highp float;
+out vec4 O;
+uniform vec2 uRes,uC,uSh; uniform float uF,uAA,uLit,uWave,uFl,uLF; uniform vec3 uCam,uX,uY,uZ,uE,uL,uLX,uLZ;
+const float H=.078,R=.044,Ri=.0355,ER=.078,CUT=.3819660113,CX=-.6180339887;
+const vec3 GOLD=vec3(1.,.56,.12),BLUE=vec3(.07,.36,1.),RED=vec3(1.,.11,.08);
+const vec3 A=vec3(0.,0.,H),B=vec3(1.,0.,H);
+float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+float seg(vec3 o,vec3 d,vec3 a,vec3 b,out float t){vec3 u=b-a,w=o-a;float m=dot(d,u),c=dot(u,u),k=dot(d,w),e=dot(u,w);float s=clamp((e-m*k)/max(c-m*m,1e-6),0.,1.);t=max(dot(a+u*s-o,d),0.);s=clamp(dot(o+d*t-a,u)/c,0.,1.);return length(o+d*t-a-u*s);}
+// a dark studio: one wide soft light behind, a cool strip in front — steel shows long quiet highlights
+vec3 env(vec3 r){
+  vec3 c=mix(vec3(.010,.016,.028),vec3(.075,.105,.15),smoothstep(-.25,1.,r.z));
+  float a=atan(r.z,r.y);
+  c+=vec3(1.,.96,.90)*1.75*smoothstep(.62,.86,a)*smoothstep(1.42,1.12,a)*smoothstep(1.1,.2,abs(r.x));
+  c+=vec3(.55,.75,1.)*.62*smoothstep(2.05,2.28,a)*smoothstep(2.62,2.44,a);
+  return c;}
+int hit(vec3 o,vec3 d,bool eye,out float t,out vec3 n){
+  t=1e5;int id=0;
+  if(d.z<0.){float g=-o.z/d.z;if(g>1e-3){t=g;id=1;n=vec3(0,0,1);}}
+  vec2 p=vec2(o.y,o.z-H),q=d.yz;float a=dot(q,q),b=dot(p,q),c=dot(p,p)-R*R,D=b*b-a*c;
+  if(D>0.){float s=sqrt(D),u=(-b-s)/a,x=o.x+d.x*u;
+    if(u>1e-3&&u<t&&x>0.&&x<1.){t=u;id=2;n=vec3(0.,(p+q*u)/R);}
+    for(int i=0;i<2;i++){float xc=float(i),v=(xc-o.x)/d.x;vec2 y=p+q*v;float l=length(y);if(v>1e-3&&v<t&&l<R&&l>Ri){t=v;id=3;n=vec3(xc*2.-1.,0.,0.);}}
+    float D2=b*b-a*(dot(p,p)-Ri*Ri);if(D2>0.){float v=(-b+sqrt(D2))/a,x2=o.x+d.x*v;if(v>1e-3&&v<t&&x2>0.&&x2<1.){t=v;id=4;n=-vec3(0.,(p+q*v)/Ri);}}
+  }
+  if(eye){vec3 w=o-uE;float m=dot(w,d),k=m*m-dot(w,w)+ER*ER;if(k>0.){float v=-m-sqrt(k);if(v>1e-3&&v<t){t=v;id=5;n=normalize(w+d*v);}}}
+  return id;}
+float shade(vec3 p,vec3 L,float soft){float t,d=seg(p,L,A,B,t),w=.004+t*soft;float s=smoothstep(R-w,R+w,d);
+  float te=max(dot(uE-p,L),0.);d=length(p+L*te-uE);w=.004+te*soft;return s*smoothstep(ER-w,ER+w,d);}
+vec3 steel(int id,vec3 p,vec3 n,vec3 d){
+  float an=atan(n.z,n.y);
+  if(id==3){vec3 r=reflect(d,n);return vec3(.40,.43,.47)*(.35+.65*vn(p.yz*900.))+env(r)*.5;}
+  if(id==4){float dp=min(p.x,1.-p.x);return vec3(.16,.18,.21)*exp(-dp*7.)*(.4+.8*smoothstep(-1.,1.,n.y+n.z));}
+  float g=vn(vec2(p.x*5.,an*46.))*.6+vn(vec2(p.x*22.,an*150.))*.4;
+  vec3 m=normalize(n+vec3(0.,.05,.02)*(g-.5)),r=reflect(d,m);
+  float f=pow(1.-max(dot(-d,m),0.),4.);
+  vec3 c=vec3(.80,.84,.90)*(env(r)*(.60+.22*g)+env(normalize(r+vec3(.0,.35,.1)))*.16+env(normalize(r-vec3(.0,.35,-.1)))*.16)+vec3(.055,.062,.075)*(.4+.6*max(n.z,0.))+f*.18;
+  float k=1.-smoothstep(.0058,.0070,abs(p.x-CUT)); // the cut
+  c=mix(c,GOLD*(1.1+1.1*uLit+2.*uFl)*(.5+.6*max(n.z,0.)),k);
+  c+=GOLD*(.10+.35*uLit)*exp(-abs(p.x-CUT)*42.);
+  return c;}
+vec3 ball(vec3 p,vec3 n,vec3 d){
+  vec3 g=normalize(normalize(vec3(CUT,0.,H)-uE)*.66+vec3(0.,-.10,.80)); // the glance is lifted a little so that the iris can be seen from above
+  float a=acos(clamp(dot(n,g),-1.,1.));vec3 u=normalize(cross(g,vec3(1.,.2,0.))),v=cross(g,u);float th=atan(dot(n,v),dot(n,u));
+  float l=.42+.58*max(dot(n,normalize(vec3(-.4,.25,1.))),0.);
+  vec3 c=vec3(.88,.92,.97)*l;
+  float fib=vn(vec2(th*9.,a*5.))*.6+vn(vec2(th*26.,a*9.))*.4;
+  vec3 ir=mix(vec3(.02,.20,.46),vec3(.22,.78,1.),smoothstep(.74,.34,a)*(.45+.75*fib));
+  c=mix(c,ir*(.62+.62*l),smoothstep(.80,.775,a));c*=1.-.72*smoothstep(.10,.0,abs(a-.785));
+  c=mix(c,vec3(.004,.008,.014),smoothstep(.37,.34,a));
+  float f=.05+.75*pow(1.-max(dot(-d,n),0.),4.);
+  c+=env(reflect(d,n))*(f+.10);
+  vec3 h=normalize(normalize(vec3(-.5,.25,1.))-d);c+=vec3(1.)*smoothstep(.988,.996,dot(n,h))*1.1;
+  return c;}
+float tri(vec2 p){vec2 a=vec2(0.),b=vec2(1.,0.),c=uE.xy;vec2 e0=b-a,e1=c-b,e2=a-c,v0=p-a,v1=p-b,v2=p-c;
+  vec2 q0=v0-e0*clamp(dot(v0,e0)/dot(e0,e0),0.,1.),q1=v1-e1*clamp(dot(v1,e1)/dot(e1,e1),0.,1.),q2=v2-e2*clamp(dot(v2,e2)/dot(e2,e2),0.,1.);
+  float s=sign(e0.x*e2.y-e0.y*e2.x);vec2 d=min(min(vec2(dot(q0,q0),s*(v0.x*e0.y-v0.y*e0.x)),vec2(dot(q1,q1),s*(v1.x*e1.y-v1.y*e1.x))),vec2(dot(q2,q2),s*(v2.x*e2.y-v2.y*e2.x)));return -sqrt(d.x)*sign(d.y);}
+float ln(float x,float s,float w,float pw){float d=abs(fract(x/s-.5)-.5)*s;return (1.-smoothstep(w,w+pw,d))*min(1.,2.*w/pw+.25);}
+vec3 table(vec3 p,vec3 d,float t,float px,bool lens){
+  float pw=max(t*px/max(-d.z,.03),1e-4);vec2 q=p.xy;
+  float pool=exp(-dot((q-vec2(.18,-.32))*vec2(.80,.95),(q-vec2(.18,-.32))*vec2(.80,.95))*.95);
+  vec3 c=vec3(.0010,.0046,.0135)*(.80+.40*vn(q*240.));
+  float g1=ln(q.x,.02,.0004,pw)+ln(q.y,.02,.0004,pw),g2=ln(q.x,.1,.0007,pw)+ln(q.y,.1,.0007,pw);
+  c+=vec3(.012,.050,.092)*(g1*.045*smoothstep(.010,.002,pw)+g2*.20);
+  float rd=length(q-vec2(CX,0.)),an=atan(-q.y,q.x-CX),dr0=abs(rd-1.),dr=min(an>.50&&an<1.53?dr0:9.,min(length(q-vec2(CX+cos(.50),-sin(.50))),length(q-vec2(CX+cos(1.53),-sin(1.53))))); // the rail the eye runs on: one circle, radius = the pipe
+  float in1=1.;
+  if(!lens){c=mix(c,vec3(.0015,.004,.010),in1*smoothstep(.0135+pw,.0135,dr)*.92);c+=vec3(.05,.30,.52)*in1*(smoothstep(.0018+pw,.0006,abs(dr-.0145))*.16+exp(-dr*30.)*.010);}
+  float s1=shade(p,normalize(vec3(-.42,.46,1.)),.20),s2=shade(p,normalize(vec3(.35,-.12,1.)),.42);
+  vec3 L=vec3(1.,.95,.88)*3.8*s1+vec3(.5,.72,1.)*1.9*s2+.25;
+  c*=L*(pool*1.05+.05);
+  if(!lens){float sd=tri(q);c+=GOLD*uLit*(.045+.35*uFl)*exp(-max(sd,0.)*6.)*(s2*.7+.3);
+    float w=length(q-vec2(CUT,0.));c+=GOLD*uFl*.9*exp(-pow((w-uWave)*13.,2.));}
+  // polished top
+  vec3 r=vec3(d.xy,-d.z),n;float tr;float f=.035+.75*pow(1.-max(-d.z,0.),5.);
+  int id=hit(p+vec3(0.,0.,1e-4),r,!lens,tr,n);vec3 e;
+  if(id==5)e=vec3(.5,.56,.64)*(.35+.65*max(n.z,0.));else if(id>1)e=steel(id,p+r*tr,n,r);else e=env(r)*vec3(.10,.20,.38)*(pool*.8+.2);
+  c+=e*(f+.045)*(id>1?1.35:.55);
+  if(lens)c=mix(c,vec3(.006,.013,.026),smoothstep(1.2,4.5,t));
+  return c;}
+vec3 render(vec3 o,vec3 d,float px,bool lens){
+  float t;vec3 n;int id=hit(o,d,!lens,t,n);vec3 p=o+d*t,c;
+  if(id==1)c=table(p,d,t,px,lens);else if(id==5)c=ball(p,n,d);else if(id>1)c=steel(id,p,n,d);else c=vec3(.006,.013,.026)+(lens?vec3(.012,.030,.055)*exp(-abs(d.z)*7.):vec3(0.));
+  if(lens)return c;
+  float tp=(H-o.z)/d.z;                                                         // the figure itself, a sheet of gold light
+  if(uLit>.002&&tp>0.&&tp<t+.0){vec2 q=(o+d*tp).xy;float sd=tri(q),in0=smoothstep(px*tp,-px*tp,sd);
+    float w=length(q-vec2(CUT,0.));vec3 g=vec3(1.,.47,.045)*(.150+.20*exp(sd*22.)+uFl*1.2*exp(-pow((w-uWave)*9.,2.))+uFl*.45);c=mix(c,c*.5+g,in0*uLit);}
+  vec3 ends[3]=vec3[3](A,B,vec3(CUT,0.,H));vec3 cols[3]=vec3[3](BLUE,RED,GOLD);
+  for(int i=0;i<3;i++){float s,k=seg(o,d,uE,ends[i],s);if(s<t+.002){float w=(i==2?.0011:.0034)+px*s*.5;
+      float dash=1.;if(i==2){float along=length(o+d*s-uE);dash=smoothstep(.35,.45,abs(fract(along*22.)-.5)*2.);}
+      vec3 cc=i==2?vec3(.75,.80,.88):mix(cols[i],GOLD*1.2,uLit*.0);
+      c+=cc*dash*(smoothstep(w+px*s,w*.4,k)*(i==2?.30:1.25)+(i==2?0.:.10*exp(-k*70.)));}}
+  return c;}
+void main(){
+  vec3 c=vec3(0.);int N=int(uAA);vec2 fc=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y);
+  bool lens=distance(fc,uL.xy)<uL.z;
+  for(int j=0;j<N;j++)for(int i=0;i<N;i++){vec2 s=fc+(vec2(i,j)+.5)/float(N)-.5;vec3 o,d;float px;
+    if(lens){s=(s-uL.xy)/uLF;px=1./uLF;o=uE;d=normalize(uLZ+uLX*s.x-vec3(0.,0.,1.)*s.y);}
+    else{s=(s-uC)/uF;px=1./uF;o=uCam;d=normalize(uZ+uX*s.x-uY*s.y);}
+    vec3 k=render(o,d,px,lens);k=max(k,0.);k=(k*(2.51*k+.03))/(k*(2.43*k+.59)+.14);c+=k;}
+  c/=float(N*N);
+  if(lens){float r=distance(fc,uL.xy)/uL.z;c*=1.-.55*smoothstep(.62,1.,r);}
+  else{vec2 v=fc/uRes-.5;c*=1.-.55*smoothstep(.35,.95,length(v*vec2(1.05,1.)));}
+  c=pow(c,vec3(1./2.2));c+=(hash(gl_FragCoord.xy)-.5)/255.;O=vec4(c,1.);}
+</script>
+<script>
+'use strict';
+/* One pipe, 1 m. One thing changes: the distance a from the eye to the near end.
+   The far end is always phi times farther, so the half seen by the eye is always the golden cut 1/phi² | 1/phi.
+   a = 1/phi → golden triangle, a = 1/sqrt(phi) → Kepler, a = 1 → gnomon. Every step is × sqrt(phi).
+   All these eyes stand on one circle: centre 1/phi before the near end, radius 1 = the pipe. */
+const PHI=(1+Math.sqrt(5))/2, H=.078, CX=-1/PHI, CUT=1/PHI**2, A0=.56, A1=1.14;
+const STOPS=[
+  {id:'g',a:1/PHI,          near:'0.618…',far:'1',     r:'1 : φ : φ',  ang:['72°','72°','36°']},
+  {id:'k',a:1/Math.sqrt(PHI),near:'0.786…',far:'1.272…',r:'1 : √φ : φ', ang:['','51.827…°','38.172…°']},
+  {id:'n',a:1,              near:'1',     far:'1.618…',r:'1 : 1 : φ',  ang:['108°','36°','36°']}];
+const TX={ru:{title:'Половина на глаз',g:'Золотой',k:'Кеплер',n:'Гномон',G:'ЗОЛОТОЙ ТРЕУГОЛЬНИК',K:'ТРЕУГОЛЬНИК КЕПЛЕРА',N:'ЗОЛОТОЙ ГНОМОН',m:'м',dist:'Расстояние от глаза до ближнего конца трубы',again:'Показать снова',full:'На весь экран'},
+          en:{title:'Halving by Eye',g:'Golden',k:'Kepler',n:'Gnomon',G:'GOLDEN TRIANGLE',K:'KEPLER TRIANGLE',N:'GOLDEN GNOMON',m:'m',dist:'Distance from the eye to the near end of the pipe',again:'Play again',full:'Full screen'}};
+let LG=(navigator.language||'en').toLowerCase().startsWith('ru')?'ru':'en'; try{LG=localStorage.getItem('br-lang')||LG}catch(e){} if(!TX[LG]) LG='en';
+const $=s=>document.querySelector(s), cv=$('#c'), gc=$('#gl'), cx=cv.getContext('2d'), rule=$('#rule'), thumb=$('#thumb');
+const eyeAt=a=>{const c=Math.max(-1,Math.min(1,(1+CX*CX-a*a)*PHI/2)); return [CX+c,-Math.sqrt(1-c*c)]};
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let W=0,Hh=0,DPR=1,GS=1,a=1/Math.sqrt(PHI),lit=-1,litV=0,litI=1,flT=9,az=0,el=1.06,zoom=1,F=500,PX=0,PY=0,L={x:0,y:0,r:100},small=false,dirty=true,still=0,touched=false,anim=null;
+
+/* ---------- camera ---------- */
+const T0=[.15,-.36,0], DIST=4.4; let V={};
+function setCam(){const ce=Math.cos(el),se=Math.sin(el),ca=Math.cos(az),sa=Math.sin(az);
+  V.X=[ca,sa,0]; V.Z=[-sa*ce,ca*ce,-se]; V.Y=[-sa*se,ca*se,ce]; V.o=[T0[0]-V.Z[0]*DIST,T0[1]-V.Z[1]*DIST,T0[2]-V.Z[2]*DIST];}
+const kick=()=>1+(calm?0:.028*Math.exp(-flT*7)*Math.cos(flT*26));
+function P(x,y,z=H){const o=V.o,X=V.X,Y=V.Y,Z=V.Z,p=x-o[0],q=y-o[1],r=z-o[2],w=p*Z[0]+q*Z[1]+r*Z[2],f=F*zoom*kick();return [PX+f*(p*X[0]+q*X[1]+r*X[2])/w,PY-f*(p*Y[0]+q*Y[1]+r*Y[2])/w];}
+function ground(sx,sy,z=H){const f=F*zoom,u=(sx-PX)/f,v=(PY-sy)/f,X=V.X,Y=V.Y,Z=V.Z,d=[0,1,2].map(i=>Z[i]+X[i]*u+Y[i]*v),t=(z-V.o[2])/d[2];return [V.o[0]+d[0]*t,V.o[1]+d[1]*t];}
+function layout(){
+  W=innerWidth;Hh=innerHeight;DPR=Math.min(devicePixelRatio||1,3);cv.width=Math.round(W*DPR);cv.height=Math.round(Hh*DPR);
+  const land=Hh<=520&&W>=Hh, port=W/Hh<1.05; small=W<760||land;
+  GS=Math.min(DPR,2,Math.sqrt(2.3e6/(W*Hh)));gc.width=Math.round(W*GS);gc.height=Math.round(Hh*GS);
+  const top=land?46:port?64:66, ctl=$('#ctl').offsetHeight+(land?14:26); let R;
+  if(port){const r=Math.min(W*.27,(Hh-ctl-top)*.19);L={x:W/2,y:top+r+4,r};R=[8,L.y+r+10,W-8,Hh-ctl];}
+  else if(land){const r=Math.min(Hh*.30,W*.15);L={x:18+r,y:Hh/2+18,r};R=[L.x+r+6,56,W-10,Hh-ctl];}
+  else{const r=Math.min(Hh*.185,W*.125);L={x:34+r,y:88+r,r};R=[L.x+r*.55,72,W-24,Hh-ctl-4];}
+  // the whole walk of the eye always fits
+  const a0=az,e0=el;az=0;el=port?1.16:1.06;setCam();F=1000;PX=PY=0;const pts=[[1.05,.27],[-.03,.27],[1.12,-.9],[.4,-1.0],[port?-.82:-.80,-.55]];
+  for(let i=0;i<=12;i++){const e=eyeAt(A0+(A1-A0)*i/12);pts.push([e[0]-.09,e[1]-.09],[e[0]+.09,e[1]-.1]);}
+  const k=kick;const s=pts.map(p=>P(p[0],p[1]));const x0=Math.min(...s.map(p=>p[0])),x1=Math.max(...s.map(p=>p[0])),y0=Math.min(...s.map(p=>p[1])),y1=Math.max(...s.map(p=>p[1]));
+  const q=Math.min((R[2]-R[0])/(x1-x0),(R[3]-R[1])/(y1-y0));F=1000*q;PX=(R[0]+R[2])/2-q*(x0+x1)/2;PY=(R[1]+R[3])/2-q*(y0+y1)/2;
+  if(a0||touchedCam){az=a0;el=e0;}setCam();ruler();put();dirty=true;}
+let touchedCam=false;
+
+/* ---------- light, steel, glass: one full-screen shader ---------- */
+let gl=null,U={};
+function initGL(){gl=gc.getContext('webgl2',{antialias:false,alpha:false,depth:false,powerPreference:'high-performance'});if(!gl)return;
+  const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS)&&!gl.isContextLost())throw new Error(gl.getShaderInfoLog(o));return o};
+  const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,'#version 300 es\nvoid main(){vec2 p=vec2(gl_VertexID%2,gl_VertexID/2)*4.-1.;gl_Position=vec4(p,0.,1.);}'));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,$('#fs').textContent));gl.linkProgram(p);gl.useProgram(p);
+  U={};for(const n of ['uRes','uC','uF','uAA','uLit','uWave','uFl','uLF','uCam','uX','uY','uZ','uE','uL','uLX','uLZ'])U[n]=gl.getUniformLocation(p,n);}
+gc.addEventListener('webglcontextlost',e=>e.preventDefault());gc.addEventListener('webglcontextrestored',()=>{initGL();dirty=true});cv.addEventListener('contextrestored',()=>{dirty=true});
+const lensF=()=>L.r*1.04;
+function drawGL(aa){if(!gl||gl.isContextLost())return;const s=gc.width/W,e=eyeAt(a),d=[CUT-e[0],-e[1]],n=Math.hypot(...d),z=[d[0]/n,d[1]/n];
+  gl.viewport(0,0,gc.width,gc.height);gl.uniform2f(U.uRes,gc.width,gc.height);gl.uniform2f(U.uC,PX*s,PY*s);gl.uniform1f(U.uF,F*zoom*kick()*s);gl.uniform1f(U.uAA,aa);
+  gl.uniform1f(U.uLit,litV);gl.uniform1f(U.uWave,flT*2.6);gl.uniform1f(U.uFl,Math.exp(-flT*4.2));gl.uniform1f(U.uLF,lensF()*s);
+  gl.uniform3fv(U.uCam,V.o);gl.uniform3fv(U.uX,V.X);gl.uniform3fv(U.uY,V.Y);gl.uniform3fv(U.uZ,V.Z);gl.uniform3f(U.uE,e[0],e[1],H);gl.uniform3f(U.uL,L.x*s,L.y*s,L.r*s);
+  gl.uniform3f(U.uLX,z[1],-z[0],0);gl.uniform3f(U.uLZ,z[0],z[1],0);gl.drawArrays(gl.TRIANGLES,0,3);}
+
+/* ---------- the drawing over it: dimensions and letters lying on the table ---------- */
+const FT=(w,s)=>`${w} ${s}px 'Exo 2',system-ui,'Segoe UI',sans-serif`, BL='#7db9ff', RD='#ff8a80', GD='#ffd48a';
+const base=()=>cx.setTransform(DPR,0,0,DPR,0,0);
+function flat(str,x,y,size,col,o={}){ // letters lie in the plane of the drawing, true perspective, glyph by glyph
+  const z=o.z??H,d=o.d||[1,0],v=[-d[1],d[0]],k=size/100;cx.font=FT(o.w||600,100);cx.textBaseline='middle';cx.textAlign='left';const w=cx.measureText(str).width*k,al=o.al??.5;cx.fillStyle=col;if(o.glow){cx.shadowColor=o.glow;cx.shadowBlur=16*DPR;}
+  for(let i=0;i<str.length;i++){const t=cx.measureText(str.slice(0,i)).width*k-w*al,q=[x+d[0]*t,y+d[1]*t],p=P(q[0],q[1],z),e=.01,pu=P(q[0]+d[0]*e,q[1]+d[1]*e,z),pv=P(q[0]+v[0]*e,q[1]+v[1]*e,z);
+    cx.setTransform(DPR*(pu[0]-p[0])/e*k,DPR*(pu[1]-p[1])/e*k,-DPR*(pv[0]-p[0])/e*k,-DPR*(pv[1]-p[1])/e*k,DPR*p[0],DPR*p[1]);cx.fillText(str[i],0,0);}
+  cx.shadowBlur=0;base();return w;}
+function line(p,q,c,w){cx.beginPath();cx.moveTo(p[0],p[1]);cx.lineTo(q[0],q[1]);cx.strokeStyle=c;cx.lineWidth=w;cx.stroke();}
+function arrow(p,q,c,s){const l=Math.hypot(q[0]-p[0],q[1]-p[1])||1,u=(q[0]-p[0])/l,v=(q[1]-p[1])/l;cx.beginPath();cx.moveTo(q[0],q[1]);cx.lineTo(q[0]-u*s-v*s*.27,q[1]-v*s+u*s*.27);cx.lineTo(q[0]-u*s+v*s*.27,q[1]-v*s-u*s*.27);cx.closePath();cx.fillStyle=c;cx.fill();}
+const cut3=x=>{const k=Math.floor(x*1000+1e-7);return (k/1000).toFixed(3)};
+function draw(){
+  base();cx.clearRect(0,0,W,Hh);cx.lineCap='round';cx.lineJoin='round';const t=TX[LG],E=eyeAt(a),S=lit>=0?STOPS[lit]:null,ppm=Math.hypot(P(1,0)[0]-P(0,0)[0],P(1,0)[1]-P(0,0)[1]);
+  if(!gl){const p=P(0,0),q=P(1,0),e=P(...E);line(p,q,'#aeb8c4',ppm*.065);line(e,p,BL,2);line(e,q,RD,2);cx.beginPath();cx.arc(e[0],e[1],14,0,7);cx.fillStyle='#fff';cx.fill();}
+  // the pipe: always 1 m, always the same cut
+  const ts=Math.max(.062,14.5/ppm), y1=.085+ts*.6, y2=y1+ts*1.35;
+  flat('0.382',CUT/2,y1,ts*1.12,BL,{w:600});flat('0.618',(1+CUT)/2,y1,ts*1.12,RD,{w:600});
+  const g='rgba(205,220,238,.72)',lw=Math.max(1,ppm*.0024);for(const x of [0,1])line(P(x,.065),P(x,y2+.03),g,lw);
+  const one='1 '+t.m;cx.font=FT(600,100);const hw=cx.measureText(one).width*ts*1.1/200+.03;line(P(0,y2),P(.5-hw,y2),g,lw);line(P(.5+hw,y2),P(1,y2),g,lw);arrow(P(.5,y2),P(0,y2),g,Math.max(8,ppm*.03));arrow(P(.5,y2),P(1,y2),g,Math.max(8,ppm*.03));flat(one,.5,y2,ts*1.1,'#e6eef8',{w:600});
+  // the one dimension that changes
+  const u=[E[0]/a,E[1]/a],n=[u[1],-u[0]],fs=Math.max(small?21:26,Math.min(40,ppm*.076)),nv=(S?S.near:cut3(a)),num=nv+' '+t.m;cx.font=FT(700,fs);const wide=cx.measureText('0.000… '+t.m).width,tw=cx.measureText(num).width;
+  const off=Math.max(.15,(wide/2+(small?7:14))/ppm),at=(s,o)=>P(u[0]*s+n[0]*o,u[1]*s+n[1]*o),c=S?'#ffe2ab':'#ffffff',l2=Math.max(1.6,ppm*.0036);
+  line(at(0,.05),at(0,off+.035),c,lw);line(at(a,.095),at(a,off+.035),c,lw);const p0=at(0,off),p1=at(a,off),pm=at(a/2,off),len=Math.hypot(p1[0]-p0[0],p1[1]-p0[1]),dx=Math.abs(p1[0]-p0[0])/len,dy=Math.abs(p1[1]-p0[1])/len;
+  const gap=Math.min(len*.36,Math.min(dx>1e-3?(tw/2+8)/dx:1e9,dy>1e-3?(fs*.62)/dy:1e9)),q=k=>[pm[0]+(p1[0]-p0[0])/len*k,pm[1]+(p1[1]-p0[1])/len*k];line(p0,q(-gap),c,l2);line(q(gap),p1,c,l2);const as=Math.max(12,ppm*.042);arrow(pm,p0,c,as);arrow(pm,p1,c,as);
+  cx.textAlign='center';cx.textBaseline='middle';cx.fillStyle=c;if(S){cx.shadowColor='rgba(255,170,50,.9)';cx.shadowBlur=18*DPR;}cx.fillText(num,pm[0],pm[1]+fs*.04);cx.shadowBlur=0;
+  // the far end follows by itself
+  const f=[(1-E[0])/(PHI*a),-E[1]/(PHI*a)],ft=(S?S.far:cut3(PHI*a))+' '+t.m,fz=Math.max(.058,15/ppm),mid=.56;flat(ft,E[0]+f[0]*PHI*a*mid+f[1]*(fz*.95),E[1]+f[1]*PHI*a*mid-f[0]*(fz*.95),fz,RD,{d:f,w:600});
+  if(S&&litV>.02){cx.globalAlpha=litV;corner(S);const sz=(small?.066:.062);flat(t[S.id.toUpperCase()],.73,-.80,sz,'#ffe0a6',{z:0,w:700,glow:'rgba(255,160,40,.85)'});flat(S.r,.73,-.80-sz*1.45,sz*.9,'#ffd48a',{z:0,w:500});cx.globalAlpha=1;}
+  lens();}
+function corner(S){const E=eyeAt(S.a),N=[0,0],Q=[1,0],G='rgba(255,236,200,.95)',lw=small?1.4:2,ppm=F/DIST,sz=Math.max(.046,13/ppm);
+  const an=(o,p,q)=>[Math.atan2(p[1]-o[1],p[0]-o[0]),Math.atan2(q[1]-o[1],q[0]-o[0])];
+  const arc=(o,p,q,r,tx,rt)=>{let [s,e]=an(o,p,q);if(e-s>Math.PI)e-=2*Math.PI;if(s-e>Math.PI)s-=2*Math.PI;cx.beginPath();for(let i=0;i<=24;i++){const k=s+(e-s)*i/24,z=P(o[0]+r*Math.cos(k),o[1]+r*Math.sin(k));i?cx.lineTo(...z):cx.moveTo(...z);}cx.strokeStyle=G;cx.lineWidth=lw;cx.stroke();if(tx){const k=(s+e)/2;flat(tx,o[0]+rt*Math.cos(k),o[1]+rt*Math.sin(k),sz,'#fff1d6',{w:600});}};
+  if(S.id==='k'){const r=.085;cx.beginPath();cx.moveTo(...P(r,0));cx.lineTo(...P(r,-r));cx.lineTo(...P(0,-r));cx.strokeStyle=G;cx.lineWidth=lw+.4;cx.stroke();}else arc(N,E,Q,.11,S.ang[0],S.id==='n'?.18:.19);
+  arc(E,N,Q,.15,S.ang[1],S.id==='k'?(small?.33:.25):S.id==='n'?.24:.215);arc(Q,N,E,.20,S.ang[2],S.id==='k'?(small?.42:.33):.285);}
+function lens(){const r=L.r,g=cx.createLinearGradient(L.x-r,L.y-r,L.x+r,L.y+r);g.addColorStop(0,'#d7f4ff');g.addColorStop(.45,'#3aa6d8');g.addColorStop(1,'#0f4f78');
+  cx.beginPath();cx.arc(L.x,L.y,r,0,7);cx.strokeStyle='rgba(60,170,225,.20)';cx.lineWidth=11;cx.stroke();cx.beginPath();cx.arc(L.x,L.y,r+.5,0,7);cx.strokeStyle=g;cx.lineWidth=3;cx.stroke();
+  // what the eye sees: his own drawing, 0.5 | 0.5
+  const E=eyeAt(a),d=Math.hypot(CUT-E[0],E[1]),z=[(CUT-E[0])/d,-E[1]/d],sx=(x,y)=>{const p=x-E[0],q=y-E[1];return (p*z[1]-q*z[0])/(p*z[0]+q*z[1])*lensF()},x0=sx(0,0),x1=sx(1,0),h=r*.40,c='rgba(214,226,240,.85)';
+  cx.save();cx.beginPath();cx.arc(L.x,L.y,r-2,0,7);cx.clip();const Y=L.y-h,g2=lit>=0?'#ffcf7a':'#ffb84d';
+  line([L.x+x0,L.y-r*.12],[L.x+x0,Y-6],c,1.2);line([L.x+x1,L.y-r*.08],[L.x+x1,Y-6],c,1.2);line([L.x,L.y-r*.06],[L.x,Y-6],g2,1.8);line([L.x+x0,Y],[L.x+x1,Y],c,1.2);for(const [p,q] of [[0,x0],[x0,0],[0,x1],[x1,0]])arrow([L.x+p,Y],[L.x+q,Y],c,Math.min(9,r*.075));
+  const s=Math.max(13,Math.min(r*.2,x1*.54));cx.font=FT(600,s);cx.textAlign='center';cx.textBaseline='alphabetic';cx.fillStyle='#fff';cx.fillText('0.5',L.x+x0/2,Y-s*.38);cx.fillText('0.5',L.x+x1/2,Y-s*.38);cx.restore();}
+
+/* ---------- the ruler ---------- */
+const posOf=v=>(v-A0)/(A1-A0);
+for(const [i,s] of STOPS.entries()){const e=eyeAt(s.a),b=document.createElement('button');b.type='button';b.className='stop';b.dataset.i=i;const k=44,x=v=>(v-.5+.12)*k+32,y=v=>-v*k+4;
+  b.innerHTML=`<svg viewBox="0 0 64 48"><path d="M${x(0)} ${y(0)}L${x(1)} ${y(0)}L${x(e[0])} ${y(e[1])}Z"/><path class="p" d="M${x(0)} ${y(0)}H${x(1)}"/><circle class="e" cx="${x(e[0])}" cy="${y(e[1])}" r="3.6"/></svg><span data-t="${s.id}"></span>`;b.style.left=posOf(s.a)*100+'%';b.onclick=()=>{user();glide(s.a)};$('#ctl').append(b);}
+function ruler(){const w=rule.clientWidth,h=rule.clientHeight,bh=h*.62,y=(h-bh)/2;let s=`<defs><linearGradient id="st" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef2f6"/><stop offset=".5" stop-color="#c3cbd5"/><stop offset="1" stop-color="#8d98a6"/></linearGradient></defs><rect x="-16" y="${y}" width="${w+32}" height="${bh}" rx="5" fill="url(#st)"/><rect x="-16" y="${y}" width="${w+32}" height="1.2" fill="#fff" opacity=".8"/>`;
+  for(let i=Math.round(A0*100);i<=Math.round(A1*100);i++){const x=posOf(i/100)*w,t=i%10===0,m=i%5===0;s+=`<path d="M${x.toFixed(1)} ${y}v${t?bh*.42:m?bh*.32:bh*.2}" stroke="#1b2735" stroke-width="${t?1.6:1}"/>`;if(t)s+=`<text x="${x.toFixed(1)}" y="${y+bh*.88}" text-anchor="middle" font-family="Exo 2,system-ui,sans-serif" font-weight="600" font-size="${Math.max(10,bh*.4)}" fill="#1b2735">${(i/100).toFixed(1)}</text>`;}
+  for(const q of STOPS){const x=posOf(q.a)*w;s+=`<path d="M${x-6} ${y-9}h12l-6 9z" fill="#ffb84d"/>`;}
+  $('#ticks').innerHTML=s;}
+function put(){thumb.style.left=posOf(a)*100+'%';rule.setAttribute('aria-valuenow',cut3(a));rule.setAttribute('aria-valuetext',(lit>=0?TX[LG][STOPS[lit].id]+', ':'')+cut3(a)+' '+TX[LG].m);document.querySelectorAll('.stop').forEach((b,i)=>b.classList.toggle('on',i===lit));}
+rule.setAttribute('aria-valuemin',A0);rule.setAttribute('aria-valuemax',A1);
+
+/* ---------- movement ---------- */
+function setA(v,snap=true){v=Math.max(A0,Math.min(A1,v));let i=-1;if(snap)STOPS.forEach((s,k)=>{if(Math.abs(v-s.a)<.0115){v=s.a;i=k}});a=v;if(i!==lit){lit=i;if(i>=0){litI=i;flT=0;}}put();dirty=true;}
+function user(){touched=true;anim=null;document.body.classList.remove('hint');}
+const ease=k=>k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
+function glide(to,ms){if(lit>=0&&Math.abs(to-a)<1e-9){flT=0;dirty=true;return}const f=a,t0=performance.now(),d=ms||Math.max(260,Math.abs(to-f)*1500);lit=-1;put();return new Promise(r=>{const me=anim={step(n){const k=Math.min(1,(n-t0)/d);if(k>=1){anim=null;setA(to);r(true)}else setA(f+(to-f)*ease(k),false);}};me.stop=()=>r(false);});}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function show(){touched=false;const id=show.id=(show.id||0)+1,go=()=>!touched&&show.id===id;setA(A1,false);await wait(500);for(const i of [2,1,0]){if(!go())return;await glide(STOPS[i].a,i===2?420:520);if(!go())return;await wait(950);}if(!go())return;await glide(STOPS[1].a,520);if(go())document.body.classList.add('hint');}
+let last=0;function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;if(anim)anim.step(n);const tgt=lit>=0?1:0,busy=litV!==tgt||flT<1.6;if(litV!==tgt){litV+=(tgt-litV)*Math.min(1,dt*(tgt?22:14));if(Math.abs(tgt-litV)<.01)litV=tgt;}if(flT<9)flT+=dt;
+  if(dirty||busy||anim){dirty=false;still=0;drawGL(small?2:(GS>1.4?1:2));draw();}else if(still<8&&++still===8){drawGL(GS>1.4?2:3);}requestAnimationFrame(loop);}
+
+/* ---------- hands ---------- */
+const fromRule=e=>{const r=rule.getBoundingClientRect();return A0+(A1-A0)*(e.clientX-r.left)/r.width};
+rule.addEventListener('pointerdown',e=>{user();rule.setPointerCapture(e.pointerId);rule.classList.add('drag');setA(fromRule(e));rule.focus({preventScroll:true});e.preventDefault()});
+rule.addEventListener('pointermove',e=>{if(rule.classList.contains('drag'))setA(fromRule(e))});for(const k of ['pointerup','pointercancel'])rule.addEventListener(k,()=>rule.classList.remove('drag'));
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const d={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1}[e.key];if(d){user();const s=.0125;setA(a+d*s);e.preventDefault()}else if('123'.includes(e.key)&&e.key){user();glide(STOPS[e.key-1].a)}});
+const onEye=e=>{const p=P(...eyeAt(a));return Math.hypot(e.clientX-p[0],e.clientY-p[1])<Math.max(38,F/DIST*.13)};let grab=null,pts=new Map(),pin=0;
+const fromScene=e=>{const g=ground(e.clientX-(grab?.dx||0),e.clientY-(grab?.dy||0)),th=Math.max(.05,Math.min(3,Math.atan2(-g[1],g[0]-CX)));return Math.sqrt(CX*CX+1+2*CX*Math.cos(th))};
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size===2){const [p,q]=[...pts.values()];pin=Math.hypot(p[0]-q[0],p[1]-q[1])/zoom;grab=null;return}
+  if(onEye(e)){user();const p=P(...eyeAt(a));grab={eye:1,dx:e.clientX-p[0],dy:e.clientY-p[1]}}else grab={x:e.clientX,y:e.clientY,az,el};cv.classList.add('drag')});
+cv.addEventListener('pointermove',e=>{if(pts.has(e.pointerId))pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size===2){const [p,q]=[...pts.values()];zoom=Math.max(.7,Math.min(2.2,Math.hypot(p[0]-q[0],p[1]-q[1])/pin));dirty=true;return}
+  if(!grab){cv.classList.toggle('eye',onEye(e));return}if(grab.eye)setA(fromScene(e));else{touchedCam=true;az=Math.max(-.9,Math.min(.9,grab.az-(e.clientX-grab.x)*.005));el=Math.max(.42,Math.min(1.5,grab.el+(e.clientY-grab.y)*.005));setCam();dirty=true}});
+for(const k of ['pointerup','pointercancel'])cv.addEventListener(k,e=>{pts.delete(e.pointerId);grab=null;cv.classList.remove('drag')});
+cv.addEventListener('wheel',e=>{zoom=Math.max(.7,Math.min(2.2,zoom*Math.exp(-e.deltaY*.0011)));dirty=true;e.preventDefault()},{passive:false});
+function lang(l){LG=l;try{localStorage.setItem('br-lang',l)}catch(e){}document.documentElement.lang=l;document.title='BaseReal-OS · '+TX[l].title;document.querySelectorAll('[data-t]').forEach(e=>e.textContent=TX[l][e.dataset.t]);document.querySelectorAll('[data-a]').forEach(e=>{e.setAttribute('aria-label',TX[l][e.dataset.a]);if(e.dataset.a!=='dist')e.title=TX[l][e.dataset.a]});document.querySelectorAll('[data-l]').forEach(b=>b.classList.toggle('on',b.dataset.l===l));put();dirty=true;}
+document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>lang(b.dataset.l));
+$('#again').onclick=()=>{document.body.classList.remove('hint');anim=null;touchedCam=false;az=0;zoom=1;layout();show()};
+$('#full').onclick=()=>{const d=document,r=d.documentElement;if(d.fullscreenElement||d.webkitFullscreenElement)(d.exitFullscreen||d.webkitExitFullscreen).call(d);else{const f=r.requestFullscreen||r.webkitRequestFullscreen;if(f){const p=f.call(r);p&&p.catch&&p.catch(()=>{})}}};
+addEventListener('resize',layout);if(document.fonts)document.fonts.ready.then(()=>{dirty=true;ruler()});
+initGL();lang(LG);layout();requestAnimationFrame(n=>{last=n;loop(n)});
+if(calm){setA(STOPS[1].a);document.body.classList.add('hint')}else show();
+window.__d={STOPS,eyeAt,setA,glide,show,user,P,get s(){return {a,lit,litV,az,el,zoom,F,PX,PY,L,touched}}};
+</script>
+</body>
+</html>
