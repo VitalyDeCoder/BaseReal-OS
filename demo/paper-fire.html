@@ -60,7 +60,7 @@ button:focus-visible,.vs:focus-visible .th{outline:2px solid var(--cy);outline-o
 .eng svg{display:block}
 .eng.on{border-color:var(--am);background:rgba(110,62,10,.6);color:#ffe9c4;box-shadow:0 0 14px rgba(255,184,77,.35)}
 @keyframes call{0%,100%{box-shadow:0 0 0 rgba(255,184,77,0)}50%{box-shadow:0 0 20px rgba(255,184,77,.65);border-color:var(--am)}}
-.eng.call{animation:call 1.6s ease-in-out 5}
+.call{animation:call 1.6s ease-in-out 5}
 label.sl{display:flex;flex-direction:column;gap:1px;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);width:210px}
 label.sl>span{display:flex;justify-content:space-between;gap:8px;white-space:nowrap}
 label.sl em{font:600 11px Consolas,monospace;color:var(--gold);font-style:normal;letter-spacing:0;text-transform:none}
@@ -92,7 +92,7 @@ body.hide #slider{background:transparent;border-color:transparent;backdrop-filte
 #btnStart{height:auto;font-size:15px;font-weight:600;padding:13px 30px;letter-spacing:.12em;text-transform:uppercase;border-radius:999px;color:#ffe9c4;background:rgba(80,42,6,.6);border-color:rgba(255,184,77,.8);animation:pulseA 1.7s ease-in-out infinite}
 #title .k3{margin-top:22px;font-size:12px;color:#a3b2c8;max-width:560px;line-height:1.6;text-shadow:0 0 6px #000}
 #err{position:fixed;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:30px;color:var(--fg);background:#05070d;z-index:9}
-@media (prefers-reduced-motion:reduce){#btnStart,.eng.call{animation:none}}
+@media (prefers-reduced-motion:reduce){#btnStart,.call{animation:none}}
 /* phones: the engine comes first; the settings open with ⚙ */
 @media (max-width:820px),(max-height:500px){
   #brand{max-width:calc(100vw - 170px)}
@@ -160,7 +160,7 @@ body.hide #slider{background:transparent;border-color:transparent;backdrop-filte
 </div>
 
 <div id="bar" class="ui">
-  <div class="grp"><button id="bCone" class="eng" data-t="tCone"><svg width="15" height="16" viewBox="0 0 15 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M1 2h13C9.500 4 7.900 8.500 7.500 15 7.100 8.500 5.500 4 1 2z"/></svg><span data-i="cone">Cone</span></button><button id="bBell" class="eng" data-t="tBell"><svg width="15" height="16" viewBox="0 0 15 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M6 1.500h3C9.500 6 12.500 7.500 14 14.500H1C2.500 7.500 5.500 6 6 1.500z"/></svg><span data-i="bell">Bell</span></button></div>
+  <div class="grp"><button id="bCone" class="eng" data-t="tCone"><svg width="15" height="16" viewBox="0 0 15 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M1 2h13C9.500 4 7.900 8.500 7.500 15 7.100 8.500 5.500 4 1 2z"/></svg><span data-i="cone">Cone</span></button><button id="bBell" class="eng" data-t="tBell"><svg width="15" height="16" viewBox="0 0 15 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M6 1.500h3C9.500 6 12.500 7.500 14 14.500H1C2.500 7.500 5.500 6 6 1.500z"/></svg><span data-i="bell">Bell</span></button><button id="bCut" data-i="cut" data-t="tCut">Cutaway</button></div>
   <div class="sep"></div>
   <div class="grp"><button id="bPlay" data-t="tPlay">❚❚</button><button id="bRestart" data-t="tRestart">⟲</button><button id="bSkip" data-t="tSkip"><svg width="15" height="12" viewBox="0 0 15 12" fill="currentColor"><path d="M0 0l7 6-7 6zM7.500 0l7 6-7 6z"/></svg></button><button id="bSet" data-t="tSet" aria-expanded="false">⚙</button></div>
   <div class="sep"></div>
@@ -168,7 +168,7 @@ body.hide #slider{background:transparent;border-color:transparent;backdrop-filte
   <div id="sets">
   <div class="sep"></div>
   <div class="grp" id="divs" role="group" data-t="tN"><button data-n="8" class="on">1/8</button><button data-n="16">1/16</button></div>
-  <div class="grp"><button id="bCut" class="on" data-i="cut" data-t="tCut">Cutaway</button><button id="bArc" data-i="arc" data-t="tArc">Arc</button><button id="bOrbit" data-t="tOrbit">◎</button></div>
+  <div class="grp"><button id="bArc" data-i="arc" data-t="tArc">Arc</button><button id="bOrbit" data-t="tOrbit">◎</button></div>
   </div>
 </div>
 <div id="corner" class="stay"><button id="bFull" class="ui" data-t="tFull"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg></button><button id="eye" data-t="tEye">◐</button></div>
@@ -548,7 +548,7 @@ function makeFire(kind) {
 
 // ------------------------------------------------------------------ state
 const GAP = Math.PI / 2, BASE = .06, OPEN = 1 / 8, SEP = 1.22;       // GAP: the cut faces the viewer; OPEN: throat radius
-const S = { phase: 'title', mode: 'cone', n: 8, T: 0, L: 0, paused: false, skip: 0, thr: 0, pw: 0, alt: 0, altS: 0, touchedAlt: false, on: { cone: false, bell: false }, cut: true, orbit: false, t: 0, fade: 1, shake: 0, joy: 0, auto: false, climb: false, hold: false, fl: 0, v: 0, sp: -1, from: 0 };
+const S = { phase: 'title', mode: 'cone', n: 8, T: 0, L: 0, paused: false, skip: 0, thr: 0, pw: 0, alt: 0, altS: 0, touchedAlt: false, on: { cone: false, bell: false }, cut: false, cutB: true, want: {}, done: {}, idle: false, tour: false, touch: -99, out: 0, orbit: false, lx: 0, lv: 0, pw0: 0, flash: 0, slam: false, loose: false, t: 0, fade: 1, shake: 0, joy: 0, auto: false, climb: false, hold: false, fl: 0, v: 0, sp: -1, from: 0 };
 let stack = [], H = 1, R0 = 1, M = 7, items = [], papers = [], wastes = [], strips = [], tails = [], bellAsm = null, holeR = 1, solved = null, spots = [];
 const total = () => S.mode === 'bell' ? M + 1 : M;
 const seconds = i => i >= M ? 6.5 : 1.15 * Math.max({ 8: .85, 16: .55 }[S.n], 7.5 * Math.pow({ 8: .68, 16: .7 }[S.n], i));
@@ -626,7 +626,7 @@ function poseFire(dt) {
   const f = flowState(S.pw, S.altS), air = sstep(3.2, -.6, f.q), airC = sstep(3.4, -1.2, f.qc);
   for (const [name, e] of Object.entries(ENG)) {
     const u = e.fire.material.uniforms, bell = name === 'bell', on = S.pw * e.w * S.lit; e.pw = on; e.F = f[name] * e.w * S.lit;
-    e.fire.visible = on > .004; e.mat.userData.u.uGlow.value = Math.pow(on, 1.1) * (1 + .1 * (Math.random() - .5)) * .28;
+    e.fire.visible = on > .004; e.mat.userData.u.uGlow.value = (bell ? lerp(5 * Math.sqrt(on) + 3 * on, Math.pow(on, 1.1), opened) : Math.pow(on, 1.1)) * (1 + .1 * (Math.random() - .5)) * .28;     // a closed bell shines through its paper
     if (!e.fire.visible) continue;
     let ys = H, re = R0;
     if (bell && f.re < R0 - .004) { re = f.re; const wall = R0 - re; let j = 0; while (j < stack.length - 1 && stack[j + 1].f > wall) j++; const a = stack[j], b = stack[j + 1] || { f: 0, y: H }; ys = lerp(a.y, b.y, clamp((a.f - wall) / (a.f - b.f))); }
@@ -636,7 +636,7 @@ function poseFire(dt) {
     u.uLam.value = (bell ? 1.35 * Math.min(re, u.uRi.value) * (.8 + .5 * S.pw) + .1 : .5 + .3 * S.pw) * (1 + .22 * clamp(bell ? f.q : f.qc, 0, 4));   // the less air, the longer the cells
     const reach = (.9 + 8.6 * Math.pow(S.pw, 1.25)) * beat; u.uLen.value = reach * (1 - .3 * u.uFan.value); u.uThr.value = S.pw;
     u.uPow.value = Math.min(1, on * 6) * (.42 + .86 * Math.pow(on, 1.5));
-    const y1 = (bell ? ys : H) + u.uLen.value * 1.25, fan = u.uFan.value, d = y1 - (bell ? ys : 0);
+    const y1 = Math.min((bell ? ys : H) + u.uLen.value * 1.25, S.phase === 'launch' && table.visible ? Math.max(H + .05, ship.position.y + H / 2 - table.position.y) : 1e3), fan = u.uFan.value, d = y1 - (bell ? ys : 0);
     const r1 = lerp(bell ? Math.max(re, u.uRi.value) * 1.5 + d * .04 : R0 * .6 + reach * .02, bell ? re + u.uTan.value * d * 1.1 : R0 + .06 + u.uTan.value * y1 * 1.1, Math.min(1, fan * 1.15)) + .12;
     u.uB.value.set(bell ? solved.y0 : 0, y1, bell ? Math.min(R0, lerp(OPEN, R0, 1)) + .02 : R0 + .3, Math.max(r1, bell ? .3 : .45));
     // the bounding frustum must contain the bell too: near its throat it is simply wider than needed
@@ -647,10 +647,13 @@ function poseFire(dt) {
 
 // ------------------------------------------------------------------ building on the table
 const work = new V3();
-function startBuild(mode) {
+/* want — the lit buttons: these engines will fly; done — those already built in this round.
+   The bell is built cut open (cutB), but it takes off whole: S.cut is the viewer's own choice in flight. */
+function startBuild(mode, want = { [mode]: true }, done = {}) {
+  S.want = want; S.done = done; S.idle = false; S.cut = false; S.out = 0;
   for (const p of [...papers, ...wastes, ...strips, ...tails]) drop(p.obj); drop(bellAsm); strips = []; tails = [];
   S.mode = mode; S.phase = 'build'; S.T = 0; S.L = 0; S.skip = 0; S.lit = 0; S.pw = 0; S.boom = false; S.touchedAlt = false; S.altS = S.alt = 0; S.shake = 0; S.auto = S.climb = false; S.sp = -1; S.fl = S.v = 0; S.on.cone = S.on.bell = false; ENG.cone.w = ENG.bell.w = 0; arc.a = 0;
-  cam.uAz = cam.uEl = 0; cam.zoom = 1; cam.az = cam.el = null; setThr(0); S.want = {}; showAlt();
+  cam.uAz = cam.uEl = 0; cam.zoom = 1; cam.az = cam.el = null; setThr(0); showAlt(); $('fest').classList.remove('go');
   const n = S.n, open = n / 8, bell = mode === 'bell', nextY = c => c.k < n - 1 ? stack[c.k].y : H;
   items = bell ? stack.filter(c => c.k > open).map(c => { const R = c.k / (n - c.k), h = R * c.h; return { k: c.k, f: c.f, R, h, rimY: nextY(c), apexY: nextY(c) - h }; }).reverse()
     : stack.map(c => ({ k: c.k, f: c.f, R: 1, h: c.h, rimY: c.y, apexY: c.y + c.h }));
@@ -664,7 +667,7 @@ function startBuild(mode) {
     items.forEach(c => { const s0 = (c.k - 1) / c.k; for (const [a, b, m, list] of [[s0, 1, matStack, strips], [0, s0, matTail, tails]]) { const p = new Paper(c.f, 0, m, lineStack, c.R, a, b); p.shape(c.f); p.obj.rotation.set(Math.PI, GAP + c.k * 2.4, 0); p.home = p.obj.position.y = c.apexY - H / 2; bellAsm.add(p.obj); list.push(p); } });
     holeR = Math.max(...items.map(c => -(c.apexY + BASE) * c.R * c.f / c.h)) + .04;
   }
-  bench.visible = true; ship.visible = false; table.visible = true; table.position.y = 0; S.fall = 0; S.dimT = S.dim = .5; S.fade = 0; above.constant = .001; first = true; marks();
+  bench.visible = true; ship.visible = false; table.visible = true; table.position.y = bench.position.y = 0; S.lx = S.lv = S.flash = 0; S.fall = 0; S.dimT = S.dim = .5; S.fade = 0; above.constant = .001; first = true; marks();
 }
 function placeWork(c) { const R = c.R, b = S.mode === 'bell'; if (camera.aspect < 1) work.set(.35, 0, b ? 1.2 + R : 2.2); else work.set(b ? 1.25 + R : 2.3, 0, .35); }
 function edgePoint(apex, g, c, a, s) { const b = a - GAP; return new V3(apex.x + s * g * Math.cos(b), apex.y - s * c + .004, apex.z + s * g * Math.sin(b)); }
@@ -718,43 +721,61 @@ function poseBuild() {
 }
 
 // ------------------------------------------------------------------ launch: the paper engine leaves the table
+function built() {                                                    // one engine is ready: build the other lit one, or take off
+  const other = S.mode === 'cone' ? 'bell' : 'cone', skip = S.skip;
+  if (S.want[other] && !S.done[other]) { startBuild(other, S.want, { ...S.done, [S.mode]: true }); S.skip = skip; } else startLaunch();
+}
+function clearTable() { S.idle = true; S.want = {}; S.done = {}; S.T = 0; S.skip = 0; S.fade = 0; marks(); }
+/* The real order of things: the engine catches (a third of the thrust), in half a second it slams to the full,
+   for a second the clamps hold it — the fire spreads over the table — and then they let go. */
+const SLAM = .5, HOLD = 1.75, igniting = t => t < SLAM ? .3 * sstep(0, .12, t) + .03 * Math.sin(t * 60) : lerp(.3, 1, sstep(SLAM, SLAM + .28, t));
 const LAUNCH = 6.2, FIRE = 2.1, C0 = new V3(), CENTER = new V3(0, 3, 0);
 const Qt = new THREE.Quaternion(), Q = ship.quaternion, DOWN = new THREE.Quaternion().setFromAxisAngle(new V3(1, 0, 0), Math.PI);
 function startLaunch() {
   S.phase = 'launch'; S.L = 0; S.skip = 0; S.on[S.mode] = true; ENG[S.mode].w = 1; S.userThr = false; S.auto = S.climb = true; S.fl = S.v = 0; S.sp = -1; S.from = S.thr;
   for (const p of papers) p.obj.visible = false; bellAsm.visible = false; scissors.visible = edges[0].visible = edges[1].visible = hole.visible = false;
-  Q.copy(S.mode === 'bell' ? DOWN : new THREE.Quaternion()); Qt.copy(DOWN); ship.visible = true; first = false; marks();
+  Q.copy(S.mode === 'bell' ? DOWN : new THREE.Quaternion()); Qt.copy(DOWN); ship.visible = true; first = false; const other = S.mode === 'cone' ? 'bell' : 'cone'; if (S.want[other]) pair(other, -4); marks();
 }
 function stepLaunch(dt) {
   S.L += dt; const L = S.L, up = part(L, 0, FIRE - .2), bell = S.mode === 'bell';
-  C0.set(0, H / 2 + (bell ? .01 : 0) + lerp(0, 1.15, up) + .9 * sstep(FIRE + .3, LAUNCH, L) * 1.4, 0); ship.position.copy(C0);
+  C0.set(0, H / 2 + (bell ? .01 : 0) + lerp(0, 1.15, up) + 1.26 * sstep(FIRE + HOLD, LAUNCH, L), 0); ship.position.copy(C0); if (S.boom && !S.loose && !calm) ship.position.add(tmpV.set(Math.random() - .5, Math.random() - .5, Math.random() - .5).multiplyScalar(.045 * S.pw * S.pw));
   if (!bell) Q.setFromAxisAngle(new V3(1, 0, 0), Math.PI * part(L, .25, FIRE - .3));
-  if (L > FIRE && !S.boom) { S.boom = true; S.shake = 1; Snd.boom(); S.lit = 1; spots.forEach(s => { const a = Math.atan2(s.z, s.x) + (Math.random() - .5) * .5, v = 3 + Math.random() * 3; s.v.set(Math.cos(a) * v, 2.6 + Math.random() * 3.4, Math.sin(a) * v); s.w.set(Math.random() * 9 - 4.5, Math.random() * 6 - 3, Math.random() * 9 - 4.5); }); }
+  if (L > FIRE && !S.boom) { S.boom = true; S.slam = S.loose = false; S.shake = .55; S.flash = .45; Snd.boom(.6); buzz([70, 60, 900]); S.lit = 1; spots.forEach(s => { const a = Math.atan2(s.z, s.x) + (Math.random() - .5) * .5, v = 3 + Math.random() * 3; s.v.set(Math.cos(a) * v, 2.6 + Math.random() * 3.4, Math.sin(a) * v); s.w.set(Math.random() * 9 - 4.5, Math.random() * 6 - 3, Math.random() * 9 - 4.5); }); }
   if (S.boom) {
     spots.forEach((s, i) => { const o = wastes[i].obj; if (!s.keep || !o.visible) return; s.v.multiplyScalar(Math.exp(-dt * .5)); o.position.addScaledVector(s.v, dt); o.rotation.x += s.w.x * dt; o.rotation.y += s.w.y * dt; o.rotation.z += s.w.z * dt; });
-    above.constant = 1e4; const f = Math.max(0, L - FIRE - .5); table.position.y = -1.4 * f * f - .3 * f; S.dimT = 1;
+    above.constant = 1e4; if (!S.slam && L > FIRE + SLAM + .1 && S.pw > .5) { S.slam = true; S.shake = 1; S.flash = 1; Snd.boom(1); spots.forEach(s => { s.v.multiplyScalar(1.9); s.v.y += 1.5; }); }
+    if (!S.loose && L > FIRE + HOLD) { S.loose = true; S.lv += 6.5 * S.pw * Math.max(ENG.cone.w, ENG.bell.w); S.shake = Math.max(S.shake, .8 * S.pw); }
+    const f = Math.max(0, L - FIRE - HOLD); table.position.y = bench.position.y = -5 * f * f; S.dimT = 1;
   }
   if (L > LAUNCH + 2.5) { bench.visible = false; table.visible = false; goLive(); }
 }
-/* The flight flies itself: the throttle opens slowly to the full, the height follows the thrust, and at 100 km the engine
-   drops to a whisper. A hand on the throttle takes the throttle, a hand on the height takes the height; the rest stays automatic. */
-const RAMP = 17, MINGAS = .12;
+/* The flight flies itself: the throttle slams to the full, the height follows the thrust, and at 100 km the engine
+   is cut to a whisper at once. A hand on the throttle takes the throttle, a hand on the height takes the height; the rest stays automatic. */
+const MINGAS = .12;
+const flying = () => S.on.cone || S.on.bell;
 function flight(dt) {
+  if (!flying()) { S.v *= Math.exp(-dt); return; }                     // both engines are switched off: the flight waits
   if (!S.auto) return;
   if (!S.boom) { if (!S.hold && !S.userThr) setThr(S.from * (1 - sstep(0, FIRE - .4, S.L))); return; }
   S.fl += dt; const mine = !S.hold && !S.userThr;
   if (S.sp < 0) {
-    if (mine) setThr(lerp(MINGAS, 1, Math.pow(clamp(S.fl / RAMP), 1.25)));
-    if (S.climb) { S.v += (5.6 * Math.pow(S.pw, 1.3) - S.v) * (1 - Math.exp(-dt / 5)); setAlt(S.alt + S.v * dt); if (S.alt >= 100) { S.climb = false; S.sp = 0; S.userThr = false; S.from = S.thr; cheer(); } }
-  } else { S.sp += dt; if (mine) setThr(lerp(Math.max(S.from, MINGAS), MINGAS, sstep(1.4, 5.4, S.sp))); if (S.sp > 15) S.auto = false; }
+    if (mine) setThr(igniting(S.fl));
+    if (S.climb && S.fl > HOLD) { S.v += (6 * Math.pow(S.pw, 1.3) - S.v) * (1 - Math.exp(-dt / 3.2)); setAlt(S.alt + S.v * dt); if (S.alt >= 100) { S.climb = false; S.sp = 0; S.userThr = false; S.from = S.thr; cheer(); } }
+  } else { S.sp += dt; if (mine) setThr(lerp(Math.max(S.from, MINGAS), MINGAS, sstep(.5, .95, S.sp))); if (S.sp > 15) S.auto = false; }
 }
 const party = () => S.sp < 0 ? 0 : sstep(0, .5, S.sp) * (1 - sstep(10, 14.5, S.sp));
-function goLive() { S.phase = 'live'; S.lit = 1; for (const k of ['cone', 'bell']) if (S.want && S.want[k] && !S.on[k]) pair(k); S.want = {}; hint(); marks(); }
+function goLive() { S.phase = 'live'; S.lit = 1; hint(); marks(); }
+/* The show goes on by itself: after the cone has been to space, the bell is built and flies too.
+   If the viewer has just touched something, the show waits; if the viewer has pressed an engine button, it is theirs from now on. */
+function tour(dt) {
+  const next = S.tour && S.phase === 'live' && S.sp >= 15 && S.t - S.touch > 20; S.out = next ? S.out + dt : 0;
+  if (S.out > 1.3) { S.tour = false; startBuild('bell'); }
+}
 function skipTo(names) {                                                // straight to the burning engines
   S.phase = 'live'; S.lit = 1; S.fade = 0; S.auto = S.climb = false; S.sp = -1; S.dimT = 1; S.dim = 1; bench.visible = hole.visible = table.visible = false; ship.visible = true; above.constant = 1e4;
   for (const k of ['cone', 'bell']) { S.on[k] = names.includes(k); ENG[k].w = S.on[k] ? 1 : 0; } S.mode = names[0]; ship.position.set(0, H / 2 + 2.41, 0); Q.copy(DOWN); Qt.copy(DOWN); first = true; marks();
 }
-function pair(name) { S.on[name] = true; S.wasBoth = true; Snd.whoosh(); arc.k = 0; arc.a = 1; marks(); }
+function pair(name, k = 0) { S.on[name] = true; Snd.whoosh(); if (S.on.cone && S.on.bell) { S.wasBoth = true; arc.k = k; arc.a = 1; } marks(); }
 
 function poseShip(dt) {
   const both = Math.min(ENG.cone.w, ENG.bell.w);
@@ -770,7 +791,7 @@ function poseShip(dt) {
 }
 const nView = new V3(), axis = new V3(); let opened = 0;
 function poseCut(dt) {                                                   // cut away the half that faces the camera
-  const live = S.phase !== 'build', want = S.cut && (live ? S.phase !== 'launch' || S.L > .6 : S.mode === 'bell') ? 1 : 0; opened += (want - opened) * (1 - Math.exp(-dt * 4));
+  const live = S.phase !== 'build', want = (live ? S.cut : S.cutB && S.mode === 'bell') ? 1 : 0; opened += (want - opened) * (1 - Math.exp(-dt * 4));
   const c = live ? ENG.bell.g.getWorldPosition(tmpV) : tmpV.set(0, 0, 0); axis.set(0, 1, 0); if (live) axis.applyQuaternion(Q);
   nView.copy(camera.position).sub(c); nView.addScaledVector(axis, -nView.dot(axis)); if (nView.lengthSq() < 1e-4) nView.set(0, 0, 1); nView.normalize();
   cutPlane.normal.copy(nView).negate(); cutPlane.constant = nView.dot(c) + (1 - opened) * 1.6 + .0005;
@@ -795,11 +816,36 @@ confetti.frustumCulled = false; scene.add(confetti);
 const conf = Array.from({ length: CONF }, () => ({ p: new V3(Math.random(), Math.random(), Math.random()).multiplyScalar(BOX * .7), r: new THREE.Euler(Math.random() * 6, Math.random() * 6, 0), w: 2 + Math.random() * 5, s: .6 + Math.random() }));
 const exhaust = new V3(0, -1, 0), scl = new V3(), qq = new THREE.Quaternion();
 function poseSpeed(dt) {
-  exhaust.set(0, 1, 0).applyQuaternion(Q); const v = S.lit * (S.pw < .01 ? 0 : .8 + 24 * S.pw * S.pw) * (S.phase === 'launch' ? sstep(FIRE + .4, LAUNCH, S.L) : S.phase === 'build' ? 0 : 1) * (calm ? .3 : 1);
+  exhaust.set(0, 1, 0).applyQuaternion(Q); const v = S.lit * (S.pw < .01 ? 0 : .8 + 24 * S.pw * S.pw) * (S.phase === 'launch' ? sstep(FIRE + HOLD, FIRE + HOLD + 1.2, S.L) : S.phase === 'build' ? 0 : 1) * (calm ? .3 : 1) * Math.max(ENG.cone.w, ENG.bell.w);
   flow.addScaledVector(exhaust, v * dt); for (const k of 'xyz') flow[k] = ((flow[k] % (BOX * 100)) + BOX * 100) % (BOX * 100);
   const u = streak.material.uniforms, air = Math.exp(-S.altS / 16); u.uVel.value.copy(exhaust).multiplyScalar(-.02 - v * .035); u.uC.value.copy(ship.position); u.uA.value = clamp(v / 9) * lerp(.10, .07, air); u.uCol.value.setRGB(lerp(.55, .95, air), lerp(.75, .8, air), lerp(1.1, .8, air)); streak.visible = v > 0;
   const feast = party(); S.joy += (Math.max(feast, S.lit && S.pw > .93 && S.phase !== 'build' && !(S.auto && !S.userThr) ? .45 : 0) - S.joy) * (1 - Math.exp(-dt * (S.pw > .93 || feast > .5 ? 1.8 : 1.1))); confetti.visible = S.joy > .01 && !calm;
   if (confetti.visible) { const B = BOX * .7; conf.forEach((c, i) => { c.p.addScaledVector(exhaust, (v * .42 * (1 - .8 * feast) + .5 * feast) * dt); for (const k of 'xyz') c.p[k] = ((c.p[k] % B) + B) % B; c.r.x += c.w * dt; c.r.y += c.w * .6 * dt; tmpV.copy(c.p).addScalar(-B / 2); const near = sstep(1.5, 3, tmpV.length()) * sstep(B / 2, B / 2.6, Math.max(Math.abs(tmpV.x), Math.abs(tmpV.y), Math.abs(tmpV.z))); tmpM.compose(tmpV.add(ship.position), qq.setFromEuler(c.r), scl.setScalar(Math.max(1e-4, c.s * S.joy * (1 + .8 * feast) * near))); confetti.setMatrixAt(i, tmpM); }); confetti.instanceMatrix.needsUpdate = true; }
+}
+
+// ------------------------------------------------------------------ the push: a jump of the thrust throws the engine ahead of the camera, the camera catches up
+const buzz = p => { if (!calm && Snd.on && navigator.vibrate) try { navigator.vibrate(p); } catch (e) { } };
+const shipV = new V3();
+function stepPush(dt) {
+  const any = Math.max(ENG.cone.w, ENG.bell.w), d = (S.pw - S.pw0) * any * S.lit; S.pw0 = S.pw;
+  if (S.phase === 'live' || S.loose) S.lv += d * (d > 0 ? 3.4 : 1.8);
+  S.lv += (-3.24 * S.lx - 3.6 * S.lv) * dt; S.lx += S.lv * dt; S.flash *= Math.exp(-dt * 4.5);
+  const u = mixPass.uniforms, soft = calm ? .2 : 1; u.uFlash.value = S.flash * soft; u.uPush.value = calm ? 0 : clamp(Math.abs(S.lx) * .75 + S.shake * S.shake * .35); shipV.copy(ship.position).project(camera); u.uAt.value.set(shipV.x * .5 + .5, shipV.y * .5 + .5);
+  // the throttle itself trembles in its rail
+  const t = S.hold || calm || S.paused ? 0 : S.lit * any * S.pw * S.pw * (S.phase === 'build' ? 0 : 1) * (.35 + 1.1 * Math.exp(-S.altS / 14)) + S.shake * 2.5 * S.lit; $('thr').style.transform = t > .05 ? `translate(${((Math.random() - .5) * 2.4 * t).toFixed(2)}px,${((Math.random() - .5) * 2.4 * t).toFixed(2)}px)` : '';
+}
+// the fire that hits the table and runs over it
+const splash = new THREE.Mesh(new THREE.CircleGeometry(4.5, 96).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uNoise: { value: noise3 }, uT: { value: 0 }, uP: { value: 0 }, uF: { value: 0 } },
+  vertexShader: 'varying vec2 vP; void main(){ vP = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+  fragmentShader: `precision highp sampler3D; varying vec2 vP; uniform sampler3D uNoise; uniform float uT, uP, uF; ${HEAT}
+    void main(){ float r = length(vP); vec2 d = vP / max(r, .001);
+      float n = texture(uNoise, vec3(d * .9, r * .22 - uT * 1.7)).r * .6 + texture(uNoise, vec3(d * 2.3 + .4, r * .5 - uT * 2.6)).r * .4;
+      float front = smoothstep(uF, uF - 1.1, r + (n - .5) * 1.6), a = front * smoothstep(4.5, 3.2, r) * (exp(-r * 1.1) * 2.2 + .5 * exp(-r * .35) * smoothstep(.38, .72, n));
+      gl_FragColor = vec4(heat(clamp(.95 - r * .17 + (n - .5) * .6, .46, .95)) * a * uP, 1.); }` }));
+splash.position.y = .014; splash.visible = false; table.add(splash);
+function poseSplash() {
+  const t = S.L - FIRE, gap = ship.position.y - H / 2 - table.position.y, on = S.phase === 'launch' && t > .05 && table.visible, u = splash.material.uniforms;
+  const p = on ? S.lit * S.pw * Math.max(ENG.cone.w, ENG.bell.w) * Math.exp(-Math.max(0, gap - 1.3) * .45) : 0; splash.visible = p > .01; u.uP.value = 1.5 * p; u.uF.value = 1 + 9 * Math.max(0, t - .1); u.uT.value = S.t % 1000;
 }
 
 // ------------------------------------------------------------------ camera: frames whatever is going on, the user turns and zooms on top of that
@@ -807,15 +853,16 @@ const cam = { pw: .5, az: null, el: null, uAz: 0, uEl: 0, zoom: 1, goal: new V3(
 const Xc = new V3(), Yc = new V3(), Zc = new V3(), goal = new V3(), qv = new V3(); let first = true;
 const pads = { r: 0, b: 0, t: 0 };
 function stepCam(dt) {
-  const live = S.phase === 'live' || S.phase === 'title' || (S.phase === 'launch' && S.L > FIRE + .2), noz = S.mode === 'bell', pts = [];
+  camera.fov = 32;
+  const live = S.phase === 'live' || S.phase === 'title' || (S.phase === 'launch' && S.L > FIRE + HOLD), noz = S.mode === 'bell', pts = [];
   const ring = (x, y, z, r) => { for (let a = 0; a < 6.28; a += .785) pts.push([x + r * Math.cos(a), y, z + r * Math.sin(a)]); };
   let az = .16, el = .42, ext = 4;
   if (live) {
     cam.lag.lerp(exhaust, 1 - Math.exp(-dt * 1.6)); cam.pw = first ? S.pw : cam.pw + (S.pw - cam.pw) * (1 - Math.exp(-dt * 1.2)); az = .3; el = S.phase === 'title' ? .02 : .07; ext = 4; const both = Math.min(ENG.cone.w, ENG.bell.w), ax = tmpV2.set(1, 0, 0).applyQuaternion(Q).clone(), tall = camera.aspect < .8;
-    for (const s of both > .02 ? [-1, 1] : [0]) for (const [d, r] of [[-H / 2 - .5, .8], [H / 2, 1.05], [H / 2 + (tall ? 2.6 : 1.9) + 3.1 * cam.pw, .75]]) {
+    for (const s of both > .02 ? [-1, 1] : [0]) for (const [d, r] of [[-H / 2 - .5, .8], [H / 2, 1.05], [H / 2 + (tall ? 2.6 : 1.9) + 2.3 * cam.pw, .75]]) {
       const c = [0, 1, 2].map(i => ship.position.getComponent(i) + ax.getComponent(i) * s * SEP * both + cam.lag.getComponent(i) * d); for (const [x, y, z] of [[r, 0, 0], [-r, 0, 0], [0, r, 0], [0, -r, 0], [0, 0, r], [0, 0, -r]]) pts.push([c[0] + x, c[1] + y, c[2] + z]);
     }
-  } else if (S.phase === 'launch') { ring(0, 0, 0, 1.2); ring(0, H + 1.7, 0, 1.1); el = .2; ext = H + 2; cam.lag.set(0, -1, 0); }
+  } else if (S.phase === 'launch') { const two = 1.3 * Math.min(ENG.cone.w, ENG.bell.w); ring(0, 0, 0, 1.2 + two + (S.boom ? 1 : 0)); ring(0, H + 1.7, 0, 1.1 + two); el = .2; ext = H + 2; cam.lag.set(0, -1, 0); }
   else {
     const i = Math.min(Math.floor(S.T), M - 1), c = items[i], p = S.T - i;
     if (noz && S.T >= M) { const r = S.T - M < .72 ? rise() + H : H + .4; ring(0, 0, 0, 1); ring(0, r, 0, 1); el = .24; ext = r + 1; }
@@ -842,8 +889,11 @@ function stepCam(dt) {
   }
   cam.goal.lerp(goal, k); cam.dist = lerp(cam.dist, d, k); first = false; const D = cam.dist * cam.zoom;
   camera.position.copy(cam.goal).addScaledVector(Zc, D);
-  S.shake = Math.max(0, S.shake - dt * .8); const sh = calm ? 0 : (S.shake * .05 + S.lit * S.pw * S.pw * .007 * (.25 + .75 * Math.exp(-S.altS / 16))) * D * .1; tmpV.set((Math.random() - .5) * sh, (Math.random() - .5) * sh, 0);
-  camera.up.set(0, 1, 0); camera.lookAt(cam.goal); camera.position.addScaledVector(Xc, tmpV.x).addScaledVector(Yc, tmpV.y);
+  // the roar shakes the camera: hardest in the clamps, then where the air is still thick and the speed already high, and almost nothing in the vacuum
+  S.shake = Math.max(0, S.shake - dt * .75); const roar = S.lit * S.pw * S.pw * Math.max(ENG.cone.w, ENG.bell.w), dens = Math.exp(-S.altS / 8), wind = Math.min(1, dens * S.v * S.v * .22);
+  const sh = calm || S.paused ? 0 : (S.shake * S.shake * .16 + roar * (.0025 + .012 * dens + .022 * wind + (S.phase === 'launch' && S.boom && !S.loose ? .03 : 0))) * D * .1; tmpV.set((Math.random() - .5) * sh, (Math.random() - .5) * sh, 0);
+  const lead = calm ? 0 : clamp(S.lx, -.6, 1.7); tmpV2.copy(cam.goal).addScaledVector(exhaust, lead); camera.position.addScaledVector(exhaust, lead);
+  camera.up.set(0, 1, 0); camera.lookAt(tmpV2); camera.position.addScaledVector(Xc, tmpV.x).addScaledVector(Yc, tmpV.y); camera.rotateZ((Math.random() - .5) * sh * .12); camera.fov = 32 + 9 * Math.max(0, lead);
   camera.near = Math.max(.02, D * .01); camera.far = D * 8 + 200; camera.setViewOffset(w, h, pads.r / 2, (pads.b - pads.t) / 2, w, h); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
   const m = Math.max(1, cam.extent / 4), sc = key.shadow.camera, span = cam.extent * 1.1 + .4, cy = S.phase === 'build' ? 0 : ship.position.y;
   key.position.set(-8 * m, cy + 6.5 * m, 4 * m); key.target.position.set(0, cy, 0); key.target.updateMatrixWorld(); rim.position.set(6, cy + 2, -5); table.scale.setScalar(m); table.scale.y = 1;
@@ -922,15 +972,15 @@ const Snd = (() => {
   function thump(f0, f1, len, vol) { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + len * .7); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0005, t + len); o.connect(g); g.connect(out); o.start(t); o.stop(t + len); }
   const snip = v => { const t = ac.currentTime; burst(buf, 3000, .9, .35 * v, .07, 'bandpass', t); burst(buf, 6200, 5, .8 * v, .035, 'bandpass', t + .055); };
   const tap = v => { burst(buf, 420, .8, .6 * v, .09, 'lowpass'); thump(150, 70, .15, .3 * v); };
-  function boom() { if (!live()) return; thump(95, 26, 1.5, 1); burst(pink, 900, .4, 3.2, 1.3, 'lowpass').frequency.exponentialRampToValueAtTime(90, ac.currentTime + 1.2); }
+  function boom(k = 1) { if (!live()) return; thump(95, 26, 1 + k, 1.5 * k); if (k > .8) thump(62, 21, 2.6, 1.6); burst(pink, 500 + 1300 * k, .4, 4.6 * k, 1 + k, 'lowpass').frequency.exponentialRampToValueAtTime(90, ac.currentTime + 1 + .8 * k); }
   function whoosh() { if (!live()) return; const f = burst(pink, 300, .8, 0.0001, 1.2), t = ac.currentTime; f.frequency.exponentialRampToValueAtTime(1500, t + .7); const s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = pink; b.type = 'bandpass'; b.Q.value = .9; b.frequency.setValueAtTime(260, t); b.frequency.exponentialRampToValueAtTime(1500, t + .8); g.gain.setValueAtTime(.0005, t); g.gain.linearRampToValueAtTime(1, t + .5); g.gain.linearRampToValueAtTime(0, t + 1.3); s.connect(b); b.connect(g); g.connect(out); s.start(t, Math.random() * 3, 1.4); }
   function update(b) {
     if (!live()) return; const now = ac.currentTime; set(out.gain, on && S.phase !== 'title' ? (S.paused ? .0 : .8) : 0, .05);
     // fire: more throttle — louder, brighter, higher; less air — duller and quieter; the second engine adds its voice
-    const n = ENG.cone.w + ENG.bell.w, p = S.pw * S.lit * (n > 0 ? 1 : 0), a = Math.exp(-S.altS / 13), v = Math.pow(p, 1.35) * 1.8 * Math.sqrt(Math.max(1, n));
+    const n = ENG.cone.w + ENG.bell.w, p = S.pw * S.lit * (n > 0 ? 1 : 0), a = Math.exp(-S.altS / 13), v = Math.pow(p, 1.35) * 1.8 * (1 - .62 * a) * Math.sqrt(Math.max(1, n));     // near the ground there is room left for the blow
     set(low.g.gain, v * (.25 + 4.2 * a)); set(low.f.frequency, 70 + 130 * p); set(mid.g.gain, v * 2.1 * a * (.35 + p)); set(mid.f.frequency, 260 + 1500 * p * p); set(hiss.g.gain, v * p * .26 * a); set(hiss.f.frequency, 1500 + 2600 * p);
     set(hum.gain, Math.pow(p, .7) * (.05 + .24 * (1 - a)), .15); hum.o.forEach(([o, f]) => set(o.frequency, f * (.72 + .5 * p), .12));
-    if (p > .55 && a > .05 && Math.random() < (p - .5) * .5) burst(pink, 300 + Math.random() * 900, .7, (.5 + Math.random()) * a * p, .05 + Math.random() * .06);        // crackle
+    if (p > .55 && a > .05 && Math.random() < (p - .5) * .9) burst(pink, 260 + Math.random() * 1100, .7, (.6 + 1.7 * Math.random() ** 2) * a * p, .05 + Math.random() * .07);        // crackle
     // paper and scissors
     if (S.phase === 'build' && b && !S.paused) {
       const q = b.fin ? S.T - M : b.p, h = (x, y) => q > x && q < y ? Math.sin(Math.PI * (q - x) / (y - x)) : 0, sm = S.n > 16 ? .5 : 1;
@@ -948,36 +998,37 @@ const Snd = (() => {
   }
   const toggle = () => { on = !on; return on; };
   document.addEventListener('visibilitychange', () => { if (ac) document.hidden ? ac.suspend() : ac.resume(); });
-  return { init, update, chord, boom, whoosh, toggle, get ctx() { return ac; }, get out() { return out; }, get end() { return end; } };
+  return { init, update, chord, boom, whoosh, toggle, get ctx() { return ac; }, get on() { return on; }, get out() { return out; }, get end() { return end; } };
 })();
 for (const n of ['pointerup', 'keydown']) addEventListener(n, () => Snd.init());
 
 // ------------------------------------------------------------------ buttons
 const tog = (id, on) => { $(id).classList.toggle('on', !!on); $(id).setAttribute('aria-pressed', !!on); };
 function marks() {
-  const live = S.phase === 'live', lit = live && S.lit; tog('bCone', live || S.phase === 'launch' ? S.on.cone || (S.want && S.want.cone) : S.mode === 'cone'); tog('bBell', live || S.phase === 'launch' ? S.on.bell || (S.want && S.want.bell) : S.mode === 'bell');
-  $('bCone').classList.toggle('call', !!lit && !S.on.cone && !S.wasBoth); $('bBell').classList.toggle('call', !!lit && !S.on.bell && !S.wasBoth);
+  const live = S.phase === 'live', table = S.phase === 'build', lit = table ? S.want : S.on, bell = table ? S.mode === 'bell' && !S.idle : S.on.bell; tog('bCone', lit.cone); tog('bBell', lit.bell);
+  $('bCone').classList.toggle('call', live && !S.on.cone && S.on.bell && !S.wasBoth); $('bBell').classList.toggle('call', live && !S.on.bell && S.on.cone && !S.wasBoth);
+  tog('bCut', table ? S.cutB && bell : S.cut); $('bCut').style.opacity = bell ? 1 : .45; $('bCut').classList.toggle('call', live && S.on.bell && !S.cutSeen);
   $('bSkip').disabled = live; $('bSkip').style.opacity = live ? .35 : 1; $('bArc').style.opacity = live && S.on.cone && S.on.bell ? 1 : .45;
-  document.querySelectorAll('#divs button').forEach(b => b.classList.toggle('on', +b.dataset.n === S.n)); tog('bCut', S.cut); tog('bOrbit', S.orbit); $('bPlay').textContent = S.paused ? '▶' : '❚❚';
+  document.querySelectorAll('#divs button').forEach(b => b.classList.toggle('on', +b.dataset.n === S.n)); tog('bOrbit', S.orbit); $('bPlay').textContent = S.paused ? '▶' : '❚❚';
 }
-/* One engine at a time is built from paper up to the fire. While one burns, the other button brings the second engine in,
-   already burning at the same throttle; pressing a button of a burning pair takes that engine away. */
+/* Both engine buttons are plain switches: press — on, press again — off, each on its own.
+   On the table a lit button means «this one will fly» (two lit — they are built one after the other); in flight the engine comes and goes at once. */
 function press(name) {
-  Snd.init(); pause(false); const other = name === 'cone' ? 'bell' : 'cone';
-  if (S.phase === 'live' && S.thr > .01) { if (!S.on[name]) pair(name); else if (S.on[other]) { S.on[name] = false; S.mode = other; arc.a = 0; Snd.whoosh(); marks(); } return; }
-  if (S.phase === 'launch' && name !== S.mode) { S.want = { [name]: !(S.want && S.want[name]) }; marks(); return; }
-  if (S.phase === 'build' && name === S.mode) return; if (S.phase === 'launch') return;
-  startBuild(name);
+  Snd.init(); pause(false); S.tour = false; const other = name === 'cone' ? 'bell' : 'cone';
+  if (S.phase !== 'build') { if (!S.on[name]) pair(name); else { S.on[name] = false; arc.a = 0; Snd.whoosh(); marks(); } return; }
+  if (S.idle) { startBuild(name); return; }
+  S.want[name] = !S.want[name]; if (name !== S.mode || S.want[name]) { marks(); return; }
+  if (S.want[other]) startBuild(other); else clearTable();              // the one on the table is switched off
 }
 $('bCone').onclick = () => press('cone'); $('bBell').onclick = () => press('bell');
 function pause(p = !S.paused) { S.paused = p; $('bPlay').textContent = p ? '▶' : '❚❚'; }
 $('bPlay').onclick = () => pause();
-$('bRestart').onclick = () => { pause(false); startBuild(S.phase === 'live' && !S.on[S.mode] ? (S.on.cone ? 'cone' : 'bell') : S.mode); };
+$('bRestart').onclick = () => { pause(false); if (S.phase === 'build') { if (S.idle) startBuild(S.mode); else startBuild(S.mode, S.want, S.done); return; } const on = ['cone', 'bell'].filter(k => S.on[k]); if (!on.length) on.push(S.mode); startBuild(on[0], Object.fromEntries(on.map(k => [k, true]))); };
 $('bSkip').onclick = () => { pause(false); S.skip = 1; };
 $('bSet').onclick = () => { const on = document.body.classList.toggle('sets'); tog('bSet', on); $('bSet').setAttribute('aria-expanded', on); };
-$('divs').onclick = e => { const b = e.target.closest('button'); if (!b || +b.dataset.n === S.n) return; const built = S.phase === 'build'; if (S.phase === 'launch') goLive(); setN(+b.dataset.n); if (built) startBuild(S.mode); else { bench.visible = table.visible = false; } marks(); };
-$('bCut').onclick = () => { S.cut = !S.cut; marks(); };
-$('bArc').onclick = () => { if (S.phase !== 'live') return; if (!(S.on.cone && S.on.bell)) { if (S.thr > .01) { if (!S.on.cone) pair('cone'); else pair('bell'); } } else { arc.k = 0; arc.a = 1; } };
+$('divs').onclick = e => { const b = e.target.closest('button'); if (!b || +b.dataset.n === S.n) return; const onTable = S.phase === 'build'; if (S.phase === 'launch') goLive(); setN(+b.dataset.n); if (onTable) { if (!S.idle) startBuild(S.mode, S.want, S.done); } else { bench.visible = table.visible = false; } marks(); };
+$('bCut').onclick = () => { if (S.phase === 'build') S.cutB = !S.cutB; else { S.cut = !S.cut; S.cutSeen = true; } marks(); };
+$('bArc').onclick = () => { if (S.phase !== 'live') return; if (!(S.on.cone && S.on.bell)) { S.tour = false; for (const k of ['cone', 'bell']) if (!S.on[k]) pair(k); } else { arc.k = 0; arc.a = 1; } };
 $('bOrbit').onclick = () => { S.orbit = !S.orbit; marks(); };
 $('btnSound').onclick = () => { Snd.init(); const on = Snd.toggle(); $('btnSound').textContent = on ? '🔊' : '🔇'; $('btnSound').setAttribute('aria-pressed', on); };
 const hideUI = () => tog('eye', document.body.classList.toggle('hide')); $('eye').onclick = hideUI;
@@ -1000,7 +1051,8 @@ $('btnHome').onclick = () => {
   location.href = 'https://basereal-os.dev/';
 };
 let hintT = 0; function hint() { if (S.hinted) return; S.hinted = true; $('hint').classList.remove('gone'); clearTimeout(hintT); hintT = setTimeout(() => $('hint').classList.add('gone'), 14000); }
-function start() { if (S.phase !== 'title') return; Snd.init(); $('title').classList.add('off'); $('title').inert = true; document.body.classList.remove('title'); startBuild('cone'); $('btnStart').blur(); }
+function start() { if (S.phase !== 'title') return; Snd.init(); $('title').classList.add('off'); $('title').inert = true; document.body.classList.remove('title'); S.tour = true; startBuild('cone'); $('btnStart').blur(); }
+for (const n of ['pointerdown', 'pointerup', 'keydown', 'wheel', 'input']) addEventListener(n, () => { S.touch = S.t; }, { capture: true, passive: true });
 $('btnStart').onclick = start;
 
 // ------------------------------------------------------------------ languages: EN · DE · IT · ES · RO · UA · TT · RU
@@ -1008,37 +1060,37 @@ const I18N = {
   en: { alt: 'height', prs: 'air pressure', space: 'We are in space!', sSpace: '100 km. Outside it is silent: sound has nothing to travel through. The engine whispers.', title: 'Paper · Fire · BaseReal-OS', h1: 'Paper · Fire', lead: 'Scissors, a few paper circles — and a rocket engine.', start: 'Cut', note: 'Sound starts after the click. The throttle on the right drives everything: first the scissors, then the fire.',
     cone: 'Cone', bell: 'Bell', gas: 'throttle', air: 'air', vac: 'vacuum', km: 'km', cut: 'Cutaway', arc: 'Arc', thC: 'cone thrust', thB: 'bell thrust', est: 'of a perfect engine in vacuum, no friction; ≈ estimate',
     hint: 'drag — point the engine · two fingers / right button — camera · pinch / wheel — zoom · double tap — reset',
-    sCut: 'Cutting # out of the circle', sAway: 'The wedge goes aside', sRoll: 'The edges meet — a cone', sFirst: 'The first cone takes its place', sPut: 'Over the previous one', sHole: 'Point down, into the hole in the table', sIn: 'Inside the previous one', sLift: 'Lifting it out: the tails stick out below', sTrim: 'Trimming the tails — the throat opens', sFlip: 'Turning it over, wide end down', sReady: 'Ready…', sFire: 'Ignition!', sOut: 'The fire is out. Push the throttle.',
+    sCut: 'Cutting # out of the circle', sAway: 'The wedge goes aside', sRoll: 'The edges meet — a cone', sFirst: 'The first cone takes its place', sPut: 'Over the previous one', sHole: 'Point down, into the hole in the table', sIn: 'Inside the previous one', sLift: 'Lifting it out: the tails stick out below', sTrim: 'Trimming the tails — the throat opens', sFlip: 'Turning it over, wide end down', sReady: 'Ready…', sFire: 'Ignition!', sNone: 'Choose an engine: the cone, the bell — or both.', sOut: 'The fire is out. Push the throttle.',
     lCone: 'The gas runs along the outside of the paper. Air squeezes the jet from outside; the higher you go, the wider it spreads.', lBell: 'The wall holds the jet. In thick air at low throttle it tears off the paper; in vacuum it opens wide.', lBoth: 'One arc, two engines. Move from air to vacuum and watch the jets change.', lArc: 'It is the same arc: slide it over and it fits the bell.',
     tCone: 'Cone: gas outside', tBell: 'Bell: gas inside', tPlay: 'Pause (space)', tRestart: 'Build again from the first circle', tSkip: 'Skip to ignition', tSet: 'Settings', tN: 'Divide the circle by', tCut: 'Cut the bell open towards you', tArc: 'Compare the arcs of the two engines', tOrbit: 'Slow camera orbit', tFull: 'Full screen (F)', tEye: 'Leave only the throttle (H)', tSound: 'Sound (M)', home: 'Back to the site', err: 'This demo needs WebGL 2 and an internet connection.' },
   de: { alt: 'Höhe', prs: 'Luftdruck', space: 'Wir sind im Weltraum!', sSpace: '100 km. Draußen ist es still: Der Schall hat nichts, worin er sich ausbreiten kann. Das Triebwerk flüstert.', title: 'Papier · Feuer · BaseReal-OS', h1: 'Papier · Feuer', lead: 'Eine Schere, ein paar Papierkreise — und ein Raketentriebwerk.', start: 'Schneiden', note: 'Der Ton startet nach dem Klick. Der Gashebel rechts treibt alles an: erst die Schere, dann das Feuer.',
     cone: 'Kegel', bell: 'Glocke', gas: 'Schub', air: 'Luft', vac: 'Vakuum', km: 'km', cut: 'Schnitt', arc: 'Bogen', thC: 'Schub Kegel', thB: 'Schub Glocke', est: 'eines perfekten Triebwerks im Vakuum, ohne Reibung; ≈ Schätzung',
     hint: 'ziehen — Triebwerk richten · zwei Finger / rechte Taste — Kamera · zwei Finger / Rad — Zoom · Doppeltipp — zurück',
-    sCut: '# des Kreises wird ausgeschnitten', sAway: 'Der Keil kommt beiseite', sRoll: 'Die Kanten treffen sich — ein Kegel', sFirst: 'Der erste Kegel kommt an seinen Platz', sPut: 'Über den vorigen', sHole: 'Spitze nach unten, ins Loch im Tisch', sIn: 'In den vorigen hinein', sLift: 'Herausheben: unten ragen die Spitzen heraus', sTrim: 'Die Spitzen ab — der Hals öffnet sich', sFlip: 'Umdrehen, weite Seite nach unten', sReady: 'Bereit…', sFire: 'Zündung!', sOut: 'Das Feuer ist aus. Gib Schub.',
+    sCut: '# des Kreises wird ausgeschnitten', sAway: 'Der Keil kommt beiseite', sRoll: 'Die Kanten treffen sich — ein Kegel', sFirst: 'Der erste Kegel kommt an seinen Platz', sPut: 'Über den vorigen', sHole: 'Spitze nach unten, ins Loch im Tisch', sIn: 'In den vorigen hinein', sLift: 'Herausheben: unten ragen die Spitzen heraus', sTrim: 'Die Spitzen ab — der Hals öffnet sich', sFlip: 'Umdrehen, weite Seite nach unten', sReady: 'Bereit…', sFire: 'Zündung!', sNone: 'Wähle ein Triebwerk: Kegel, Glocke — oder beide.', sOut: 'Das Feuer ist aus. Gib Schub.',
     lCone: 'Das Gas strömt außen am Papier entlang. Die Luft drückt den Strahl zusammen; je höher, desto breiter wird er.', lBell: 'Die Wand hält den Strahl. In dichter Luft bei wenig Schub löst er sich vom Papier, im Vakuum öffnet er sich weit.', lBoth: 'Ein Bogen, zwei Triebwerke. Geh von der Luft ins Vakuum und sieh, wie sich die Strahlen ändern.', lArc: 'Es ist derselbe Bogen: verschoben passt er auf die Glocke.',
     tCone: 'Kegel: Gas außen', tBell: 'Glocke: Gas innen', tPlay: 'Pause (Leertaste)', tRestart: 'Noch einmal vom ersten Kreis an', tSkip: 'Zur Zündung springen', tSet: 'Einstellungen', tN: 'Kreis teilen durch', tCut: 'Glocke zu dir hin aufschneiden', tArc: 'Bögen der beiden Triebwerke vergleichen', tOrbit: 'Langsamer Kameraflug', tFull: 'Vollbild (F)', tEye: 'Nur den Gashebel zeigen (H)', tSound: 'Ton (M)', home: 'Zurück zur Website', err: 'Diese Demo braucht WebGL 2 und eine Internetverbindung.' },
   it: { alt: 'quota', prs: 'pressione dell’aria', space: 'Siamo nello spazio!', sSpace: '100 km. Fuori c’è silenzio: il suono non ha dove propagarsi. Il motore sussurra.', title: 'Carta · Fuoco · BaseReal-OS', h1: 'Carta · Fuoco', lead: 'Un paio di forbici, qualche cerchio di carta — e un motore a razzo.', start: 'Taglia', note: 'Il suono parte dopo il clic. La leva a destra muove tutto: prima le forbici, poi il fuoco.',
     cone: 'Cono', bell: 'Campana', gas: 'spinta', air: 'aria', vac: 'vuoto', km: 'km', cut: 'Sezione', arc: 'Arco', thC: 'spinta cono', thB: 'spinta campana', est: 'di un motore perfetto nel vuoto, senza attrito; ≈ stima',
     hint: 'trascina — orienta il motore · due dita / tasto destro — camera · pizzica / rotella — zoom · doppio tocco — ripristina',
-    sCut: 'Tagliamo # del cerchio', sAway: 'Lo spicchio va da parte', sRoll: 'I bordi si uniscono — un cono', sFirst: 'Il primo cono va al suo posto', sPut: 'Sopra il precedente', sHole: 'Punta in giù, nel foro del tavolo', sIn: 'Dentro il precedente', sLift: 'Lo solleviamo: sotto sporgono le code', sTrim: 'Via le code — si apre la gola', sFlip: 'Lo capovolgiamo, bocca in giù', sReady: 'Pronti…', sFire: 'Accensione!', sOut: 'Il fuoco è spento. Dai spinta.',
+    sCut: 'Tagliamo # del cerchio', sAway: 'Lo spicchio va da parte', sRoll: 'I bordi si uniscono — un cono', sFirst: 'Il primo cono va al suo posto', sPut: 'Sopra il precedente', sHole: 'Punta in giù, nel foro del tavolo', sIn: 'Dentro il precedente', sLift: 'Lo solleviamo: sotto sporgono le code', sTrim: 'Via le code — si apre la gola', sFlip: 'Lo capovolgiamo, bocca in giù', sReady: 'Pronti…', sFire: 'Accensione!', sNone: 'Scegli un motore: il cono, la campana — o tutti e due.', sOut: 'Il fuoco è spento. Dai spinta.',
     lCone: 'Il gas corre fuori, lungo la carta. L’aria stringe il getto da fuori; più in alto sali, più si allarga.', lBell: 'La parete tiene il getto. Nell’aria densa, a bassa spinta, si stacca dalla carta; nel vuoto si apre.', lBoth: 'Un arco, due motori. Passa dall’aria al vuoto e guarda come cambiano i getti.', lArc: 'È lo stesso arco: spostalo e combacia con la campana.',
     tCone: 'Cono: gas all’esterno', tBell: 'Campana: gas all’interno', tPlay: 'Pausa (spazio)', tRestart: 'Di nuovo dal primo cerchio', tSkip: 'Vai all’accensione', tSet: 'Impostazioni', tN: 'Dividi il cerchio per', tCut: 'Apri la campana verso di te', tArc: 'Confronta gli archi dei due motori', tOrbit: 'Orbita lenta della camera', tFull: 'Schermo intero (F)', tEye: 'Lascia solo la leva (H)', tSound: 'Suono (M)', home: 'Torna al sito', err: 'Questa demo richiede WebGL 2 e una connessione a Internet.' },
   es: { alt: 'altura', prs: 'presión del aire', space: '¡Estamos en el espacio!', sSpace: '100 km. Afuera hay silencio: el sonido no tiene por dónde viajar. El motor susurra.', title: 'Papel · Fuego · BaseReal-OS', h1: 'Papel · Fuego', lead: 'Unas tijeras, unos círculos de papel — y un motor de cohete.', start: 'Cortar', note: 'El sonido empieza tras el clic. La palanca de la derecha lo mueve todo: primero las tijeras, luego el fuego.',
     cone: 'Cono', bell: 'Campana', gas: 'empuje', air: 'aire', vac: 'vacío', km: 'km', cut: 'Corte', arc: 'Arco', thC: 'empuje cono', thB: 'empuje campana', est: 'de un motor perfecto en el vacío, sin fricción; ≈ estimación',
     hint: 'arrastra — orienta el motor · dos dedos / botón derecho — cámara · pellizco / rueda — zoom · doble toque — restablecer',
-    sCut: 'Cortamos # del círculo', sAway: 'La cuña, a un lado', sRoll: 'Los bordes se juntan — un cono', sFirst: 'El primer cono ocupa su sitio', sPut: 'Encima del anterior', sHole: 'Con la punta abajo, en el agujero de la mesa', sIn: 'Dentro del anterior', sLift: 'Lo sacamos: abajo asoman las colas', sTrim: 'Cortamos las colas — se abre la garganta', sFlip: 'Le damos la vuelta, boca abajo', sReady: 'Listos…', sFire: '¡Ignición!', sOut: 'El fuego se apagó. Dale empuje.',
+    sCut: 'Cortamos # del círculo', sAway: 'La cuña, a un lado', sRoll: 'Los bordes se juntan — un cono', sFirst: 'El primer cono ocupa su sitio', sPut: 'Encima del anterior', sHole: 'Con la punta abajo, en el agujero de la mesa', sIn: 'Dentro del anterior', sLift: 'Lo sacamos: abajo asoman las colas', sTrim: 'Cortamos las colas — se abre la garganta', sFlip: 'Le damos la vuelta, boca abajo', sReady: 'Listos…', sFire: '¡Ignición!', sNone: 'Elige un motor: el cono, la campana — o los dos.', sOut: 'El fuego se apagó. Dale empuje.',
     lCone: 'El gas corre por fuera del papel. El aire aprieta el chorro desde fuera; cuanto más alto, más se abre.', lBell: 'La pared sujeta el chorro. En aire denso y con poco empuje se despega del papel; en el vacío se abre.', lBoth: 'Un arco, dos motores. Pasa del aire al vacío y mira cómo cambian los chorros.', lArc: 'Es el mismo arco: desplázalo y encaja en la campana.',
     tCone: 'Cono: gas por fuera', tBell: 'Campana: gas por dentro', tPlay: 'Pausa (espacio)', tRestart: 'Otra vez desde el primer círculo', tSkip: 'Ir a la ignición', tSet: 'Ajustes', tN: 'Dividir el círculo entre', tCut: 'Abrir la campana hacia ti', tArc: 'Comparar los arcos de los dos motores', tOrbit: 'Órbita lenta de la cámara', tFull: 'Pantalla completa (F)', tEye: 'Dejar solo la palanca (H)', tSound: 'Sonido (M)', home: 'Volver al sitio', err: 'Esta demo necesita WebGL 2 y conexión a internet.' },
   ro: { alt: 'înălțime', prs: 'presiunea aerului', space: 'Suntem în spațiu!', sSpace: '100 km. Afară e liniște: sunetul nu are prin ce călători. Motorul șoptește.', title: 'Hârtie · Foc · BaseReal-OS', h1: 'Hârtie · Foc', lead: 'O foarfecă, câteva cercuri de hârtie — și un motor de rachetă.', start: 'Taie', note: 'Sunetul pornește după clic. Maneta din dreapta mișcă totul: întâi foarfeca, apoi focul.',
     cone: 'Con', bell: 'Clopot', gas: 'tracțiune', air: 'aer', vac: 'vid', km: 'km', cut: 'Secțiune', arc: 'Arc', thC: 'tracțiune con', thB: 'tracțiune clopot', est: 'dintr-un motor perfect în vid, fără frecare; ≈ estimare',
     hint: 'trage — îndreaptă motorul · două degete / butonul drept — camera · ciupire / rotiță — zoom · dublă atingere — revenire',
-    sCut: 'Tăiem # din cerc', sAway: 'Felia merge deoparte', sRoll: 'Marginile se unesc — un con', sFirst: 'Primul con la locul lui', sPut: 'Peste cel dinainte', sHole: 'Cu vârful în jos, în gaura din masă', sIn: 'În interiorul celui dinainte', sLift: 'Îl scoatem: dedesubt ies cozile', sTrim: 'Tăiem cozile — se deschide gâtul', sFlip: 'Îl întoarcem cu gura în jos', sReady: 'Gata…', sFire: 'Aprindere!', sOut: 'Focul s-a stins. Dă-i tracțiune.',
+    sCut: 'Tăiem # din cerc', sAway: 'Felia merge deoparte', sRoll: 'Marginile se unesc — un con', sFirst: 'Primul con la locul lui', sPut: 'Peste cel dinainte', sHole: 'Cu vârful în jos, în gaura din masă', sIn: 'În interiorul celui dinainte', sLift: 'Îl scoatem: dedesubt ies cozile', sTrim: 'Tăiem cozile — se deschide gâtul', sFlip: 'Îl întoarcem cu gura în jos', sReady: 'Gata…', sFire: 'Aprindere!', sNone: 'Alege un motor: conul, clopotul — sau pe amândouă.', sOut: 'Focul s-a stins. Dă-i tracțiune.',
     lCone: 'Gazul curge pe dinafară, de-a lungul hârtiei. Aerul strânge jetul din exterior; cu cât urci, cu atât se lărgește.', lBell: 'Peretele ține jetul. În aer dens, la tracțiune mică, se desprinde de hârtie; în vid se deschide larg.', lBoth: 'Un arc, două motoare. Treci de la aer la vid și privește cum se schimbă jeturile.', lArc: 'Este același arc: mută-l și se potrivește pe clopot.',
     tCone: 'Con: gazul pe dinafară', tBell: 'Clopot: gazul pe dinăuntru', tPlay: 'Pauză (spațiu)', tRestart: 'Din nou, de la primul cerc', tSkip: 'Direct la aprindere', tSet: 'Setări', tN: 'Împarte cercul la', tCut: 'Deschide clopotul spre tine', tArc: 'Compară arcele celor două motoare', tOrbit: 'Orbită lentă a camerei', tFull: 'Ecran complet (F)', tEye: 'Lasă doar maneta (H)', tSound: 'Sunet (M)', home: 'Înapoi la site', err: 'Această demonstrație are nevoie de WebGL 2 și de internet.' },
   uk: { alt: 'висота', prs: 'тиск повітря', space: 'Ми в космосі!', sSpace: '100 км. Зовні тиша: звуку немає в чому йти. Двигун шепоче.', title: 'Папір · Вогонь · BaseReal-OS', h1: 'Папір · Вогонь', lead: 'Ножиці, кілька паперових кругів — і ракетний двигун.', start: 'Різати', note: 'Звук вмикається після кліку. Гашетка праворуч керує всім: спершу ножицями, потім вогнем.',
     cone: 'Конус', bell: 'Дзвін', gas: 'тяга', air: 'повітря', vac: 'вакуум', km: 'км', cut: 'Розріз', arc: 'Дуга', thC: 'тяга конуса', thB: 'тяга дзвона', est: 'від ідеального двигуна у вакуумі, без тертя; ≈ оцінка',
     hint: 'тягни — спрямовуй двигун · два пальці / права кнопка — камера · щипок / коліщатко — масштаб · подвійний дотик — скинути',
-    sCut: 'Вирізаємо # круга', sAway: 'Дольку — вбік', sRoll: 'Краї сходяться — виходить конус', sFirst: 'Перший конус стає на місце', sPut: 'Надягаємо на попередній', sHole: 'Вістрям униз, в отвір стола', sIn: 'Вкладаємо в попередній', sLift: 'Виймаємо: знизу стирчать хвости', sTrim: 'Зрізаємо хвости — відкривається горло', sFlip: 'Перевертаємо розтрубом униз', sReady: 'Готово…', sFire: 'Запалювання!', sOut: 'Вогонь згас. Дай тягу.',
+    sCut: 'Вирізаємо # круга', sAway: 'Дольку — вбік', sRoll: 'Краї сходяться — виходить конус', sFirst: 'Перший конус стає на місце', sPut: 'Надягаємо на попередній', sHole: 'Вістрям униз, в отвір стола', sIn: 'Вкладаємо в попередній', sLift: 'Виймаємо: знизу стирчать хвости', sTrim: 'Зрізаємо хвости — відкривається горло', sFlip: 'Перевертаємо розтрубом униз', sReady: 'Готово…', sFire: 'Запалювання!', sNone: 'Вибери двигун: конус, дзвін — або обидва.', sOut: 'Вогонь згас. Дай тягу.',
     lCone: 'Газ біжить зовні, вздовж паперу. Повітря стискає струмінь ззовні: що вище, то ширше він розкривається.', lBell: 'Струмінь тримає стінка. У густому повітрі на малій тязі він відривається від паперу, у вакуумі розкривається.', lBoth: 'Одна дуга — два двигуни. Веди від повітря до вакууму й дивись, як змінюються струмені.', lArc: 'Дуга та сама: зсунь її — і вона лягає на дзвін.',
     tCone: 'Конус: газ зовні', tBell: 'Дзвін: газ усередині', tPlay: 'Пауза (пробіл)', tRestart: 'Зібрати знову з першого круга', tSkip: 'Одразу до запалювання', tSet: 'Налаштування', tN: 'Ділити круг на', tCut: 'Розкрити дзвін до себе', tArc: 'Порівняти дуги двох двигунів', tOrbit: 'Повільний обліт', tFull: 'Повний екран (F)', tEye: 'Залишити лише гашетку (H)', tSound: 'Звук (M)', home: 'Назад на сайт', err: 'Для цього демо потрібні WebGL 2 та інтернет.' },
   fr: {
@@ -1075,6 +1127,7 @@ const I18N = {
     sFlip: 'On le retourne, bouche en bas',
     sReady: 'Prêts…',
     sFire: 'Allumage !',
+    sNone: 'Choisissez un moteur : le cône, la cloche — ou les deux.',
     sOut: 'Le feu est éteint. Donnez de la poussée.',
     lCone: 'Le gaz file à l’extérieur, le long du papier. L’air serre le jet de l’extérieur ; plus on monte, plus il s’élargit.',
     lBell: 'La paroi tient le jet. Dans l’air dense, à faible poussée, il se décolle du papier ; dans le vide, il s’ouvre.',
@@ -1099,13 +1152,13 @@ const I18N = {
   tt: { alt: 'биеклек', prs: 'һава басымы', space: 'Без космоста!', sSpace: '100 км. Тышта тынлык: тавышка таралыр өчен һава юк. Двигатель пышылдый.', title: 'Кәгазь · Ут · BaseReal-OS', h1: 'Кәгазь · Ут', lead: 'Кайчы, берничә кәгазь түгәрәк — һәм ракета двигателе.', start: 'Кисәргә', note: 'Тавыш басканнан соң кабына. Уң яктагы тоткыч барысын да йөртә: башта кайчыны, аннары утны.',
     cone: 'Конус', bell: 'Кыңгырау', gas: 'этеш', air: 'һава', vac: 'вакуум', km: 'км', cut: 'Киселеш', arc: 'Дуга', thC: 'конус этеше', thB: 'кыңгырау этеше', est: 'вакуумдагы идеаль двигательдән, ышкылусыз; ≈ якынча',
     hint: 'тарт — двигательне юнәлт · ике бармак / уң төймә — камера · чеметү / тәгәрмәч — масштаб · ике тапкыр басу — баштагыча',
-    sCut: 'Түгәрәкнең # өлешен кисәбез', sAway: 'Кисәкне читкә куябыз', sRoll: 'Кырыйлар кушыла — конус килеп чыга', sFirst: 'Беренче конус урынына баса', sPut: 'Алдагысы өстенә кидерәбез', sHole: 'Очы белән аска, өстәлдәге тишеккә', sIn: 'Алдагысы эченә салабыз', sLift: 'Чыгарабыз: аста койрыклар күренә', sTrim: 'Койрыкларны кисәбез — бугаз ачыла', sFlip: 'Киң ягы белән аска әйләндерәбез', sReady: 'Әзер…', sFire: 'Кабыну!', sOut: 'Ут сүнде. Этеш бир.',
+    sCut: 'Түгәрәкнең # өлешен кисәбез', sAway: 'Кисәкне читкә куябыз', sRoll: 'Кырыйлар кушыла — конус килеп чыга', sFirst: 'Беренче конус урынына баса', sPut: 'Алдагысы өстенә кидерәбез', sHole: 'Очы белән аска, өстәлдәге тишеккә', sIn: 'Алдагысы эченә салабыз', sLift: 'Чыгарабыз: аста койрыклар күренә', sTrim: 'Койрыкларны кисәбез — бугаз ачыла', sFlip: 'Киң ягы белән аска әйләндерәбез', sReady: 'Әзер…', sFire: 'Кабыну!', sNone: 'Двигательне сайла: конус, кыңгырау — яки икесе дә.', sOut: 'Ут сүнде. Этеш бир.',
     lCone: 'Газ тыштан, кәгазь буйлап йөгерә. Һава агымны тыштан кыса: биегрәк күтәрелгән саен, ул киңрәк ачыла.', lBell: 'Агымны стена тота. Куе һавада, аз этештә, ул кәгазьдән аерыла, ә вакуумда киң ачыла.', lBoth: 'Бер дуга — ике двигатель. Һавадан вакуумга күчер һәм агымнарның үзгәрүен күзәт.', lArc: 'Дуга шул ук: күчерсәң, кыңгырауга туры килә.',
     tCone: 'Конус: газ тышта', tBell: 'Кыңгырау: газ эчтә', tPlay: 'Туктату (пробел)', tRestart: 'Беренче түгәрәктән яңадан җыярга', tSkip: 'Кабынуга күчәргә', tSet: 'Көйләүләр', tN: 'Түгәрәкне бүләргә', tCut: 'Кыңгырауны үзеңә таба ачарга', tArc: 'Ике двигательнең дугаларын чагыштырырга', tOrbit: 'Камераның әкрен әйләнеше', tFull: 'Тулы экран (F)', tEye: 'Тоткычны гына калдырырга (H)', tSound: 'Тавыш (M)', home: 'Сайтка кайту', err: 'Бу демога WebGL 2 һәм интернет кирәк.' },
   ru: { alt: 'высота', prs: 'давление воздуха', space: 'Мы в космосе!', sSpace: '100 км. Снаружи тишина: звуку не в чем идти. Двигатель шепчет.', title: 'Бумага · Огонь · BaseReal-OS', h1: 'Бумага · Огонь', lead: 'Ножницы, несколько бумажных кругов — и ракетный двигатель.', start: 'Резать', note: 'Звук включается после клика. Гашетка справа управляет всем: сначала ножницами, потом огнём.',
     cone: 'Конус', bell: 'Колокол', gas: 'тяга', air: 'воздух', vac: 'вакуум', km: 'км', cut: 'Разрез', arc: 'Дуга', thC: 'тяга конуса', thB: 'тяга колокола', est: 'от идеального двигателя в вакууме, без трения; ≈ оценка',
     hint: 'тяни — направляй двигатель · два пальца / правая кнопка — камера · щипок / колесо — масштаб · двойное касание — сброс',
-    sCut: 'Вырезаем # круга', sAway: 'Дольку — в сторону', sRoll: 'Края сходятся — получается конус', sFirst: 'Первый конус встаёт на место', sPut: 'Надеваем на предыдущий', sHole: 'Остриём вниз, в отверстие стола', sIn: 'Вкладываем в предыдущий', sLift: 'Вынимаем: снизу торчат хвосты', sTrim: 'Срезаем хвосты — открывается горло', sFlip: 'Переворачиваем раструбом вниз', sReady: 'Готово…', sFire: 'Зажигание!', sOut: 'Огонь погас. Дай тягу.',
+    sCut: 'Вырезаем # круга', sAway: 'Дольку — в сторону', sRoll: 'Края сходятся — получается конус', sFirst: 'Первый конус встаёт на место', sPut: 'Надеваем на предыдущий', sHole: 'Остриём вниз, в отверстие стола', sIn: 'Вкладываем в предыдущий', sLift: 'Вынимаем: снизу торчат хвосты', sTrim: 'Срезаем хвосты — открывается горло', sFlip: 'Переворачиваем раструбом вниз', sReady: 'Готово…', sFire: 'Зажигание!', sNone: 'Выбери двигатель: конус, колокол — или оба.', sOut: 'Огонь погас. Дай тягу.',
     lCone: 'Газ бежит снаружи, вдоль бумаги. Воздух поджимает струю снаружи: чем выше, тем шире она раскрывается.', lBell: 'Струю держит стенка. В плотном воздухе на малой тяге она отрывается от бумаги, в вакууме раскрывается.', lBoth: 'Одна дуга — два двигателя. Веди от воздуха к вакууму и смотри, как меняются струи.', lArc: 'Дуга та же самая: сдвинь её — и она ложится на колокол.',
     tCone: 'Конус: газ снаружи', tBell: 'Колокол: газ внутри', tPlay: 'Пауза (пробел)', tRestart: 'Собрать заново с первого круга', tSkip: 'Сразу к зажиганию', tSet: 'Настройки', tN: 'Круг делим на', tCut: 'Раскрыть колокол к себе', tArc: 'Сравнить дуги двух двигателей', tOrbit: 'Медленный облёт', tFull: 'Весь экран (F)', tEye: 'Оставить только гашетку (H)', tSound: 'Звук (M)', home: 'Назад на сайт', err: 'Для этой демки нужны WebGL 2 и интернет.' }
 };
@@ -1131,10 +1184,10 @@ function tele() {
 }
 function say(b, dt) {
   const d = D(); let s;
-  if (S.phase === 'build') { const c = items[Math.min(b.idx, M - 1)]; s = b.fin ? (b.q < .28 ? d.sLift : b.q < .5 ? d.sTrim : d.sFlip) : b.p < .33 ? d.sCut.replace('#', c.k + '/' + S.n) : b.p < .46 ? d.sAway : b.p < .75 ? d.sRoll : S.mode === 'bell' ? (b.idx ? d.sIn : d.sHole) : b.idx ? d.sPut : d.sFirst; }
-  else if (S.phase === 'launch') s = S.L < FIRE ? d.sReady : d.sFire; else if (S.sp >= 0 && S.sp < 15) s = d.sSpace; else s = S.pw < .01 && S.thr < .01 ? d.sOut : S.on.cone && S.on.bell ? (arc.a > .5 ? d.lArc : d.lBoth) : S.on.cone ? d.lCone : d.lBell;
+  if (S.phase === 'build') { const c = items[Math.min(b.idx, M - 1)]; s = S.idle ? d.sNone : b.fin ? (b.q < .28 ? d.sLift : b.q < .5 ? d.sTrim : d.sFlip) : b.p < .33 ? d.sCut.replace('#', c.k + '/' + S.n) : b.p < .46 ? d.sAway : b.p < .75 ? d.sRoll : S.mode === 'bell' ? (b.idx ? d.sIn : d.sHole) : b.idx ? d.sPut : d.sFirst; }
+  else if (!flying()) s = d.sNone; else if (S.phase === 'launch') s = S.L < FIRE ? d.sReady : d.sFire; else if (S.sp >= 0 && S.sp < 15) s = d.sSpace; else s = S.pw < .01 && S.thr < .01 ? d.sOut : S.on.cone && S.on.bell ? (arc.a > .5 ? d.lArc : d.lBoth) : S.on.cone ? d.lCone : d.lBell;
   if (s !== said) { said = s; $('say').textContent = s; } tele();
-  statT += dt; if (statT < .12) return; statT = 0; const on = S.lit && (S.phase === 'live' || (S.phase === 'launch' && S.L > FIRE + 1)); $('stats').classList.toggle('on', !!on);
+  statT += dt; if (statT < .12) return; statT = 0; const on = S.lit && (S.phase === 'live' || (S.phase === 'launch' && S.L > FIRE + 1)); $('stats').classList.toggle('on', !!on && flying());
   for (const [k, id, v] of [['cone', 'stC', 'vC'], ['bell', 'stB', 'vB']]) { $(id).style.display = S.on[k] ? '' : 'none'; $(v).textContent = (k === 'cone' ? '≈' : '') + Math.round(ENG[k].F * 100) + '%'; }
 }
 
@@ -1142,9 +1195,14 @@ function say(b, dt) {
 const rtS = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }); rtS.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType);
 const rtV = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false }); shared.tDepth.value = rtS.depthTexture;
 const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }));
-const mixPass = new ShaderPass({ uniforms: { tDiffuse: { value: null }, tS: { value: null }, tV: { value: null }, uFade: { value: 0 } },
+const mixPass = new ShaderPass({ uniforms: { tDiffuse: { value: null }, tS: { value: null }, tV: { value: null }, uFade: { value: 0 }, uFlash: { value: 0 }, uPush: { value: 0 }, uAt: { value: new THREE.Vector2(.5, .5) } },
   vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-  fragmentShader: 'varying vec2 u; uniform sampler2D tS, tV; uniform float uFade; void main(){ vec2 q = u - .5; vec4 f = texture2D(tV, u); vec3 c = texture2D(tS, u).rgb * (1. - f.a * .85) + f.rgb; gl_FragColor = vec4(min(c, vec3(24.)) * uFade * (1. - dot(q, q) * .75), 1.); }' });
+  fragmentShader: `varying vec2 u; uniform sampler2D tS, tV; uniform float uFade, uFlash, uPush; uniform vec2 uAt;
+    vec3 pic(vec2 p){ vec4 f = texture2D(tV, p); return min(texture2D(tS, p).rgb * (1. - f.a * .85) + f.rgb, vec3(24.)); }
+    void main(){ vec2 q = u - .5, w = u - uAt; vec3 c = pic(u);
+      if (uPush > .02) { float n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); c *= .3; for (int i = 0; i < 7; i++) c += pic(u - w * uPush * .09 * (float(i) + n) / 7.) * .1; }
+      c = c * (1. + uFlash * 1.1) + vec3(1., .66, .34) * uFlash * .75 * exp(-dot(w, w) * 5.);
+      gl_FragColor = vec4(c * uFade * (1. - dot(q, q) * (.75 + .5 * uPush)), 1.); }` });
 mixPass.uniforms.tS.value = rtS.texture; mixPass.uniforms.tV.value = rtV.texture;
 const bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .4, .55, 1); composer.addPass(mixPass); composer.addPass(bloom); composer.addPass(new OutputPass());
 const PRMAX = Math.min(devicePixelRatio || 1, small ? 1.6 : 1.75); let VS = .55, PR = PRMAX, acc = 0, cnt = 0;
@@ -1157,35 +1215,35 @@ let last = performance.now(), fadeV = 0, booted = false;
 function frame(now) {
   requestAnimationFrame(frame); const raw = Math.max(0, now - last); last = now; let dt = Math.min(.05, raw / 1000); const run = S.paused ? 0 : dt; S.t += run;
   if (raw < 250) { acc += raw; cnt++; } if (acc > 1200) { const ms = acc / cnt; if (ms > 21 && VS > .32) { VS = Math.max(.32, VS * .8); resize(); } else if (ms > 27 && PR > .7) { PR = Math.max(.7, PR * .85); resize(); } acc = cnt = 0; }      // a coarser picture rather than a stuttering one
-  let b = null;
+  let b = null; tour(run);
   if (S.phase === 'build') {
     // the throttle drives the work on the table too: push it and the paper flies
-    const rate = S.skip ? 14 : 1 + 7 * S.thr; S.T = Math.min(total() + 1e-6, S.T + run * rate / seconds(Math.min(M, Math.floor(S.T)))); b = poseBuild(); if (S.T >= total()) startLaunch();
+    const rate = S.skip ? 14 : 1 + 7 * S.thr; if (!S.idle) S.T = Math.min(total() + 1e-6, S.T + run * rate / seconds(Math.min(M, Math.floor(S.T)))); b = poseBuild(); if (S.idle) bench.visible = hole.visible = false; else if (S.T >= total()) built();
   }
   if (S.phase === 'launch') stepLaunch(run); if (S.phase === 'launch' || S.phase === 'live') flight(run);
   if (S.phase === 'title') { const a = S.t * .5; Qt.setFromAxisAngle(tmpV.set(1, 0, 0), Math.PI).premultiply(tmpQ.setFromAxisAngle(tmpV.set(0, 0, 1), .16 * Math.sin(a))).premultiply(tmpQ.setFromAxisAngle(tmpV.set(1, 0, 0), .2 * Math.sin(a * .7))); Q.slerp(Qt, 1 - Math.exp(-dt * 2)); }
   S.pw += ((S.lit ? S.thr : 0) - S.pw) * (1 - Math.exp(-run * 9)); if (S.pw < .003 && S.thr < .003) S.pw = 0; S.altS += (S.alt - S.altS) * (1 - Math.exp(-dt * 5)); S.dim = lerp(S.dim == null ? S.dimT : S.dim, S.dimT, 1 - Math.exp(-dt * .9));
-  if (S.phase !== 'build') poseShip(run || 1e-6); poseSpeed(run); stepCam(dt); poseCut(dt); poseFire(run); Snd.update(b); if (S.phase !== 'title') say(b, dt);
+  if (S.phase !== 'build') poseShip(run || 1e-6); poseSpeed(run); stepPush(run); poseSplash(); stepCam(dt); poseCut(dt); poseFire(run); Snd.update(b); if (S.phase !== 'title') say(b, dt);
   // light: the evening lamp on the table gives way to the fire
   const lamp = sstep(.95, .55, S.dim), n = ENG.cone.pw + ENG.bell.pw; key.intensity = lerp(.55, 3.4, lamp) * (S.phase === 'title' ? .8 : 1); hemi.intensity = lerp(.28, 1.9, lamp); rim.intensity = lerp(1.1, .8, lamp);
   fireLight.position.copy(ship.position).addScaledVector(exhaust, H / 2 + .7); fireLight.intensity = n * 13 * (1 + .12 * (Math.random() - .5)) * (S.phase === 'build' ? 0 : 1);
   const su = sky.material.uniforms; su.uAlt.value = S.altS; su.uDim.value = S.dim; su.uTime.value = S.t; shared.uTime.value = S.t % 1000; shared.uSeed.value = (shared.uSeed.value + 5.588) % 97;
-  bloom.strength = .30 + .16 * S.pw * S.lit + .15 * S.joy; fadeV += (1 - fadeV) * (1 - Math.exp(-dt * 2.6)); if (S.fade === 0) { fadeV = 0; S.fade = 1; } mixPass.uniforms.uFade.value = fadeV;
+  bloom.strength = .30 + .16 * S.pw * S.lit + .15 * S.joy; fadeV += ((S.out > 0 ? 0 : 1) - fadeV) * (1 - Math.exp(-dt * 2.6)); if (S.fade === 0) { fadeV = 0; S.fade = 1; } mixPass.uniforms.uFade.value = fadeV;
   renderer.setRenderTarget(rtS); renderer.clear(); renderer.render(scene, camera); renderer.setRenderTarget(rtV); renderer.clear(); renderer.render(volScene, camera); renderer.setRenderTarget(null); composer.render(dt);
   if (!booted) { booted = true; window.demoReady = true; $('err').style.display = 'none'; }
 }
 
-// link options, as in the other demos: #lang=ru&stage=cone|bell|both&thr=0.8&alt=40&n=16&ui=0  or  &build=bell
+// link options, as in the other demos: #lang=ru&stage=cone|bell|both&thr=0.8&alt=40&n=16&cut=1&ui=0  or  &build=bell
 const opt = Object.fromEntries(new URLSearchParams(location.hash.slice(1)));
 { let l = opt.lang; if (!l) { try { l = localStorage.getItem('br.lang') || localStorage.getItem('pnLang') || localStorage.getItem('gbLang'); } catch (e) { } } if (!l || !I18N[l]) { const nl = (navigator.language || 'en').slice(0, 2).toLowerCase(); l = I18N[nl] ? nl : 'en'; } applyLang(l); }
 S.lit = 0; S.dimT = 1; resize(); setN([8, 16].includes(+opt.n) ? +opt.n : 8);
 skipTo(['cone', 'bell']);
 if (opt.stage || opt.build) {
   $('title').classList.add('off'); $('title').style.transition = 'none'; $('title').inert = true; document.body.classList.remove('title');
-  if (opt.build) startBuild(opt.build === 'bell' ? 'bell' : 'cone'); else { skipTo(opt.stage === 'both' ? ['cone', 'bell'] : [opt.stage === 'bell' ? 'bell' : 'cone']); setThr(opt.thr != null ? +opt.thr : .7); setAlt(opt.alt != null ? +opt.alt : 9); S.altS = S.alt; S.pw = S.thr; }
-} else { S.phase = 'title'; S.cut = true; setThr(.72); S.pw = .72; S.alt = S.altS = 24; }
+  if (opt.build) startBuild(opt.build === 'bell' ? 'bell' : 'cone'); else { skipTo(opt.stage === 'both' ? ['cone', 'bell'] : [opt.stage === 'bell' ? 'bell' : 'cone']); setThr(opt.thr != null ? +opt.thr : .7); setAlt(opt.alt != null ? +opt.alt : 9); S.altS = S.alt; S.pw = S.thr; S.cut = opt.cut === '1'; marks(); }
+} else { S.phase = 'title'; setThr(.72); S.pw = .72; S.alt = S.altS = 24; }
 if (opt.ui === '0') hideUI();
-if (opt.debug != null) window.demo = { S, ENG, cam, Snd, Qt, ship, setThr, setAlt, press, steer, flowState, get PR() { return [PR, VS]; }, solved: () => solved };
+if (opt.debug != null) window.demo = { S, arc, ENG, cam, Snd, Qt, ship, setThr, setAlt, press, steer, flowState, get PR() { return [PR, VS]; }, solved: () => solved };
 marks(); requestAnimationFrame(frame);
 </script>
 </body>
