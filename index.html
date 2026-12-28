@@ -197,8 +197,8 @@ footer b{font-weight:400;color:var(--mut)}
           <div class="num">01</div>
           <div class="meta"><span class="role" data-i="s1_role">Demo</span><span class="chip" data-i="s1_chip">Open now</span></div>
           <h3 data-i="s1_h">The Sandbox</h3>
-          <div><p data-i="s1_a">A free playground. Dive into the star forge, light a star, give it planets and moons — and watch real celestial mechanics at work. Years, days and seasons come straight from the numbers you set.</p><p data-i="s1_b">Two modes: <b>Genesis</b> keeps your systems stable. <b>Limitless</b> removes every prohibition and lets you see the consequences yourself.</p></div>
-          <a class="btn play" data-play href="demo/genesis.html"><svg viewBox="0 0 11 12" fill="currentColor"><path d="M0 0l11 6-11 6z"/></svg><span data-i="play">Play</span></a>
+          <div><p data-i="s1_a">A free playground. Dive into the star forge, light a star, give it planets and moons — and watch real celestial mechanics at work. Years, days and seasons come straight from the numbers you set.</p><p data-i="s1_b">Two modes: <b>Genesis</b> keeps your systems stable. <b>Limitless</b> removes every prohibition and lets you see the consequences yourself.</p><p id="forceLine"><b>Genesis Force</b> — push the worlds: knock planets off their orbits, send stars across the galaxy. The sight shows where the new orbit leads.</p></div>
+          <div class="duo"><a class="btn play" data-play href="demo/genesis.html"><svg viewBox="0 0 11 12" fill="currentColor"><path d="M0 0l11 6-11 6z"/></svg><span data-i="play">Play</span></a><a class="btn" id="forceGo" href="demo/genesis-force.html"><svg viewBox="0 0 11 12" fill="currentColor"><path d="M0 0l11 6-11 6z"/></svg><span>Genesis Force</span></a></div>
         </article>
         <article class="stage s2 rv">
           <div class="num">02</div>
@@ -905,6 +905,26 @@ document.querySelectorAll('[data-play]').forEach(a => {
     for (const el of a.querySelectorAll('[data-bk]')) el.textContent = w[el.dataset.bk === 't' ? 0 : 1];
     if (pdf) a.href = l === 'ru' ? 'paper-nozzle-ru.pdf' : 'paper-nozzle.pdf';
   };
+  new MutationObserver(show).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] }); show();
+})();
+</script>
+<style>.stage .duo{grid-column:2;display:flex;flex-wrap:wrap;gap:12px;margin-top:14px}.stage .duo .btn{margin-top:0}@media (max-width:760px){.stage .duo{grid-column:1}}#forceGo{color:#ffd9c2;border-color:rgba(255,138,92,.6)}#forceGo:hover{border-color:#ff8a5c;background:rgba(255,110,60,.14)}#forceGo svg{width:10px;height:11px}</style>
+<script>
+'use strict';
+/* Genesis Force: the line in the nine languages of the page. applyLang() sets <html lang>, and that is watched here. */
+(function () {
+  const W = {
+    en: '<b>Genesis Force</b> — push the worlds: knock planets off their orbits, send stars across the galaxy. The sight shows where the new orbit leads.',
+    de: '<b>Genesis Force</b> — stoß die Welten an: Wirf Planeten aus ihren Bahnen, schleudere Sterne quer durch die Galaxie. Das Visier zeigt, wohin die neue Bahn führt.',
+    fr: '<b>Genesis Force</b> — poussez les mondes : chassez les planètes de leurs orbites, lancez des étoiles à travers la galaxie. Le viseur montre où mène la nouvelle orbite.',
+    it: '<b>Genesis Force</b> — spingi i mondi: butta i pianeti fuori dalle orbite, lancia le stelle attraverso la galassia. Il mirino mostra dove porta la nuova orbita.',
+    es: '<b>Genesis Force</b> — empuja los mundos: saca los planetas de sus órbitas, lanza estrellas a través de la galaxia. La mira muestra adónde lleva la nueva órbita.',
+    ro: '<b>Genesis Force</b> — împinge lumile: scoate planetele de pe orbite, trimite stele prin galaxie. Vizorul arată unde duce noua orbită.',
+    uk: '<b>Genesis Force</b> — штовхай світи: збивай планети з орбіт, розганяй зорі впоперек галактики. Приціл покаже, куди приведе нова орбіта.',
+    tt: '<b>Genesis Force</b> — дөньяларны этәр: планеталарны орбиталарыннан чыгар, йолдызларны галактика аша җибәр. Төзәгеч яңа орбитаның кая илтәсен күрсәтә.',
+    ru: '<b>Genesis Force</b> — толкай миры: сбивай планеты с орбит, разгоняй звёзды поперёк галактики. Прицел покажет, куда приведёт новая орбита.'
+  };
+  const show = () => { document.getElementById('forceLine').innerHTML = W[document.documentElement.lang] || W.en; };
   new MutationObserver(show).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] }); show();
 })();
 </script>

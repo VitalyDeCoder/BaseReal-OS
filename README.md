@@ -34,6 +34,7 @@ All demos are single HTML files: open them online or download and double-click.
 | Demo | What it shows |
 |---|---|
 | **[Genesis](https://vitalydecoder.github.io/BaseReal-OS/demo/genesis.html)** | The main sandbox. Build stars, binary stars, planets, moons and moons of moons from R and T; real periods, seasons, axial tilt, Hill spheres. Pick the barycentre of a binary star and watch the pair from it; move the frame to put a neighbouring system in the shot; or let the guided demo build a world for you. Two modes: *Genesis* (guided) and *Limitless* (no limits, no undo: bodies leave orbit, bounce, collide). Nine languages (EN, DE, FR, IT, ES, RO, UA, TT, RU). |
+| **[Genesis Force](https://vitalydecoder.github.io/BaseReal-OS/demo/genesis-force.html)** | A game of pushing, for one player: knock planets off their orbits, steal moons, send stars across the galaxy. Pull the arrow and the sight shows where the new orbit leads; name a target and it looks for the ways there, each with its price in km/s: one straight push, a weaker push past a planet, or no push at all, with a newly created planet or star that bends the way. The Solar System is home and cannot be touched; the playground is another system, with a red giant, eleven planets and thirty moons. For computers and tablets; nine languages (EN, DE, FR, IT, ES, RO, UA, TT, RU). |
 | **[Kepler 3/2 tool](https://vitalydecoder.github.io/BaseReal-OS/demo/kepler-3-2-tool.html)** | Kepler's third law as geometry: arcs of radius n·R and length 2π/n^{3/2} show how far a body travels in one period T at each distance. |
 | **[Day · Orbit](https://vitalydecoder.github.io/BaseReal-OS/demo/day-sync.html)** | One slider sets the length of the day t; the synchronous orbit follows it, r̃ = (t/T)^{2/3}. The formula shows the relation by the size of its letters, not by numbers. When the day shrinks to T, the orbit touches the surface and the equator becomes weightless. Eight languages (EN, DE, FR, ES, RO, UA, TT, RU). |
 | **[Bernoulli in LT cells](https://vitalydecoder.github.io/BaseReal-OS/demo/bernoulli-lt.html)** | An ideal fluid in a pipe written with R and T only: continuity, the LT clock T ∝ R³ and the constant head ½v² + p/ρ. Where the pipe narrows, the word *pressure* shrinks with the pressure. Eight languages (EN, DE, FR, ES, RO, UA, TT, RU). |
@@ -72,7 +73,7 @@ Preprints on Zenodo. The English texts are in [`docs/`](docs/). The two papers o
 
 | Stage | Status |
 |---|---|
-| **01 Sandbox** — build bodies from R and T, real celestial mechanics in the browser | open: [Genesis](https://basereal-os.dev) |
+| **01 Sandbox** — build bodies from R and T, real celestial mechanics in the browser | open: [Genesis](https://basereal-os.dev), [Genesis Force](https://vitalydecoder.github.io/BaseReal-OS/demo/genesis-force.html) |
 | **02 Founders** — an interactive universe: ignite stars, push planets, send stars across the galaxy; school universes — a teacher runs a closed server for the class, and each graduating class leaves its universe and its chronicle to the next | design |
 | **03 Miners** — real matter: dig into planets; matter is defined by what players need for cities and ships | concept |
 | **04 State registry** — a universe that keeps a registry of states and computes only what is observed | concept |
@@ -81,7 +82,7 @@ Preprints on Zenodo. The English texts are in [`docs/`](docs/). The two papers o
 
 - The physics core is classical Newtonian gravity rewritten in length and time. It reproduces known orbits; it does not claim new physics.
 - The Galaxy Booster is a game mechanic inspired by observations (stars ejected by central black holes, star formation in outflows), not a model of real galaxies.
-- Genesis moves bodies along analytic orbits ("on rails"), not by N-body integration.
+- Genesis moves bodies along analytic orbits ("on rails"), not by N-body integration. Genesis Force does the same: a push puts a body on a new orbit, and a close pass by a planet turns its path as in the patched-conic method.
 
 ## Cite
 
