@@ -47,7 +47,7 @@ Preprints on Zenodo. The English texts are in [`docs/`](docs/). The two papers o
 | Paper | Text | DOI |
 |---|---|---|
 | Inverse 3/2 Law: a geometric interpretation of Kepler's third law | [PDF](docs/Inverse-3-2-Law.pdf) | [10.5281/zenodo.19799606](https://doi.org/10.5281/zenodo.19799606) |
-| LT-System v3: a minimal start and many directions | [PDF](docs/LT-System-v3.pdf) · [MD](docs/LT-System-v3.md) | [10.5281/zenodo.25638667](https://doi.org/10.5281/zenodo.25638667) |
+| LT-System v4: a minimal start and many directions | [PDF](docs/LT-System-v4.pdf) · [MD](docs/LT-System-v4.md) | [10.5281/zenodo.25718606](https://doi.org/10.5281/zenodo.25718606) |
 | General Architecture of the BaseReal-OS Hybrid Four-Layer Computational Model | [MD](docs/General-Architecture-4-Layer.md) | [10.5281/zenodo.22060039](https://doi.org/10.5281/zenodo.22060039) |
 | Duet of Algorithms: a two-process architecture of threshold transitions (v2.0) | [MD](docs/Duet-of-Algorithms.md) · [code](code/duet-vix-replication/) | [10.5281/zenodo.20804271](https://doi.org/10.5281/zenodo.20804271) |
 | Adaptive Perception and Lazy Rendering | [MD](docs/Adaptive-Perception-Lazy-Rendering.md) | [10.5281/zenodo.21283080](https://doi.org/10.5281/zenodo.21283080) |
