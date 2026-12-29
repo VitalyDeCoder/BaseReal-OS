@@ -1,305 +1,566 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Bernoulli's law in the LT system</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#000000">
+<title>BaseReal-OS · Bernoulli’s pipe</title>
+<meta name="description" content="Bernoulli’s law as a night garden: a glass pipe feeds a row of fountains, and each one rises as high as the pressure under it. Squeeze the pipe: the water races, the fountains sink, and then the pipe starts to drink.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@200;400;500;600;700&family=JetBrains+Mono:ital,wght@0,300;0,500;1,500;1,600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
-:root{--bg:#060b16;--fg:#e9eef7;--mut:#93a4bb;--line:#22314a;--cy:#62d8ff;--am:#ffb84d;--gold:#ffdf9a}
-*{box-sizing:border-box}
-body{margin:0;background:radial-gradient(ellipse at 30% 0%,#12284a 0%,#0a1428 45%,#060b16 100%) fixed;color:var(--fg);font:15px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;min-height:100vh}
-main{max-width:980px;margin:0 auto;padding:18px max(14px,env(safe-area-inset-right)) 28px max(14px,env(safe-area-inset-left))}
-.k{font-size:11px;letter-spacing:.34em;text-transform:uppercase;color:var(--am)}
-.hd{display:flex;align-items:center;justify-content:space-between;gap:12px}
-#tools{display:flex;gap:8px;align-items:flex-start;flex:none}
-.rb{flex:none;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--fg);background:rgba(10,20,36,.62);border:1px solid rgba(120,200,255,.34);transition:background .2s,box-shadow .2s,transform .12s,border-color .2s;-webkit-tap-highlight-color:transparent}
-.rb:hover{background:rgba(40,90,140,.38);border-color:var(--cy);box-shadow:0 0 18px rgba(98,216,255,.28)}
-.rb:active{transform:scale(.94)}
-.rb:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
-.rb svg{display:block}
-#btnFS.on{border-color:var(--cy);color:#b4efff;box-shadow:0 0 14px rgba(98,216,255,.35)}
-#btnHome{color:#ffe0a8;background:rgba(60,34,6,.5);border-color:rgba(255,184,77,.7)}
-#btnHome:hover{background:rgba(120,70,10,.55);border-color:var(--am);box-shadow:0 0 22px rgba(255,184,77,.45)}
-#btnHome:focus-visible{outline-color:var(--am)}
-#langs{display:flex;gap:2px;padding:3px;border-radius:999px;background:rgba(10,20,36,.62);border:1px solid rgba(120,200,255,.34)}
-#langs button{font:600 11.5px "Segoe UI",system-ui,sans-serif;letter-spacing:.08em;color:var(--mut);background:transparent;border:1px solid transparent;border-radius:999px;min-width:32px;height:32px;padding:0 7px;cursor:pointer;transition:color .2s,background .2s,border-color .2s}
-#langs button:hover{color:var(--fg);background:rgba(98,216,255,.1)}
-#langs button.on{color:#b4efff;background:rgba(98,216,255,.18);border-color:rgba(98,216,255,.6);box-shadow:0 0 12px rgba(98,216,255,.35)}
-:fullscreen body,:-webkit-full-screen body{overflow:auto}
-@media (max-width:640px){
-  .hd{align-items:flex-start}
-  .k{letter-spacing:.18em;font-size:10px;padding-top:4px}
-  #tools{gap:6px}
-  .rb{width:36px;height:36px}
-  #langs{position:relative;z-index:5}
-  #langs button{height:28px;min-width:34px}
+:root{--text:#e8f0fa;--mut:#8b9cb4;--cyan:#62d8ff;--line2:rgba(120,200,255,.34);--ui:'Exo 2',system-ui,'Segoe UI',Roboto,sans-serif;--mono:'JetBrains Mono',ui-monospace,'Cascadia Mono',Consolas,monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#000;color:var(--text);font-family:var(--ui);-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#ui{position:fixed;inset:0;z-index:2;pointer-events:none}
+.pe{pointer-events:auto}
+.btn{width:38px;height:38px;display:inline-flex;align-items:center;justify-content:center;font:600 15px var(--ui);color:var(--text);background:rgba(10,20,36,.62);border:1px solid var(--line2);border-radius:999px;cursor:pointer;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:background .2s,border-color .2s}
+.btn:hover{background:rgba(40,90,140,.38);border-color:var(--cyan)}
+.btn:focus-visible,#langs button:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+#topR{z-index:5;position:absolute;top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));display:flex;gap:8px;align-items:center}
+#langs{display:flex;gap:2px;padding:3px;border-radius:999px;background:rgba(10,20,36,.62);border:1px solid var(--line2)}
+#langs{--menu:0}
+#langs button{font:600 11.5px var(--ui);letter-spacing:.08em;color:var(--mut);background:transparent;border:1px solid transparent;border-radius:999px;min-width:33px;height:30px;padding:0 6px;cursor:pointer}
+#langs button.on{color:#b4efff;background:rgba(98,216,255,.18);border-color:rgba(98,216,255,.6)}
+#crumb{position:absolute;top:18px;left:max(20px,env(safe-area-inset-left));text-align:left}
+#crumb .l1{font-size:11px;letter-spacing:.32em;text-transform:uppercase;color:var(--mut)}
+#crumb{text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 14px rgba(0,0,0,.7)}
+#crumb .l2{font-size:16px;font-weight:600;letter-spacing:.08em;margin-top:2px}
+/* the start screen, like in the other demos of the site */
+#gate{position:absolute;inset:0;z-index:4;pointer-events:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:radial-gradient(ellipse at center,rgba(3,6,11,.50) 0%,rgba(3,6,11,.60) 60%,rgba(3,6,11,.78) 100%);transition:opacity .7s}
+#gate.off{opacity:0;pointer-events:none}
+#gate .k1{font-size:12px;letter-spacing:.42em;color:#a9b8cc;text-transform:uppercase;padding-left:.42em;text-shadow:0 0 6px rgba(0,0,0,.9)}
+#gate h1{font-size:clamp(27px,min(5vw,12vh),66px);line-height:1.18;font-weight:200;letter-spacing:.17em;padding-left:.17em;margin:14px 0 32px;max-width:min(94vw,1240px);text-wrap:balance;text-transform:uppercase;background:linear-gradient(90deg,#8fd8ff 0%,#fff 50%,#ff9a5a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 18px rgba(0,0,0,.75))}
+#btnStart{width:auto;height:auto;gap:12px;font-size:16px;padding:15px 32px;letter-spacing:.12em;text-transform:uppercase;border-color:rgba(98,216,255,.75);color:#b4efff;background:rgba(6,40,60,.62);animation:pulse 1.5s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 14px rgba(98,216,255,.25)}50%{box-shadow:0 0 38px rgba(98,216,255,.75),0 0 70px rgba(60,160,255,.3)}}
+#formula,#sliders,#crumb{transition:opacity .8s .25s}
+body.gate #formula,body.gate #sliders,body.gate #crumb{opacity:0;pointer-events:none;visibility:hidden}
+@media (max-width:700px),(max-height:520px){#gate h1{font-weight:400}}
+@media (max-height:520px){#gate h1{margin:8px 0 18px}#btnStart{padding:12px 28px}}
+@media (prefers-reduced-motion:reduce){#btnStart{animation:none}}
+#sliders{position:absolute;right:max(16px,env(safe-area-inset-right));top:50%;transform:translateY(-46%);display:flex;gap:10px;padding:16px 10px 14px;background:rgba(7,13,24,.55);border:1px solid rgba(120,200,255,.16);border-radius:14px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.vs{--c:98,190,255;display:flex;flex-direction:column;align-items:center;gap:8px;min-width:64px;outline:none;cursor:pointer;touch-action:none}
+.vs .vl{height:46px;display:flex;align-items:flex-end;font:italic 600 34px/1 var(--mono);color:rgb(var(--c));text-shadow:0 0 12px rgba(var(--c),.75),0 0 28px rgba(var(--c),.3)}
+.vs .vl span{display:block;transform-origin:50% 100%}
+.vs .vw{font:600 10px var(--ui);letter-spacing:.05em;text-transform:uppercase;color:var(--mut)}
+.vs .tr{position:relative;width:52px;height:clamp(170px,46vh,440px);margin:14px 0 12px}
+.vs .wedge{position:absolute;left:50%;top:0;bottom:0;width:18px;transform:translateX(-50%);clip-path:polygon(0 0,100% 0,61% 100%,39% 100%);background:linear-gradient(0deg,rgba(var(--c),.22),rgba(var(--c),.6) 55%,rgb(var(--c)) 85%,#fff)}
+.vs .th{position:absolute;left:50%;width:32px;height:32px;margin:-16px 0 0 -16px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,rgb(var(--c)) 52%,rgba(var(--c),.55));border:1px solid rgba(255,255,255,.85);box-shadow:0 0 16px rgba(var(--c),.9),0 0 36px rgba(var(--c),.4)}
+.vs:focus-visible .th{outline:2px solid #fff;outline-offset:3px}
+body.portrait #sliders{top:auto;transform:none;bottom:max(10px,env(safe-area-inset-bottom));right:max(8px,env(safe-area-inset-right));padding:8px 6px}
+body.portrait .vs{min-width:54px}
+body.portrait .vs .vw{display:none}
+body.portrait .vs .tr{height:clamp(110px,21vh,220px)}
+@media (max-height:520px){.vs .vl{height:30px;font-size:22px}.vs .tr{height:clamp(110px,44vh,300px);margin:10px 0 8px}#sliders{padding:8px 6px}.vs{gap:4px}}
+body.portrait #crumb .l1{display:none}
+body.portrait #crumb{text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 14px rgba(0,0,0,.7)}
+body.portrait #crumb .l2{font-size:14px;max-width:max(110px,calc(100vw - 290px));line-height:1.25}
+.btn.amber{border-color:rgba(255,184,77,.7);color:#ffe0a8;background:rgba(60,34,6,.5)}
+.btn.amber:hover{background:rgba(120,70,10,.55);border-color:#ffb84d}
+.btn svg{display:block}
+#btnSound .off,#btnSound.mute .wav{display:none}
+#btnSound.mute .off{display:block}
+@media (max-width:700px),(max-height:520px){
+  #langs{--menu:1;position:relative;height:38px}
   #langs:not(.open) button:not(.on){display:none}
-  #langs.open{flex-direction:column}
-  #langs.open button{background:rgba(10,20,36,.96)}
+  #langs.open{height:auto;position:relative;flex-direction:column;align-self:flex-start;background:rgba(10,20,36,.96)}
+  #langs.open button{height:34px;min-width:44px}
+  #topR{align-items:flex-start;gap:6px}
 }
-h1{font-size:clamp(22px,4.2vw,34px);font-weight:600;margin:4px 0 4px;letter-spacing:.01em}
-p.sub{margin:0 0 12px;color:var(--mut);font-size:14px;max-width:760px}
-canvas{display:block;width:100%;border:1px solid var(--line);border-radius:14px;background:#050a14;touch-action:pan-y}
-.ctl{display:flex;gap:12px;align-items:center;margin:14px 0 6px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:rgba(10,20,36,.6)}
-.ctl span{font-size:13px;color:var(--mut);white-space:nowrap}
-.ctl b{font:600 14px Consolas,monospace;color:var(--gold);min-width:44px;text-align:right}
-input[type=range]{-webkit-appearance:none;appearance:none;flex:1;height:36px;background:transparent;touch-action:none;cursor:pointer}
-input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:3px;background:linear-gradient(90deg,var(--cy),var(--am))}
-input[type=range]::-moz-range-track{height:5px;border-radius:3px;background:linear-gradient(90deg,var(--cy),var(--am))}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-10px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,#9fe8ff 45%,#1b84c4);border:1px solid #b4efff;box-shadow:0 0 14px rgba(98,216,255,.8)}
-input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#9fe8ff;border:1px solid #b4efff}
-.tw{overflow-x:auto;margin-top:8px}
-table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
-th,td{text-align:right;padding:6px 9px;border-bottom:1px solid var(--line);white-space:nowrap}
-th{color:var(--mut);font-weight:600;font-size:12px}
-th small{display:block;font:600 11px Consolas,monospace;color:#5f7da6}
-th:first-child,td:first-child{text-align:left}
-td.inv{color:var(--gold);font-weight:600}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin-top:14px}
-.card{border:1px solid var(--line);border-radius:12px;padding:11px 13px;background:rgba(10,20,36,.55);font-size:13.5px;color:#cfdbea}
-.card b{color:var(--fg)} .card .f{display:block;font:600 14px Consolas,monospace;color:var(--gold);margin:3px 0 5px}
-.card i{font-style:normal;font:600 11px Consolas,monospace;color:var(--cy);letter-spacing:.06em}
-p.note{font-size:12.5px;color:var(--mut);margin:14px 0 0}
+@media (max-height:520px){#langs.open{display:grid;grid-template-columns:repeat(3,44px)}}
+#gl{cursor:ns-resize}
+#sW{--c:222,230,244}
+#formula{position:absolute;left:clamp(18px,4.2vw,90px);top:max(74px,10vh);display:flex;align-items:center;font:italic 500 clamp(32px,min(5vw,9vh),92px)/1 var(--mono)}
+.slot{position:relative;display:inline-block;flex:none;height:1.5em}
+.sP{width:1em}.sV{width:1.75em}
+.L{position:absolute;left:50%;top:50%;height:1em;transform:translate(-50%,-50%) scale(var(--s,1));color:rgb(var(--c));will-change:transform;text-shadow:0 0 .1em rgba(var(--c),.9),0 0 .35em rgba(var(--c),.5)}
+.L sup{position:absolute;left:92%;top:-.18em;font-size:.5em;line-height:1}
+/* the colour of P is the colour of the pressure (JS): orange is high, blue is low */
+.sP{--c:255,150,40}
+#fV{--c:240,246,255}
+.pw{position:absolute;left:50%;top:84%;transform:translateX(-50%);font:600 clamp(10px,.9vw,14px)/1.2 var(--ui);letter-spacing:.05em;text-transform:uppercase;white-space:nowrap;color:rgba(var(--c,236,242,255),.95);text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 8px rgba(0,0,0,.8)}
+#wV{color:rgba(236,242,255,.9)}
+.eq,.co{font-weight:300;font-style:normal;font-size:.62em;color:rgba(220,232,248,.8);margin:0 .22em;text-shadow:0 0 8px rgba(0,0,0,.8)}
+.co{font-size:.46em;margin:0 -.35em 0 0}
+.co.k{margin:0}
+.vs .vl svg{width:46px;height:40px;overflow:visible;display:block;margin-bottom:2px}
+.vs .vl path{fill:none;stroke:#eef3fa;stroke-width:3;stroke-linecap:round;filter:drop-shadow(0 0 5px rgba(220,232,255,.6))}
+body.portrait #formula{left:50%;transform:translateX(-50%);top:max(68px,9vh);font-size:clamp(28px,11.6vw,66px)}
+@media (max-height:520px){#formula{top:52px;font-size:40px}.vs .vl svg{width:34px;height:28px}}
 </style>
 </head>
-<body>
-<main>
-<div class="hd"><div class="k">BaseReal-OS · LT-System v2</div><div id="tools">
-<button id="btnHome" class="rb" data-t="home" aria-label="Back to the site" title="Back to the site"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 8H2.5M7 3.2 2.2 8 7 12.8"/></svg></button>
-<div id="langs" role="group" aria-label="Language"><button data-lang="en" lang="en" title="English">EN</button><button data-lang="de" lang="de" title="Deutsch">DE</button><button data-lang="fr" lang="fr" title="Français">FR</button><button data-lang="es" lang="es" title="Español">ES</button><button data-lang="ro" lang="ro" title="Română">RO</button><button data-lang="uk" lang="uk" title="Українська">UA</button><button data-lang="tt" lang="tt" title="Татарча">TT</button><button data-lang="ru" lang="ru" title="Русский">RU</button></div>
-<button id="btnFS" class="rb" data-t="fs" aria-label="Full screen" title="Full screen"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg></button>
-</div></div>
-<h1 data-i="h1">Bernoulli's law in the LT cells</h1>
-<p class="sub" data-i="sub">An ideal fluid in a pipe, written with two quantities only: radius R and time T. Squeeze the pipe: in the narrow part the flow speeds up and the pressure drops, while flow and head stay constant.</p>
-<canvas id="c" aria-label="Pipe with a constriction, energy columns and LT clocks"></canvas>
-<div class="ctl"><span data-i="throatR">Throat radius</span><input id="s" type="range" min="50" max="100" value="62" aria-label="Throat radius"><b id="sv">0.62</b><span>R₀</span></div>
-<div class="tw"><table id="tb"></table></div>
-<div class="cards">
- <div class="card" data-i="c1"><i>L³T⁻¹ · CONTINUITY</i><span class="f">Q = πR²·v = const</span>The same volume passes every section each second, so a narrower section must be faster: <b>v ∝ 1/R²</b>.</div>
- <div class="card" data-i="c2"><i>T¹ · THE LT CLOCK</i><span class="f">T = 2πR / v ∝ R³</span>Each section has its own period: the time the flow needs to travel one circumference 2πR. Halve the radius and the clock turns <b>8 times faster</b>, the 3rd power of R.</div>
- <div class="card" data-i="c3"><i>L²T⁻² · HEAD</i><span class="f">½v² + p/ρ = const</span>Kinetic term and pressure term live in one cell and add up to the same head everywhere. Where the flow is fast, the pressure is low.</div>
+<body class="gate">
+<canvas id="gl"></canvas>
+<div id="ui">
+  <div id="gate"><div class="k1">BaseReal-OS · <span data-i="sys"></span></div><h1 data-i="bern"></h1><button id="btnStart" class="btn"><svg width="13" height="14" viewBox="0 0 13 14" aria-hidden="true"><path d="M1 .8v12.4L12.400 7z" fill="currentColor"/></svg><span data-i="start"></span></button></div>
+  <div id="crumb"><div class="l1" data-i="sys"></div><div class="l2" data-i="bern"></div></div>
+  <div id="topR">
+    <button id="btnHome" class="btn amber pe" data-a="home"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 8H2.5M7 3.2 2.2 8 7 12.8"/></svg></button>
+    <div id="langs" class="pe" role="group" aria-label="Language"><button data-lang="en" lang="en" title="English">EN</button><button data-lang="de" lang="de" title="Deutsch">DE</button><button data-lang="fr" lang="fr" title="Français">FR</button><button data-lang="it" lang="it" title="Italiano">IT</button><button data-lang="es" lang="es" title="Español">ES</button><button data-lang="ro" lang="ro" title="Română">RO</button><button data-lang="uk" lang="uk" title="Українська">UA</button><button data-lang="tt" lang="tt" title="Татарча">TT</button><button data-lang="ru" lang="ru" title="Русский">RU</button></div>
+    <button id="btnSound" class="btn pe" data-a="snd"><svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6v4h2.600L8 13V3L4.600 6z"/><path class="wav" d="M10.600 5.600a3.400 3.400 0 0 1 0 4.800M12.600 3.600a6.200 6.200 0 0 1 0 8.800"/><path class="off" d="m11 6 3.500 4M14.500 6 11 10"/></svg></button>
+    <button id="btnFS" class="btn pe" data-a="full"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg></button>
+  </div>
+  <div id="formula" role="img" aria-label="P + ½ρv² = const"><span class="slot sP"><span class="L" id="fP">P</span><span class="pw" data-i="wPr"></span></span><span class="eq">+</span><span class="co">½ρ</span><span class="slot sV"><span class="L" id="fV">v<sup>2</sup></span><span class="pw" id="wV" data-i="wV"></span></span><span class="eq">=</span><span class="co k">const</span></div>
+  <div id="sliders" class="pe">
+    <div class="vs" id="sW" role="slider" tabindex="0" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" data-a="wW"><div class="vl"><svg viewBox="0 0 46 40" aria-hidden="true"><path id="ic" d=""/></svg></div><div class="tr"><div class="wedge"></div><div class="th"></div></div><div class="vw" data-i="wW"></div></div>
+  </div>
 </div>
-<p class="note" data-i="note">Ideal incompressible fluid, steady flow, no viscosity. Units: R₀ = 1, v₀ = 1 at the inlet, head E = 8.5 v₀². Density has dimension T⁻² in LT-System v2, so p/ρ has L²T⁻², the same cell as v² and the orbital M/r. This is the classical energy balance written in LT cells, not a new law.</p>
-</main>
 <script>
-const cv = document.getElementById('c'), g = cv.getContext('2d'), sl = document.getElementById('s');
-const E0 = 8.5, TAU = Math.PI * 2;                         // head (L²T⁻²): keeps p/ρ > 0 down to R = 0.5
-let r1 = .62, W = 900, H = 560, D = 1, last = 0;
-const R = x => 1 - (1 - r1) * Math.exp(-Math.pow((x - .5) / .17, 2));   // pipe radius, R₀ = 1
-const v = x => 1 / (R(x) * R(x));                          // continuity: πR²v = const, v₀ = 1
-const T = x => TAU * R(x) / v(x);                          // LT clock: T = 2πR/v = 2πR³
-const K = x => .5 * v(x) * v(x), Pr = x => E0 - K(x);      // ½v² and p/ρ
-const SEC = [.07, .215, .36, .5, .64, .785, .93], phase = SEC.map(() => 0);
-const parts = Array.from({ length: 300 }, () => ({ x: Math.random(), q: Math.random() * 1.84 - .92, s: .6 + Math.random() * .8 }));
-const mix = (a, b, t) => a.map((x, i) => Math.round(x + (b[i] - x) * t));
-const hue = t => t < .5 ? mix([255, 170, 70], [70, 190, 255], t * 2) : mix([70, 190, 255], [215, 245, 255], (t - .5) * 2); // high pressure orange, low pressure blue
-function size() { const w = cv.parentElement.clientWidth; D = Math.min(devicePixelRatio || 1, 2); const k = w < 560 ? .92 : .6; W = Math.round(w * D); H = Math.round(w * k * D); cv.width = W; cv.height = H; cv.style.height = (w * k) + 'px'; }
-function draw(dt) {
-  const X = x => W * (.04 + .92 * x), f = Math.max(10 * D, W / 62), vmax = v(.5);
-  g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over';
-  const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#07101f'); bg.addColorStop(1, '#040810'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
-  // ---- energy columns: ½v² (blue) stacked on p/ρ (orange: high pressure), always reaching the same head line ----
-  const yb = H * .37, hE = H * .27, bw = Math.min(W * .05, 46 * D), S0 = H * .105; // S0: the pipe's half-height at the inlet
-  g.font = `600 ${f}px Consolas, monospace`; g.textBaseline = 'alphabetic';
-  for (const x of SEC) {
-    const hp = Pr(x) / E0 * hE, hk = K(x) / E0 * hE, cx = X(x);
-    let gr = g.createLinearGradient(0, yb - hp, 0, yb); gr.addColorStop(0, 'rgba(255,184,77,.95)'); gr.addColorStop(1, 'rgba(150,78,20,.55)');
-    g.fillStyle = gr; g.fillRect(cx - bw / 2, yb - hp, bw, hp);
-    gr = g.createLinearGradient(0, yb - hp - hk, 0, yb - hp); gr.addColorStop(0, '#e2f7ff'); gr.addColorStop(1, '#3aa8ff');
-    g.shadowColor = 'rgba(70,180,255,.9)'; g.shadowBlur = 14 * D * Math.min(1, hk / (hE * .2)); g.fillStyle = gr; g.fillRect(cx - bw / 2, yb - hp - hk, bw, hk); g.shadowBlur = 0;
-    g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = D; g.strokeRect(cx - bw / 2, yb - hE, bw, hE);
-    g.strokeStyle = 'rgba(255,184,77,.28)'; g.beginPath(); g.moveTo(cx, yb); g.lineTo(cx, H * .56 - R(x) * H * .105); g.stroke();   // tap into the pipe
-  }
-  g.setLineDash([6 * D, 6 * D]); g.strokeStyle = '#ffdf9a'; g.lineWidth = 1.5 * D; g.beginPath(); g.moveTo(X(0), yb - hE); g.lineTo(X(1), yb - hE); g.stroke(); g.setLineDash([]);
-  // the key says in words what each part of a column is: orange — pressure, blue — speed
-  const d = L(), keyS = '■ ' + d.wSpeed + ' ½v²', keyP = '■ ' + d.wPress + ' p/ρ', wS = g.measureText(keyS).width, xP = X(1) - wS - f * 1.4, legL = xP - g.measureText(keyP).width;
-  const hT = d.cvHead, hUp = X(0) + g.measureText(hT).width > legL - f ? f * 1.3 : 0; // a long label steps up a line rather than run into the key
-  g.fillStyle = '#ffdf9a'; g.textAlign = 'left'; g.fillText(hT, X(0), yb - hE - f * .6 - hUp);
-  g.textAlign = 'right'; g.fillStyle = '#62d8ff'; g.fillText(keyS, X(1), yb - hE - f * .6); g.fillStyle = '#ffb84d'; g.fillText(keyP, xP, yb - hE - f * .6);
-  // the word "pressure" under the columns, as large as the pressure in that section: big at the inlet, small in the throat
-  {
-    const P0 = Pr(0), step = W * .92 * (SEC[1] - SEC[0]), word = d.wPress;
-    g.font = `700 ${10 * D}px "Segoe UI", system-ui, sans-serif`; const w10 = g.measureText(word).width / (10 * D);
-    let fs0 = Math.min(f * 1.6, step * .74 / w10), list = SEC;
-    if (fs0 < f * 1.05) { list = [SEC[0], .5]; fs0 = Math.min(f * 1.6, step * 2.2 / w10); } // a narrow screen: the inlet and the throat only
-    const gap = H * .56 - S0 - yb, wy = yb + gap * .52;
-    fs0 = Math.min(fs0, gap * .78); // the word fits between the columns and the pipe
-    g.textAlign = 'center'; g.textBaseline = 'middle';
-    for (const x of list) {
-      const k = Math.max(0, Pr(x)) / P0, s = fs0 * Math.max(.3, Math.pow(k, .9));
-      g.font = `700 ${s}px "Segoe UI", system-ui, sans-serif`;
-      g.shadowColor = 'rgba(255,170,60,.85)'; g.shadowBlur = 10 * D * k;
-      g.fillStyle = `rgba(255,${(160 + 40 * k) | 0},${(70 + 20 * k) | 0},${.55 + .45 * Math.min(1, k * 1.4)})`;
-      g.fillText(word, X(x), wy);
-      if (k < .85) { // the pressure has dropped here: an arrow down beside the word
-        const aw = g.measureText(word).width / 2 + s * .6, ah = Math.max(9 * D, fs0 * .55) * (1 - k * .5);
-        g.shadowBlur = 0; g.strokeStyle = 'rgba(255,184,77,.95)'; g.lineWidth = 2 * D; g.lineCap = 'round';
-        g.beginPath(); g.moveTo(X(x) + aw, wy - ah / 2); g.lineTo(X(x) + aw, wy + ah / 2); g.moveTo(X(x) + aw - ah * .3, wy + ah * .2); g.lineTo(X(x) + aw, wy + ah / 2); g.lineTo(X(x) + aw + ah * .3, wy + ah * .2); g.stroke();
-      }
-    }
-    g.shadowBlur = 0; g.textBaseline = 'alphabetic'; g.font = `600 ${f}px Consolas, monospace`;
-  }
-  // ---- the pipe ----
-  const cy = H * .56, S = H * .105;
-  const body = new Path2D(); for (let i = 0; i <= 120; i++) { const x = i / 120; i ? body.lineTo(X(x), cy - R(x) * S) : body.moveTo(X(x), cy - R(x) * S); } for (let i = 120; i >= 0; i--) { const x = i / 120; body.lineTo(X(x), cy + R(x) * S); } body.closePath();
-  const pg = g.createLinearGradient(0, cy - S, 0, cy + S); pg.addColorStop(0, 'rgba(40,90,150,.30)'); pg.addColorStop(.5, 'rgba(10,30,60,.10)'); pg.addColorStop(1, 'rgba(40,90,150,.30)'); g.fillStyle = pg; g.fill(body);
-  g.save(); g.clip(body); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
-  for (const p of parts) {                                   // streaks: length and colour follow the local speed
-    p.x += dt * .055 * v(p.x) * p.s; if (p.x > 1) { p.x -= 1; p.q = Math.random() * 1.84 - .92; }
-    const u = v(p.x), t = vmax > 1.02 ? (u - 1) / (vmax - 1) : 0, c = hue(Math.min(1, t)), len = W * .012 * u, y = cy + p.q * R(p.x) * S, y2 = cy + p.q * R(Math.max(0, p.x - len / (W * .92))) * S;
-    g.strokeStyle = `rgba(${c},${.35 + .5 * t})`; g.lineWidth = Math.max(1.5, W / 420) * (1 + .6 * t); g.beginPath(); g.moveTo(X(p.x) - len, y2); g.lineTo(X(p.x), y); g.stroke();
-  }
-  g.restore(); g.globalCompositeOperation = 'lighter';
-  for (const sg of [-1, 1]) { g.beginPath(); for (let i = 0; i <= 120; i++) { const x = i / 120; i ? g.lineTo(X(x), cy + sg * R(x) * S) : g.moveTo(X(x), cy + sg * R(x) * S); }
-    g.strokeStyle = 'rgba(98,216,255,.18)'; g.lineWidth = 9 * D; g.stroke(); g.strokeStyle = 'rgba(190,235,255,.95)'; g.lineWidth = 2 * D; g.stroke(); }
-  g.globalCompositeOperation = 'source-over';
-  // ---- LT clocks: a ring of the section's radius, one turn per its own period T = 2πR/v ∝ R³ ----
-  const ky = H * .845, kS = Math.min(H * .085, W * .052);
-  g.textAlign = 'center';
-  SEC.forEach((x, i) => {
-    const cx = X(x), rr = R(x) * kS; phase[i] = (phase[i] + dt * TAU / T(x) * 1.5) % TAU;
-    g.strokeStyle = 'rgba(255,255,255,.10)'; g.lineWidth = D; g.beginPath(); g.moveTo(cx, cy + R(x) * S); g.lineTo(cx, ky - rr); g.stroke();
-    g.strokeStyle = 'rgba(242,194,91,.35)'; g.lineWidth = 2 * D; g.beginPath(); g.arc(cx, ky, rr, 0, TAU); g.stroke();
-    g.strokeStyle = '#ffdf9a'; g.lineWidth = 3 * D; g.lineCap = 'round'; g.beginPath(); g.arc(cx, ky, rr, phase[i] - 1.5, phase[i]); g.stroke();   // comet tail
-    g.fillStyle = '#fff'; g.shadowColor = '#ffb84d'; g.shadowBlur = 12 * D; g.beginPath(); g.arc(cx + rr * Math.cos(phase[i]), ky + rr * Math.sin(phase[i]), 3.5 * D, 0, TAU); g.fill(); g.shadowBlur = 0;
-    g.fillStyle = '#93a4bb'; g.font = `${f * .86}px Consolas, monospace`; g.fillText('T ' + (T(x) / TAU).toFixed(2), cx, ky + kS + f * 1.25);
+'use strict';
+const $ = id => document.getElementById(id);
+const clamp = (x, a, b) => x < a ? a : x > b ? b : x, lerp = (a, b, t) => a + (b - a) * t, rand = (a, b) => a + Math.random() * (b - a);
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const HP = new URLSearchParams(location.hash.slice(1));
+const REDUCE = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); // calmer flashes, no shaking
+function spring(o, to, k, c, dt) { const n = Math.max(1, Math.ceil(dt / .008)), h = dt / n; for (let i = 0; i < n; i++) { o.v += ((to - o.x) * k - o.v * c) * h; o.x += o.v * h; } }
+
+/* ---------- slider of the series: the whole column takes the finger; no dead zone at the ends ---------- */
+function makeSlider(el, get, set) {
+  const tr = el.querySelector('.tr'); let pid = null, off = 0;
+  const raw = y => { const r = tr.getBoundingClientRect(); return 1 - (y - r.top) / r.height; };
+  el.addEventListener('pointerdown', e => {
+    if (pid !== null) return; pid = e.pointerId; el.setPointerCapture(pid); el.focus({ preventScroll: true }); Snd.init();
+    const v = raw(e.clientY), half = 22 / Math.max(1, tr.getBoundingClientRect().height); off = Math.abs(v - get()) < half ? get() - v : 0; set(clamp(v + off, 0, 1)); e.preventDefault();
   });
-  g.textAlign = 'left'; g.fillStyle = '#93a4bb'; g.font = `600 ${f}px Consolas, monospace`; g.fillText(L().cvClocks, X(0), ky - kS - f * .7);
-  g.textAlign = 'right'; g.fillStyle = '#62d8ff'; g.fillText(L().cvFlow, X(1), cy + S + f * 1.5);
+  el.addEventListener('pointermove', e => { if (e.pointerId !== pid) return; let v = raw(e.clientY) + off; if (v > 1) { off -= v - 1; v = 1; } else if (v < 0) { off -= v; v = 0; } set(v); });
+  const up = e => { if (e.pointerId === pid) pid = null; };
+  for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(n, up);
+  el.addEventListener('keydown', e => {
+    const st = { ArrowUp: .03, ArrowRight: .03, ArrowDown: -.03, ArrowLeft: -.03, PageUp: .12, PageDown: -.12, Home: -1, End: 1 }[e.key];
+    if (st) { Snd.init(); set(clamp(get() + st, 0, 1)); e.preventDefault(); }
+  });
+  return { drop() { if (pid !== null) { const p = pid; pid = null; try { el.releasePointerCapture(p); } catch (e) { } } }, get held() { return pid !== null; } };
 }
-function table() {
-  const row = (n, x) => `<tr><td>${n}</td><td>${R(x).toFixed(2)}</td><td>${(T(x) / TAU).toFixed(3)}</td><td>${v(x).toFixed(2)}</td><td class="inv">${(R(x) * R(x) * v(x)).toFixed(3)}</td><td>${K(x).toFixed(2)}</td><td>${Pr(x).toFixed(2)}</td><td class="inv">${(K(x) + Pr(x)).toFixed(2)}</td></tr>`;
-  const d = L(); document.getElementById('tb').innerHTML = '<tr><th>' + d.thSec + '</th><th>R<small>L</small></th><th>T / T₀<small>T</small></th><th>v<small>LT⁻¹</small></th><th>Q / π<small>L³T⁻¹</small></th><th>½v²<small>L²T⁻²</small></th><th>p/ρ<small>L²T⁻²</small></th><th>' + d.thHead + '<small>L²T⁻²</small></th></tr>' + row(d.inlet, 0) + row(d.throat, .5);
-}
-/* the amber arrow of Genesis: back to the page of the site the visitor came from */
-function goHome() {
-  let ref = null; try { ref = document.referrer ? new URL(document.referrer) : null; } catch (e) { }
-  if (ref && /^https?:$/.test(ref.protocol) && ref.href.split('#')[0] !== location.href.split('#')[0]) {
-    if (history.length > 1) { history.back(); return; } // the site page comes back as it was left
-    location.href = ref.href; return;
-  }
-  location.href = 'https://basereal-os.dev/';
-}
-document.getElementById('btnHome').addEventListener('click', goHome);
-function loop(now) { const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; draw(dt); requestAnimationFrame(loop); }
-sl.oninput = () => { r1 = sl.value / 100; document.getElementById('sv').textContent = r1.toFixed(2); table(); };
-/* full screen: hidden where the browser cannot do it (Safari on the iPhone) */
-const fsOK = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled), fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
-const btnFS = document.getElementById('btnFS');
-if (!fsOK) btnFS.style.display = 'none';
-function toggleFS() {
-  const d = document, el = d.documentElement;
-  try { if (!fsEl()) { const p = (el.requestFullscreen || el.webkitRequestFullscreen).call(el); if (p && p.catch) p.catch(() => { }); } else (d.exitFullscreen || d.webkitExitFullscreen).call(d); } catch (e) { }
-}
-btnFS.addEventListener('click', toggleFS);
-for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, () => { btnFS.classList.toggle('on', !!fsEl()); size(); });
-addEventListener('keydown', e => { if (e.target.tagName !== 'INPUT' && fsOK && /^[fFаА]$/.test(e.key)) toggleFS(); });
 
-/* languages: EN · DE · ES · RO · UA · RU */
-const I18N = {
-  en: { wPress: 'pressure', wSpeed: 'speed', title: "Bernoulli's law in the LT system", h1: "Bernoulli's law in the LT cells", sub: 'An ideal fluid in a pipe, written with two quantities only: radius R and time T. Squeeze the pipe: in the narrow part the flow speeds up and the pressure drops, while flow and head stay constant.', throatR: 'Throat radius', aria: 'Pipe with a constriction, energy columns and LT clocks',
-    c1: '<i>L³T⁻¹ · CONTINUITY</i><span class="f">Q = πR²·v = const</span>The same volume passes every section each second, so a narrower section must be faster: <b>v ∝ 1/R²</b>.',
-    c2: '<i>T¹ · THE LT CLOCK</i><span class="f">T = 2πR / v ∝ R³</span>Each section has its own period: the time the flow needs to travel one circumference 2πR. Halve the radius and the clock turns <b>8 times faster</b>, the 3rd power of R.',
-    c3: '<i>L²T⁻² · HEAD</i><span class="f">½v² + p/ρ = const</span>Kinetic term and pressure term live in one cell and add up to the same head everywhere. Where the flow is fast, the pressure is low.',
-    note: 'Ideal incompressible fluid, steady flow, no viscosity. Units: R₀ = 1, v₀ = 1 at the inlet, head E = 8.5 v₀². Density has dimension T⁻² in LT-System v2, so p/ρ has L²T⁻², the same cell as v² and the orbital M/r. This is the classical energy balance written in LT cells, not a new law.',
-    cvHead: 'head  E = ½v² + p/ρ = const   (L²T⁻²)', cvClocks: 'LT clocks: ring R, period T = 2πR/v  (T / T₀ shown)', cvFlow: 'flow Q = πR²v = const  (L³T⁻¹)', thSec: 'Section', thHead: 'head E', inlet: 'inlet', throat: 'throat', home: 'Back to the site', fs: 'Full screen (F)' },
-  de: { wPress: 'Druck', wSpeed: 'Geschwindigkeit', title: 'Bernoulli-Gesetz im LT-System', h1: 'Das Bernoulli-Gesetz in LT-Zellen', sub: 'Eine ideale Flüssigkeit im Rohr, beschrieben mit nur zwei Größen: Radius R und Zeit T. Verenge das Rohr: An der engen Stelle wird die Strömung schneller und der Druck fällt, während Durchfluss und Energiehöhe gleich bleiben.', throatR: 'Radius der Engstelle', aria: 'Rohr mit Engstelle, Energiesäulen und LT-Uhren',
-    c1: '<i>L³T⁻¹ · KONTINUITÄT</i><span class="f">Q = πR²·v = const</span>Durch jeden Querschnitt fließt pro Sekunde dasselbe Volumen, also muss die Strömung an einer engen Stelle schneller sein: <b>v ∝ 1/R²</b>.',
-    c2: '<i>T¹ · DIE LT-UHR</i><span class="f">T = 2πR / v ∝ R³</span>Jeder Querschnitt hat seine eigene Periode: die Zeit, in der die Strömung einen Umfang 2πR zurücklegt. Halbiere den Radius, und die Uhr läuft <b>8-mal schneller</b> — die dritte Potenz von R.',
-    c3: '<i>L²T⁻² · ENERGIEHÖHE</i><span class="f">½v² + p/ρ = const</span>Bewegungsanteil und Druckanteil liegen in einer Zelle und ergeben überall dieselbe Energiehöhe. Wo die Strömung schnell ist, ist der Druck niedrig.',
-    note: 'Ideale inkompressible Flüssigkeit, stationäre Strömung, keine Viskosität. Einheiten: R₀ = 1, v₀ = 1 am Einlass, Energiehöhe E = 8,5 v₀². Im LT-System v2 hat die Dichte die Dimension T⁻², also hat p/ρ L²T⁻² — dieselbe Zelle wie v² und das orbitale M/r. Das ist die klassische Energiebilanz in LT-Zellen, kein neues Gesetz.',
-    cvHead: 'Energiehöhe  E = ½v² + p/ρ = const   (L²T⁻²)', cvClocks: 'LT-Uhren: Ring R, Periode T = 2πR/v  (gezeigt: T / T₀)', cvFlow: 'Durchfluss Q = πR²v = const  (L³T⁻¹)', thSec: 'Querschnitt', thHead: 'Energiehöhe E', inlet: 'Einlass', throat: 'Engstelle', home: 'Zurück zur Website', fs: 'Vollbild (F)' },
-  es: { wPress: 'presión', wSpeed: 'velocidad', title: 'La ley de Bernoulli en el sistema LT', h1: 'La ley de Bernoulli en celdas LT', sub: 'Un fluido ideal en una tubería, escrito con solo dos magnitudes: el radio R y el tiempo T. Estrecha la tubería: en la parte estrecha el flujo se acelera y la presión baja, mientras el caudal y la carga se mantienen.', throatR: 'Radio de la garganta', aria: 'Tubería con un estrechamiento, columnas de energía y relojes LT',
-    c1: '<i>L³T⁻¹ · CONTINUIDAD</i><span class="f">Q = πR²·v = const</span>Por cada sección pasa el mismo volumen cada segundo, así que en una sección estrecha el flujo es más rápido: <b>v ∝ 1/R²</b>.',
-    c2: '<i>T¹ · EL RELOJ LT</i><span class="f">T = 2πR / v ∝ R³</span>Cada sección tiene su propio periodo: el tiempo que el flujo tarda en recorrer una circunferencia 2πR. Reduce el radio a la mitad y el reloj gira <b>8 veces más rápido</b>: la tercera potencia de R.',
-    c3: '<i>L²T⁻² · CARGA</i><span class="f">½v² + p/ρ = const</span>El término cinético y el de presión viven en una misma celda y suman la misma carga en todas partes. Donde el flujo es rápido, la presión es baja.',
-    note: 'Fluido ideal incompresible, flujo estacionario, sin viscosidad. Unidades: R₀ = 1, v₀ = 1 en la entrada, carga E = 8,5 v₀². En el sistema LT v2 la densidad tiene dimensión T⁻², así que p/ρ tiene L²T⁻², la misma celda que v² y que el M/r orbital. Es el balance clásico de energía escrito en celdas LT, no una ley nueva.',
-    cvHead: 'carga  E = ½v² + p/ρ = const   (L²T⁻²)', cvClocks: 'Relojes LT: anillo R, periodo T = 2πR/v  (se muestra T / T₀)', cvFlow: 'caudal Q = πR²v = const  (L³T⁻¹)', thSec: 'Sección', thHead: 'carga E', inlet: 'entrada', throat: 'garganta', home: 'Volver al sitio', fs: 'Pantalla completa (F)' },
-  ro: { wPress: 'presiune', wSpeed: 'viteză', title: 'Legea lui Bernoulli în sistemul LT', h1: 'Legea lui Bernoulli în celulele LT', sub: 'Un fluid ideal într-o țeavă, scris cu doar două mărimi: raza R și timpul T. Strânge țeava: în partea îngustă curgerea se accelerează și presiunea scade, în timp ce debitul și sarcina rămân aceleași.', throatR: 'Raza gâtuirii', aria: 'Țeavă cu o gâtuire, coloane de energie și ceasuri LT',
-    c1: '<i>L³T⁻¹ · CONTINUITATE</i><span class="f">Q = πR²·v = const</span>Prin fiecare secțiune trece același volum în fiecare secundă, așa că într-o secțiune îngustă curgerea e mai rapidă: <b>v ∝ 1/R²</b>.',
-    c2: '<i>T¹ · CEASUL LT</i><span class="f">T = 2πR / v ∝ R³</span>Fiecare secțiune are propria perioadă: timpul în care curgerea parcurge o circumferință 2πR. Înjumătățește raza și ceasul se rotește <b>de 8 ori mai repede</b> — puterea a treia a lui R.',
-    c3: '<i>L²T⁻² · SARCINĂ</i><span class="f">½v² + p/ρ = const</span>Termenul cinetic și cel de presiune stau în aceeași celulă și dau peste tot aceeași sarcină. Unde curgerea e rapidă, presiunea e mică.',
-    note: 'Fluid ideal incompresibil, curgere staționară, fără vâscozitate. Unități: R₀ = 1, v₀ = 1 la intrare, sarcina E = 8,5 v₀². În sistemul LT v2 densitatea are dimensiunea T⁻², deci p/ρ are L²T⁻², aceeași celulă ca v² și M/r orbital. Este bilanțul clasic al energiei scris în celule LT, nu o lege nouă.',
-    cvHead: 'sarcină  E = ½v² + p/ρ = const   (L²T⁻²)', cvClocks: 'Ceasuri LT: inel R, perioadă T = 2πR/v  (se arată T / T₀)', cvFlow: 'debit Q = πR²v = const  (L³T⁻¹)', thSec: 'Secțiune', thHead: 'sarcină E', inlet: 'intrare', throat: 'gâtuire', home: 'Înapoi la site', fs: 'Ecran complet (F)' },
-  uk: { wPress: 'тиск', wSpeed: 'швидкість', title: 'Закон Бернуллі в LT-системі', h1: 'Закон Бернуллі в комірках LT', sub: 'Ідеальна рідина в трубі, записана лише двома величинами: радіусом R і часом T. Стисни трубу: у вузькому місці потік прискорюється, а тиск падає, при цьому витрата й напір лишаються незмінними.', throatR: 'Радіус горла', aria: 'Труба зі звуженням, стовпчики енергії та годинники LT',
-    c1: '<i>L³T⁻¹ · НЕРОЗРИВНІСТЬ</i><span class="f">Q = πR²·v = const</span>Крізь кожен переріз за секунду проходить той самий об’єм, тож у вузькому місці потік швидший: <b>v ∝ 1/R²</b>.',
-    c2: '<i>T¹ · ГОДИННИК LT</i><span class="f">T = 2πR / v ∝ R³</span>Кожен переріз має свій період — час, за який потік проходить одне коло 2πR. Зменш радіус удвічі — і годинник піде <b>у 8 разів швидше</b>: третій степінь R.',
-    c3: '<i>L²T⁻² · НАПІР</i><span class="f">½v² + p/ρ = const</span>Кінетична частина і тиск живуть в одній комірці й усюди складаються в той самий напір. Де потік швидкий, там тиск низький.',
-    note: 'Ідеальна нестислива рідина, усталена течія, без в’язкості. Одиниці: R₀ = 1, v₀ = 1 на вході, напір E = 8,5 v₀². У LT-системі v2 густина має розмірність T⁻², тому p/ρ — це L²T⁻², та сама комірка, що v² і орбітальне M/r. Це класичний баланс енергії, записаний у комірках LT, а не новий закон.',
-    cvHead: 'напір  E = ½v² + p/ρ = const   (L²T⁻²)', cvClocks: 'Годинники LT: кільце R, період T = 2πR/v  (показано T / T₀)', cvFlow: 'витрата Q = πR²v = const  (L³T⁻¹)', thSec: 'Переріз', thHead: 'напір E', inlet: 'вхід', throat: 'горло', home: 'Назад на сайт', fs: 'На весь екран (F)' },
-  fr: {
-    wPress: 'pression',
-    wSpeed: 'vitesse',
-    title: 'La loi de Bernoulli dans le système LT',
-    h1: 'La loi de Bernoulli dans les cases LT',
-    sub: 'Un fluide idéal dans un tuyau, écrit avec deux grandeurs seulement : le rayon R et le temps T. Resserrez le tuyau : dans la partie étroite, l’écoulement accélère et la pression baisse, tandis que le débit et la charge restent constants.',
-    throatR: 'Rayon du col',
-    aria: 'Tuyau à col, colonnes d’énergie et horloges LT',
-    c1: '<i>L³T⁻¹ · CONTINUITÉ</i><span class="f">Q = πR²·v = const</span>Chaque seconde, le même volume traverse chaque section : une section plus étroite doit donc être plus rapide : <b>v ∝ 1/R²</b>.',
-    c2: '<i>T¹ · L’HORLOGE LT</i><span class="f">T = 2πR / v ∝ R³</span>Chaque section a sa propre période : le temps que met l’écoulement à parcourir une circonférence 2πR. Divisez le rayon par deux et l’horloge tourne <b>8 fois plus vite</b>, la puissance 3 de R.',
-    c3: '<i>L²T⁻² · CHARGE</i><span class="f">½v² + p/ρ = const</span>Le terme cinétique et le terme de pression sont dans la même case et donnent partout la même charge. Là où l’écoulement est rapide, la pression est basse.',
-    note: 'Fluide idéal incompressible, écoulement permanent, sans viscosité. Unités : R₀ = 1, v₀ = 1 à l’entrée, charge E = 8,5 v₀². Dans LT-System v2, la densité a pour dimension T⁻², donc p/ρ a L²T⁻², la même case que v² et que le M/r orbital. C’est le bilan d’énergie classique écrit dans les cases LT, pas une nouvelle loi.',
-    cvHead: 'charge  E = ½v² + p/ρ = const   (L²T⁻²)',
-    cvClocks: 'horloges LT : anneau R, T = 2πR/v  (T / T₀)',
-    cvFlow: 'débit Q = πR²v = const  (L³T⁻¹)',
-    thSec: 'Section',
-    thHead: 'charge E',
-    inlet: 'entrée',
-    throat: 'col',
-    home: 'Retour au site',
-    fs: 'Plein écran (F)'
-  },
-  tt: {
-    wPress: 'басым',
-    wSpeed: 'тизлек',
-    title: 'LT-системада Бернулли законы',
-    h1: 'LT шакмакларында Бернулли законы',
-    sub: 'Торбадагы идеаль сыеклык, ике зурлык белән генә язылган: радиус R һәм вакыт T. Торбаны кыс: тар урында агым тизләнә, ә басым төшә, шул ук вакытта чыгым да, напор да элеккечә кала.',
-    throatR: 'Тар урын радиусы',
-    aria: 'Тарайган торба, энергия баганалары һәм LT сәгатьләре',
-    c1: '<i>L³T⁻¹ · ӨЗЛЕКСЕЗЛЕК</i><span class="f">Q = πR²·v = const</span>Һәр кисем аша бер секундта бер үк күләм уза, шуңа күрә тар урында агым тизрәк: <b>v ∝ 1/R²</b>.',
-    c2: '<i>T¹ · LT СӘГАТЕ</i><span class="f">T = 2πR / v ∝ R³</span>Һәр кисемнең үз периоды бар — агымның бер 2πR әйләнәсен узу вакыты. Радиусны ике тапкыр кечерәйт — сәгать <b>8 тапкыр тизрәк</b> йөри башлый: R ның өченче дәрәҗәсе.',
-    c3: '<i>L²T⁻² · НАПОР</i><span class="f">½v² + p/ρ = const</span>Кинетик өлеш тә, басым да бер шакмакта яши һәм һәр җирдә бер үк напорга кушыла. Агым тиз булган җирдә басым түбән.',
-    note: 'Идеаль кысылмый торган сыеклык, тотрыклы агым, ябышкаклыксыз. Берәмлекләр: R₀ = 1, керүдә v₀ = 1, напор E = 8,5 v₀². LT-система v2 дә тыгызлыкның үлчәме T⁻², шуңа күрә p/ρ — ул L²T⁻², v² һәм орбиталь M/r белән бер үк шакмак. Бу — LT шакмакларында язылган классик энергия балансы, яңа закон түгел.',
-    cvHead: 'напор  E = ½v² + p/ρ = const   (L²T⁻²)',
-    cvClocks: 'LT сәгатьләре: R боҗрасы, период T = 2πR/v  (T / T₀ күрсәтелгән)',
-    cvFlow: 'чыгым Q = πR²v = const  (L³T⁻¹)',
-    thSec: 'Кисем',
-    thHead: 'напор E',
-    inlet: 'керү',
-    throat: 'тар урын',
-    home: 'Сайтка кайту',
-    fs: 'Тулы экранга (F)'
-  },
-  ru: { wPress: 'давление', wSpeed: 'скорость', title: 'Закон Бернулли в LT-системе', h1: 'Закон Бернулли в ячейках LT', sub: 'Идеальная жидкость в трубе, записанная всего двумя величинами: радиусом R и временем T. Сожми трубу: в узком месте поток ускоряется, а давление падает, при этом расход и напор остаются прежними.', throatR: 'Радиус горла', aria: 'Труба с сужением, столбики энергии и часы LT',
-    c1: '<i>L³T⁻¹ · НЕРАЗРЫВНОСТЬ</i><span class="f">Q = πR²·v = const</span>Через каждое сечение за секунду проходит один и тот же объём, поэтому в узком месте поток быстрее: <b>v ∝ 1/R²</b>.',
-    c2: '<i>T¹ · ЧАСЫ LT</i><span class="f">T = 2πR / v ∝ R³</span>У каждого сечения свой период — время, за которое поток проходит одну окружность 2πR. Уменьши радиус вдвое — и часы пойдут <b>в 8 раз быстрее</b>: третья степень R.',
-    c3: '<i>L²T⁻² · НАПОР</i><span class="f">½v² + p/ρ = const</span>Кинетическая часть и давление живут в одной ячейке и везде складываются в один и тот же напор. Где поток быстрый, там давление низкое.',
-    note: 'Идеальная несжимаемая жидкость, установившееся течение, без вязкости. Единицы: R₀ = 1, v₀ = 1 на входе, напор E = 8,5 v₀². В LT-системе v2 плотность имеет размерность T⁻², поэтому p/ρ — это L²T⁻², та же ячейка, что v² и орбитальное M/r. Это классический баланс энергии, записанный в ячейках LT, а не новый закон.',
-    cvHead: 'напор  E = ½v² + p/ρ = const   (L²T⁻²)', cvClocks: 'Часы LT: кольцо R, период T = 2πR/v  (показано T / T₀)', cvFlow: 'расход Q = πR²v = const  (L³T⁻¹)', thSec: 'Сечение', thHead: 'напор E', inlet: 'вход', throat: 'горло', home: 'Назад на сайт', fs: 'Во весь экран (F)' }
-};
-let LANG = 'en';
-function L() { return I18N[LANG] || I18N.en; }
+/* ---------- WebGL helpers ---------- */
+let gl;
+function program(vs, fs) {
+  const p = gl.createProgram();
+  for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(h)); gl.attachShader(p, h); }
+  gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  const u = {}; for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i < n; i++) { const a = gl.getActiveUniform(p, i); u[a.name.replace('[0]', '')] = gl.getUniformLocation(p, a.name); }
+  return { p, u };
+}
+const QUAD_VS = `#version 300 es
+out vec2 uv; void main(){ vec2 p=vec2(gl_VertexID==1?3.:-1., gl_VertexID==2?3.:-1.); uv=p*.5+.5; gl_Position=vec4(p,0,1); }`;
+
+/* ---------- language (shared with the site: br.lang), the way home, the pair, sound, full screen ---------- */
+let LANG = 'en', T = null;
+const store = { get() { try { return localStorage.getItem('br.lang'); } catch (e) { return null; } }, set(l) { try { localStorage.setItem('br.lang', l); } catch (e) { } } };
 function applyLang(l) {
-  LANG = I18N[l] ? l : 'en'; const d = L();
-  document.documentElement.lang = LANG; document.title = d.title;
-  document.querySelectorAll('[data-i]').forEach(el => { const v = d[el.dataset.i]; if (v != null) el.innerHTML = v; });
-  document.querySelectorAll('[data-t]').forEach(el => { const v = d[el.dataset.t]; if (v != null) { el.title = v; el.setAttribute('aria-label', v); } });
-  document.querySelectorAll('#langs button').forEach(b => b.classList.toggle('on', b.dataset.lang === LANG));
-  cv.setAttribute('aria-label', d.aria); sl.setAttribute('aria-label', d.throatR);
-  try { localStorage.setItem('brLang', LANG); } catch (e) { }
-  table();
+  LANG = WORDS[l] ? l : 'en'; T = WORDS[LANG]; document.documentElement.lang = LANG; document.title = 'BaseReal-OS · ' + T[ME];
+  document.querySelectorAll('[data-i]').forEach(e => { e.textContent = T[e.dataset.i]; });
+  document.querySelectorAll('[data-a]').forEach(e => { const w = T[e.dataset.a]; e.setAttribute('aria-label', w); if (e.classList.contains('btn')) e.title = w; });
+  document.querySelectorAll('#langs button').forEach(b => { const on = b.dataset.lang === LANG; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
 }
-document.getElementById('langs').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
-  const box = document.getElementById('langs');
-  if (innerWidth <= 640 && !box.classList.contains('open')) { box.classList.add('open'); return; }
-  box.classList.remove('open'); applyLang(b.dataset.lang);
-});
-document.addEventListener('pointerdown', e => { if (!e.target.closest('#langs')) document.getElementById('langs').classList.remove('open'); });
-{ let l = new URLSearchParams(location.hash.slice(1)).get('lang'); if (!l) { try { l = localStorage.getItem('brLang'); } catch (e) { } } if (!l) { const nl = (navigator.language || 'en').slice(0, 2).toLowerCase(); l = I18N[nl] ? nl : 'en'; } LANG = I18N[l] ? l : 'en'; }
+function goHome() { // back to the page the visitor came from; opened directly — to the site
+  let ref = null; try { ref = document.referrer ? new URL(document.referrer) : null; } catch (e) { }
+  if (ref && /^https?:$/.test(ref.protocol) && !/formula[-_]circuit|storm|power[-_]line/.test(ref.pathname)) { if (ref.origin === location.origin && history.length > 1 && !HP.has('pair')) { history.back(); return; } location.href = ref.href; return; }
+  location.href = /(^|\.)basereal-os\.dev$/.test(location.hostname) ? location.origin + '/' : 'https://basereal-os.dev/';
+}
+// the start: browsers give the sound only after a press, so the show waits for the button. SHOW — seconds since it
+let GO = false, SHOW = 0;
+function gate() {
+  const g = $('gate'), b = $('btnStart'); if (HP.has('U') || HP.has('w') || HP.has('auto')) { GO = true; document.body.classList.remove('gate'); g.remove(); return; } // a scene given in the address starts by itself
+  b.addEventListener('click', () => { if (GO) return; GO = true; Snd.init(); document.body.classList.remove('gate'); g.classList.add('off'); g.inert = true; setTimeout(() => g.remove(), 900); }); b.focus({ preventScroll: true });
+}
+function shell() {
+  const nl = (navigator.language || 'en').slice(0, 2).toLowerCase(); applyLang(HP.get('lang') || store.get() || (nl === 'ua' ? 'uk' : nl));
+  const box = $('langs'), menu = () => getComputedStyle(box).getPropertyValue('--menu').trim() === '1';
+  box.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (menu() && !box.classList.contains('open')) { box.classList.add('open'); return; } box.classList.remove('open'); applyLang(b.dataset.lang); store.set(LANG); Snd.tick(); });
+  document.addEventListener('pointerdown', e => { if (!e.target.closest('#langs')) box.classList.remove('open'); });
+  for (const n of ['pointerup', 'click', 'keydown']) document.addEventListener(n, () => Snd.init(), true); // a tablet lets the sound start only when the finger goes up
+  gate(); $('btnHome').addEventListener('click', goHome);
+  if ($('btnPair')) $('btnPair').addEventListener('click', () => { const v = /_v(\d+)\.html/.exec(location.pathname); location.href = (v ? PAIR.file + '_v' + (PAIR.v || v[1]) + '.html' : PAIR.site + (/\.html$/.test(location.pathname) ? '.html' : '')) + '#pair'; });
+  $('btnSound').addEventListener('click', () => { Snd.init(); const on = Snd.toggle(); $('btnSound').classList.toggle('mute', !on); });
+  const root = document.documentElement, fsEl = () => document.fullscreenElement || document.webkitFullscreenElement, can = root.requestFullscreen || root.webkitRequestFullscreen;
+  const fs = () => { try { if (fsEl()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else { const p = can.call(root); if (p && p.catch) p.catch(() => { }); } } catch (e) { } };
+  if (can) $('btnFS').addEventListener('click', fs); else $('btnFS').style.display = 'none'; // an iPhone has no full screen for pages
+  document.addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey) return; if (can && /^[fа]$/i.test(e.key)) fs(); else if (/^[mь]$/i.test(e.key)) $('btnSound').click(); });
+  document.addEventListener('visibilitychange', () => Snd.sleep(document.hidden)); document.addEventListener('contextmenu', e => e.preventDefault());
+  const c = $('gl'); c.addEventListener('webglcontextlost', e => e.preventDefault()); c.addEventListener('webglcontextrestored', () => location.reload()); // a tablet may take the video memory away
+}
+// how many pixels to begin with: a tablet has a dense screen and a modest video card
+const TOUCH = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+function startScale() { const d = Math.min(2, devicePixelRatio || 1); return Math.min(1, Math.sqrt((TOUCH ? 2.0e6 : 3.7e6) / (innerWidth * innerHeight * d * d))); }
 
-addEventListener('resize', size); size(); applyLang(LANG); requestAnimationFrame(loop);
+/* ---------- words: EN · DE · FR · IT · ES · RO · UA · TT · RU ---------- */
+const WORDS = {
+  en: { start: 'Start', sys: 'LT-System', circuit: 'The formula is the circuit', storm: 'Thunderstorm', line: 'The line to the city', wU: 'voltage', wR: 'resistance', wP: 'power', wI: 'current', home: 'Back to the site', snd: 'Sound', full: 'Full screen' },
+  de: { start: 'Start', sys: 'LT-System', circuit: 'Die Formel ist der Stromkreis', storm: 'Gewitter', line: 'Die Leitung zur Stadt', wU: 'Spannung', wR: 'Widerstand', wP: 'Leistung', wI: 'Strom', home: 'Zurück zur Website', snd: 'Ton', full: 'Vollbild' },
+  fr: { start: 'Commencer', sys: 'LT-System', circuit: 'La formule est le circuit', storm: 'Orage', line: 'La ligne vers la ville', wU: 'tension', wR: 'résistance', wP: 'puissance', wI: 'courant', home: 'Retour au site', snd: 'Son', full: 'Plein écran' },
+  it: { start: 'Inizia', sys: 'LT-System', circuit: 'La formula è il circuito', storm: 'Temporale', line: 'La linea verso la città', wU: 'tensione', wR: 'resistenza', wP: 'potenza', wI: 'corrente', home: 'Torna al sito', snd: 'Suono', full: 'Schermo intero' },
+  es: { start: 'Empezar', sys: 'Sistema LT', circuit: 'La fórmula es el circuito', storm: 'Tormenta', line: 'La línea a la ciudad', wU: 'tensión', wR: 'resistencia', wP: 'potencia', wI: 'corriente', home: 'Volver al sitio', snd: 'Sonido', full: 'Pantalla completa' },
+  ro: { start: 'Start', sys: 'Sistemul LT', circuit: 'Formula este circuitul', storm: 'Furtună', line: 'Linia spre oraș', wU: 'tensiune', wR: 'rezistență', wP: 'putere', wI: 'curent', home: 'Înapoi la site', snd: 'Sunet', full: 'Ecran complet' },
+  uk: { start: 'Почати', sys: 'LT-система', circuit: 'Формула — це електричне коло', storm: 'Гроза', line: 'Лінія до міста', wU: 'напруга', wR: 'опір', wP: 'потужність', wI: 'струм', home: 'Назад на сайт', snd: 'Звук', full: 'На весь екран' },
+  tt: { start: 'Башларга', sys: 'LT-система', circuit: 'Формула — электр чылбыры', storm: 'Яшенле яңгыр', line: 'Шәһәргә электр линиясе', wU: 'көчәнеш', wR: 'каршылык', wP: 'куәт', wI: 'ток', home: 'Сайтка кайту', snd: 'Тавыш', full: 'Тулы экран' },
+  ru: { start: 'Начать', sys: 'LT-система', circuit: 'Формула — это цепь', storm: 'Гроза', line: 'Линия к городу', wU: 'напряжение', wR: 'сопротивление', wP: 'мощность', wI: 'ток', home: 'Назад на сайт', snd: 'Звук', full: 'Во весь экран' }
+};
+
+/* ---------- sound: synthesized. PICK holds the kinds chosen by ear on the page звуки.html; #burst=2 in the address tries another one ---------- */
+const PICK = { burst: 1, hum: 1, thunder: 4, charge: 1, snap: 1, dark: 1, water: 1, gold: 1 }; // the first four are chosen by the author, 2026-12-29
+for (const k in PICK) { const v = +new URLSearchParams(location.hash.slice(1)).get(k); if (v) PICK[k] = v; }
+const Snd = (() => {
+  let ac = null, master, nb, on = true, H = null, C = null, windV = null, rainG, last = 0; const R = (a, b) => a + Math.random() * (b - a);
+  function init(given) {
+    if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+    try { ac = given || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { ac = null; return; }
+    const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.knee.value = 10; comp.ratio.value = 5; comp.attack.value = .002; comp.release.value = .25;
+    master = ac.createGain(); master.gain.value = on ? .85 : 0; master.connect(comp); comp.connect(ac.destination);
+    const n = ac.sampleRate * 2; nb = ac.createBuffer(1, n, ac.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    const rs = src(.9), rf = filt('bandpass', 2600, .4); rainG = gain(0); rs.connect(rf); rf.connect(rainG); rainG.connect(master); rs.start();
+  }
+  const gain = v => { const g = ac.createGain(); g.gain.value = v; return g; }, filt = (t, f, q) => { const b = ac.createBiquadFilter(); b.type = t; b.frequency.value = f; b.Q.value = q; return b; };
+  const src = (rate = 1) => { const s = ac.createBufferSource(); s.buffer = nb; s.loop = true; s.playbackRate.value = rate; return s; };
+  const env = (g, t, a, p, d) => { g.gain.setValueAtTime(.0001, 0); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(p, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); };
+  function noise(t, type, f, q, a, p, d, f2) { const s = src(R(.8, 1.2)), b = filt(type, f, q), g = gain(0); b.frequency.setValueAtTime(f, t); if (f2) b.frequency.exponentialRampToValueAtTime(f2, t + a + d); env(g, t, a, p, d); s.connect(b); b.connect(g); g.connect(master); s.start(t, Math.random() * 1.8); s.stop(t + a + d + .05); }
+  function tone(t, type, f, f2, a, p, d, lp) { const o = ac.createOscillator(), g = gain(0); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + a + d); env(g, t, a, p, d); if (lp) { const b = filt('lowpass', lp, .7); o.connect(b); b.connect(g); } else o.connect(g); g.connect(master); o.start(t); o.stop(t + a + d + .05); }
+  // steady voices: oscillators [type, frequency, level] and noise [rate] → filter → level
+  function voice(parts, fl, noisy) { const g = gain(0), f = filt(...fl), os = parts.map(([ty, fr, l]) => { const o = ac.createOscillator(), q = gain(l); o.type = ty; o.frequency.value = fr; o.connect(q); q.connect(f); o.start(); return [o, fr]; }); if (noisy) { const s = src(noisy); s.connect(f); s.start(); } f.connect(g); g.connect(master); return (l, pitch, cut) => { const t = ac.currentTime; g.gain.setTargetAtTime(l, t, .06); f.frequency.setTargetAtTime(cut, t, .08); for (const [o, fr] of os) o.frequency.setTargetAtTime(fr * pitch, t, .06); }; }
+  const ok = () => ac && on;
+  const BURST = {
+    1(t) { tone(t, 'sine', 190, 34, .002, .95, .5); noise(t, 'highpass', 900, .5, .001, .95, .16); noise(t, 'lowpass', 2600, .5, .002, .7, .7, 140); for (let i = 0; i < 34; i++) { const f = R(2300, 8800); tone(t + .05 + Math.pow(Math.random(), 1.6) * 1.5, 'sine', f, f * .985, .001, R(.015, .06), R(.05, .32)); } },
+    2(t) { tone(t, 'sine', 125, 30, .003, 1, .55); noise(t, 'lowpass', 900, .5, .002, .95, .4, 90); for (let i = 0; i < 4; i++) { const f = R(1100, 1900); tone(t + .3 + i * R(.1, .22), 'sine', f, f * .98, .001, .035, R(.08, .2)); } },
+    3(t) { tone(t, 'sine', 165, 42, .002, .7, .28); noise(t, 'highpass', 700, .5, .001, .75, .09); for (let i = 0; i < 46; i++) { const q = Math.pow(Math.random(), 1.7), u = t + .42 + q * 1.5, l = 1 - q * .75; noise(u, 'bandpass', R(1500, 4200), 7, .001, .5 * l * R(.4, 1), R(.015, .05)); if (i % 2) { const f = R(1400, 3900); tone(u, 'sine', f, f * .99, .001, .045 * l, R(.04, .16)); } } },
+    4(t) { for (let i = 0; i < 12; i++) noise(t + i * R(.02, .04), 'bandpass', R(900, 3200), 1, .001, .8 * (1 - i * .05), R(.02, .06)); tone(t, 'sawtooth', 420, 45, .002, .4, .4, 1400); tone(t, 'sine', 110, 30, .003, .8, .5); tone(t + .1, 'sawtooth', 98, 16, .02, .34, 1.9, 420); }
+  };
+  const THUNDER = {
+    1(t, l) { for (let i = 0; i < 7; i++) noise(t + i * R(.02, .055), 'highpass', R(500, 1800), .5, .001, .8 * l / (1 + i * .35), R(.05, .16)); tone(t, 'sine', 95, 23, .006, l, 3); noise(t, 'lowpass', 2400, .4, .004, .9 * l, 2.4, 120); for (let i = 0; i < 9; i++) noise(t + .5 + i * R(.35, .55), 'lowpass', R(110, 260), .6, .12, .8 * l * Math.pow(.78, i), R(.7, 1.5), 60); },
+    2(t, l) { tone(t, 'sine', 58, 21, .18, l, 4.6); noise(t, 'lowpass', 320, .5, .16, l, 3.4, 60); for (let i = 0; i < 10; i++) noise(t + .6 + i * R(.45, .7), 'lowpass', R(80, 170), .7, .3, .95 * l * Math.pow(.84, i), R(1, 2), 45); },
+    3(t, l) { for (let i = 0; i < 18; i++) noise(t + Math.pow(i / 18, 1.4) * .42, 'highpass', R(300, 1300), .4, .001, .95 * l * (1 - i / 24), R(.03, .1)); tone(t, 'sine', 150, 38, .003, l, .7); noise(t + .05, 'lowpass', 1500, .4, .004, .9 * l, 1.3, 90); },
+    4(t, l) { [[0, 1, 2600], [.85, .62, 900], [1.9, .42, 480], [3.15, .28, 260]].forEach(([d, k, f], i) => { if (!i) for (let j = 0; j < 5; j++) noise(t + j * .035, 'highpass', R(500, 1500), .5, .001, .8 * l, R(.05, .13)); tone(t + d, 'sine', 88 - i * 8, 26, .01 + i * .05, l * k, 1.5); noise(t + d, 'lowpass', f, .5, .006 + i * .06, l * k, 1.5, 70); }); }
+  };
+  // the wire of the power line breaks
+  const SNAP = {
+    1(t) { noise(t, 'highpass', 1400, .6, .0008, 1, .07); tone(t, 'sawtooth', 1900, 90, .001, .5, .22, 3200); tone(t, 'sine', 120, 30, .003, 1, .8); for (let i = 0; i < 9; i++) noise(t + .02 + i * R(.025, .05), 'bandpass', R(1200, 4200), 1.2, .001, .8 * (1 - i * .08), R(.02, .06)); tone(t + .05, 'triangle', 880, 210, .004, .20, 1.3); tone(t + .05, 'triangle', 1320, 330, .004, .10, 1); },
+    2(t) { tone(t, 'sine', 85, 24, .003, 1, 1.4); noise(t, 'lowpass', 1300, .5, .002, 1, .7, 90); for (let i = 0; i < 14; i++) noise(t + i * R(.03, .05), 'bandpass', R(700, 2300), .9, .001, .7 * (1 - i * .06), R(.03, .07)); },
+    3(t) { for (const [f, l, d] of [[392, .34, 2.4], [588, .22, 1.8], [931, .16, 1.3], [1480, .10, .8]]) { tone(t, 'triangle', f * 1.7, f, .001, l, d); tone(t + .015, 'sine', f * 1.72, f * 1.004, .001, l * .6, d); } noise(t, 'highpass', 1800, .6, .001, .9, .05); tone(t, 'sine', 110, 40, .003, .8, .4); },
+    4(t) { for (let i = 0; i < 26; i++) noise(t + i * R(.012, .024), 'bandpass', 900 + 260 * (i % 5), 2.2, .001, .85 * (1 - i * .028), R(.012, .03)); tone(t, 'square', 100, 98, .004, .34, .5, 1500); tone(t + .5, 'sine', 95, 28, .003, 1, .7); noise(t + .5, 'highpass', 1200, .5, .001, .8, .08); }
+  };
+  // the city goes dark
+  const DARK = {
+    1(t) { tone(t + .12, 'sawtooth', 196, 24, .05, .30, 2.6, 620); tone(t + .12, 'triangle', 294, 34, .05, .20, 2.3); tone(t + .16, 'sine', 98, 18, .05, .5, 2.4); },
+    2(t) { for (let i = 0; i < 8; i++) { const u = t + .18 + i * .135, l = .62 * Math.pow(.80, i); tone(u, 'sine', 128 - i * 5, 44, .002, l, .24); noise(u, 'lowpass', 1500 - i * 150, .7, .001, l * .8, .09); } },
+    3() { }
+  };
+  const CRK = { 1: 1, 2: .45, 3: .18 }; let mute = 1;
+  // the water of the fountains and of the pipe; the gulp; a voice for every fountain that turns to gold
+  let F = null;
+  const FLOWS = {
+    1: () => [voice([], ['bandpass', 1500, .45], .9), voice([], ['bandpass', 420, 5], 1), l => l * .085, (w, v) => w * .20, v => 320 + 1500 * v],
+    2: () => [voice([], ['lowpass', 900, .6], .7), voice([], ['lowpass', 160, 2.5], .5), l => l * .11, (w, v) => .10 + w * .34, v => 110 + 260 * v],
+    3: () => [voice([], ['highpass', 3200, .5], 1), voice([], ['bandpass', 700, 14], 1), l => l * .035, (w, v) => w * .55, v => 480 + 1900 * v]
+  };
+  const SC = [0, 3, 5, 7, 10, 12, 15, 17], NOTE = {
+    1(t, i) { const f = 440 * Math.pow(2, SC[Math.min(7, Math.max(0, i - 1))] / 12); for (const [m, l, d] of [[1, .20, 2.2], [2.01, .09, 1.4], [3.02, .05, .8], [5.4, .025, .35]]) tone(t, 'sine', f * m, f * m * .999, .003, l, d); noise(t, 'bandpass', 5200, 3, .001, .05, .05); },
+    2(t, i) { tone(t, 'sine', 92 - i * 3, 34, .02, .85, .7); noise(t, 'lowpass', 1500 - i * 60, .6, .03, .75, .75, 130); },
+    3(t, i) { const f = 220 * Math.pow(2, SC[Math.min(7, Math.max(0, i - 1))] / 12); for (const k of [.997, 1.003]) tone(t, 'sawtooth', f * k, f * k * 1.0005, .22, .075, 3.4, 1500); tone(t, 'triangle', f / 2, f / 2 * 1.0005, .2, .11, 3); },
+    4() { }
+  };
+  const WATER = {
+    flow(l, v, k = PICK.water) { if (!ac) return; v = clamp(v, 0, 1.1); if (!F || F.k !== k) { if (F) { F.a[0](0, 1, 500); F.a[1](0, 1, 500); } F = { k, a: (FLOWS[k] || FLOWS[1])() }; } const a = F.a; a[0](l < 0 ? 0 : a[2](l), 1, k === 1 ? 1500 : k === 2 ? 900 : 3200); a[1](l < 0 ? 0 : a[3](v * v, v), 1, a[4](v)); },
+    suck() { if (!ok()) return; const t = ac.currentTime; noise(t, 'bandpass', 260, 2.4, .05, .9, .32, 2600); tone(t, 'sine', 70, 230, .03, .55, .26); tone(t + .30, 'sine', 170, 46, .003, .9, .5); noise(t + .30, 'lowpass', 2600, .5, .004, .7, .7, 200); },
+    note(i, k = PICK.gold) { if (ok()) (NOTE[k] || NOTE[1])(ac.currentTime, i); }
+  };
+  return {
+    init, BURST, THUNDER, ...WATER,
+    // the current in the wire, l = 0…1.5
+    hum(l, p = 1, k = PICK.hum) { if (!ac) return; if (!H || H.k !== k) { if (H) H.v(0, 1, 100); H = { k, v: k === 2 ? voice([['sine', 110, .8], ['sine', 165, .4], ['triangle', 220, .16]], ['lowpass', 900, .5]) : k === 3 ? voice([['sine', 50, .5], ['sine', 100, .45], ['triangle', 150, .3], ['sawtooth', 50, .16]], ['lowpass', 320, .5]) : voice([['sawtooth', 50, 1], ['square', 100.6, .35]], ['bandpass', 300, 2.4]) }; } l = clamp(l, 0, 1.5); if (k === 2) H.v(l * .13, .7 + l * .8, 500 + 900 * l); else if (k === 3) H.v(l * .30, p, 260 + 320 * l); else H.v(l * .17, p, 220 + 700 * l); },
+    // the cloud before the strike, q = 0…1
+    charge(q, k = PICK.charge) { if (!ac) return; mute = CRK[k] || 1; if (!C || C.k !== k) { if (C) C.v(0, 1, 100); C = { k, v: k === 2 ? voice([], ['bandpass', 300, 1.6], .7) : k === 3 ? voice([['sawtooth', 31, .8], ['sine', 62, .5], ['sawtooth', 31.6, .6]], ['lowpass', 180, .8]) : voice([['sawtooth', 50, 1], ['square', 100.6, .35]], ['bandpass', 300, 2.4]) }; } if (k === 2) C.v(q * .26, 1, 240 + 620 * q * q); else if (k === 3) C.v(q * q * .24, .8 + .45 * q, 140 + 380 * q); else C.v(q * q * .15, .8 + .5 * q, 220 + 350 * q * q); },
+    wind(l) { if (!ac) return; if (!windV) windV = voice([], ['bandpass', 260, 1.1], .55); const t = ac.currentTime; windV(l * (.16 + .05 * Math.sin(t * .5) + .03 * Math.sin(t * 1.3)), 1, 240 + 110 * Math.sin(t * .37) + 60 * Math.sin(t * .9)); },
+    snap(k = PICK.snap) { if (ok()) (SNAP[k] || SNAP[1])(ac.currentTime); },
+    dark(k = PICK.dark) { if (ok()) (DARK[k] || DARK[1])(ac.currentTime); },
+    rain(l) { if (ac) rainG.gain.setTargetAtTime(l * .07, ac.currentTime, .5); },
+    crackle(l = .5) { if (!ok()) return; const t = ac.currentTime; if (t - last < .03) return; last = t; l *= mute; const n = 1 + (l * 3 | 0); for (let i = 0; i < n; i++) noise(t + Math.random() * .06, 'bandpass', R(1800, 6200), R(.7, 2), .0015, .16 * (l + .3 * mute), R(.02, .08)); },
+    tick() { if (ok()) tone(ac.currentTime, 'triangle', 1500, 900, .002, .05, .06); },
+    clunk() { if (!ok()) return; const t = ac.currentTime; tone(t, 'triangle', 420, 160, .002, .22, .12); noise(t, 'bandpass', 2400, 2, .001, .14, .05); },
+    burst(k = PICK.burst) { if (ok()) (BURST[k] || BURST[1])(ac.currentTime); },
+    thunder(l = 1, k = PICK.thunder) { if (ok()) (THUNDER[k] || THUNDER[1])(ac.currentTime, l); },
+    toggle() { on = !on; if (ac) master.gain.setTargetAtTime(on ? .85 : 0, ac.currentTime, .04); return on; },
+    sleep(s) { if (ac) s ? ac.suspend() : ac.resume(); }
+  };
+})();
+
+/* =====================================================================
+ *  P + ½ρv² = const. Water runs through a glass pipe; the slider is the width of its narrow place.
+ *  Units: v₀ = 1 and ρ = 1 in the wide pipe, so v = 1/r² (the same water passes every section each second).
+ *  Every fountain is a hole in the pipe: it rises exactly as high as the pressure there is above the air (H = p/ρg).
+ *  Colour is pressure everywhere (the water, the fountains, the letter P, the word in the narrow place): orange is high, blue is low.
+ *  In the narrow place v grows, p falls. Below the air pressure the pipe drinks: the green water of the bowl climbs the tube to the height −p/ρg
+ *  and, once it reaches the pipe, runs away with the water.
+ *  Letters are linear: height(P) ∝ the full pressure in the narrow place (with the air's), height(v) ∝ the speed there; the word in the water is as large as P.
+ *  The hoops are LT clocks: a spark runs round each with the speed of the water, T = 2πR/v ∝ R³.
+ * ===================================================================== */
+const ME = 'bern', PAIR = {};
+const MY = {
+  en: ['Bernoulli’s pipe', 'pressure', 'speed', 'width'], de: ['Bernoullis Rohr', 'Druck', 'Geschwindigkeit', 'Weite'], fr: ['Le tuyau de Bernoulli', 'pression', 'vitesse', 'largeur'],
+  it: ['Il tubo di Bernoulli', 'pressione', 'velocità', 'larghezza'], es: ['El tubo de Bernoulli', 'presión', 'velocidad', 'anchura'], ro: ['Țeava lui Bernoulli', 'presiune', 'viteză', 'lățime'],
+  uk: ['Труба Бернуллі', 'тиск', 'швидкість', 'ширина'], tt: ['Бернулли торбасы', 'басым', 'тизлек', 'киңлек'], ru: ['Труба Бернулли', 'давление', 'скорость', 'ширина']
+};
+for (const l in MY) [WORDS[l].bern, WORDS[l].wPr, WORDS[l].wV, WORDS[l].wW] = MY[l];
+const RMIN = .525, PIN = 4.2, AIR = 3.44, G = 3.27, V0 = Math.sqrt(G), R0 = .75, YP = 2.9, YG = .9, TW = .26, DXJ = 1.5, NJ = 17, LX = 19, TILT = .115, SIG = 2.3; // 1 unit of length = 3 m: g, the air (10.3 m of water) and the speeds are in scale
+const rel = x => 1 - (1 - S.r.x) * Math.exp(-((x / SIG) ** 2)), vel = x => 1 / rel(x) ** 2, prs = x => PIN + .5 - .5 * vel(x) ** 2; // v₀ = 1; p counts from the air
+const rOf = s => lerp(RMIN, 1, s ** 1.5), sFor = L => (Math.max(0, (.5 / (PIN + .5 + L)) ** .25 - RMIN) / (1 - RMIN)) ** (1 / 1.5), /* the slider that lifts the liquid by L */ LTOP = YP - YG - R0 * .531, XJ = Array.from({ length: NJ }, (_, j) => (j - (NJ - 1) / 2) * DXJ), XH = XJ.map(x => x + DXJ / 2).map(x => Math.abs(x) < 1 ? 1.25 * Math.sign(x) : x); // fountains; hoops between them, with a clear window for the word at the narrow place
+const S = { s: .9, r: { x: rOf(.9), v: 0 }, t: 0, touched: false, inj: false, col: 0, suck: 0, run: 0, way: 0, ti: -9, seg: [], flash: 0, shake: 0, cam: 0, gold: 0, n: 0, ph: XJ.map(() => 0), fl: XJ.map(() => 0), hit: XJ.map(() => false), pop: 0 };
+
+const HEAD = `#version 300 es
+precision highp float;
+precision highp sampler2D;
+`;
+const NC = 252;
+const NOISE = `
+float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
+float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }
+float fbm(vec2 p){ float a=.5,s=0.; for(int i=0;i<4;i++){ s+=a*vn(p); p=mat2(.8,-.6,.6,.8)*p*2.03+7.1; a*=.5; } return s; }
+`;
+// along the pipe: r — the drunk water, g — the way the water has gone (time from the inlet), b — the pressure above the air, a — flash. pc: the colour of a pressure
+const PC = `vec3 pc(float p){ float k=p-2.4; return k>0.?mix(vec3(.88,.78,.78),vec3(1.60,.29,.02),min(k/1.7,1.)):mix(vec3(.88,.78,.78),vec3(.07,.50,1.45),min(-k/3.,1.)); }
+`;
+const pcol = p => { const k = p - 2.4, M = [.88, .78, .78], q = k > 0 ? [1.60, .29, .02] : [.07, .50, 1.45], w = Math.min(1, k > 0 ? k / 1.7 : -k / 3); return M.map((m, i) => lerp(m, q[i], w)); }, DYE = [.07, 1.15, .42];
+const ALONG = `uniform sampler2D uAl; const vec3 DYE=vec3(.07,1.15,.42); ` + PC + `
+vec4 along(float x){ float f=clamp((x/${LX.toFixed(1)}*.5+.5)*${NC}.-.5,0.,${NC - 1}.); int i=int(f); return mix(texelFetch(uAl,ivec2(i,0),0),texelFetch(uAl,ivec2(min(i+1,${NC - 1}),0),0),fract(f)); }
+vec3 lightAt(float x){ vec4 a=along(x); return mix(pc(a.b),DYE,a.r)*(.12+.18*max(a.b,0.))*(1.+a.a*.8); }
+`;
+const SKY_FS = HEAD + `in vec2 uv; out vec4 o; uniform vec3 uF,uRt,uUp,uEye; uniform float uMir,uT,uPxr;` + ALONG + NOISE + `
+float stars(vec2 a,float k,float cut){ vec2 p=a*k,i=floor(p); float h=h21(i+7.); if(h<cut) return 0.; vec2 c=i+.2+.6*vec2(h21(i+1.7),h21(i+9.2)); float d=length((p-c)/k)*uPxr, m=(h-cut)/(1.-cut); return exp(-d*d*1.5)*(.2+2.*pow(m,5.))*(.8+.2*sin(uT*(2.+5.*m)+h*90.)); }
+void main(){ vec2 n=uv*2.-1.; vec3 d=normalize(uF+uRt*n.x+uUp*n.y); d.y*=uMir; float az=atan(d.x,-d.z), el=asin(clamp(d.y,-1.,1.)), e=max(el,0.);
+  vec3 c=mix(vec3(.0085,.0135,.030),vec3(.0016,.0028,.0085),smoothstep(0.,.5,e)); c+=stars(vec2(az*cos(el*.8),el),30.,.87)*vec3(.75,.85,1.)*.7*smoothstep(.10,.3,e)+stars(vec2(az*cos(el*.8),el)+3.1,70.,.82)*vec3(1.,.88,.75)*.3*smoothstep(.10,.3,e);
+  float X=uEye.x+d.x/max(-d.z,.12)*(uEye.z+20.); vec3 L=texelFetch(uAl,ivec2(int(clamp((X/19.*.5+.5)*252.,46.,205.)),1),0).rgb; c+=L*exp(-e*8.)*.045;
+  // the garden behind: clipped trees, lit by the fountains
+  float hedge=.026+.0022*vn(vec2(az*120.,1.)), top=hedge, sh=0.;
+  for(int j=0;j<2;j++){ float fr=j==0?13.:19., k=az*fr+float(j)*.37, id=floor(k), h=h21(vec2(id,3.+float(j))), f=(fract(k)-.5-(h-.5)*.3)*(2.6+h); if(h>.22){ float hh=.026+(.060+.055*h)*pow(max(0.,1.-pow(abs(f),1.55)),.75)*(1.+.05*(vn(vec2(az*260.,el*300.))-.5)); if(hh>top){ top=hh; sh=sqrt(max(0.,1.-f*f)); } } }
+  if(el<top){ float leaf=vn(vec2(az*230.,el*170.))*.55+vn(vec2(az*80.,el*60.)+4.)*.6; vec3 t=vec3(.0020,.0036,.0050)+L*(.010+.085*leaf*leaf*(el<hedge?.8:sh))*smoothstep(.135,.0,el); c=mix(t,c,smoothstep(-.0016,.0,el-top)); }
+  o=vec4(c,1.); }`;
+const POOL_VS = `#version 300 es
+uniform mat4 uVP; out vec3 vP; void main(){ vec2 q=vec2(gl_VertexID%2,gl_VertexID/2); vP=vec3(mix(-90.,90.,q.x),0.,mix(-90.,26.,q.y)); gl_Position=uVP*vec4(vP,1.); }`;
+const POOL_FS = HEAD + `in vec3 vP; out vec4 o; uniform sampler2D uRef; uniform vec2 uRes; uniform vec3 uEye; uniform float uT,uBowl,uRB;` + ALONG + NOISE + `
+void main(){ vec2 p=vP.xz; vec3 v=uEye-vP; float d=length(v); v/=d; vec4 A=along(clamp(p.x,-18.8,18.8)); vec3 L=lightAt(clamp(p.x,-18.8,18.8)); float zr=p.y+2.; float rain=exp(-zr*zr*.45)*clamp(A.b*.4,0.,1.), far=1./(1.+d*.045);
+  vec2 n=vec2(vn(p*1.7+vec2(uT*.6,uT*.35)),vn(p*1.6+vec2(-uT*.45,uT*.7)+9.))-.5; n+=(vec2(vn(p*5.3+vec2(uT*1.6,-uT)),vn(p*5.1+vec2(-uT,uT*1.7)+5.))-.5)*(.45+1.5*rain); n+=(vec2(vn(p*13.+uT*3.),vn(p*12.-uT*3.4))-.5)*rain*1.4;
+  vec2 uv=gl_FragCoord.xy/uRes; vec3 r=vec3(0.); for(int i=0;i<4;i++){ float k=float(i)-1.5; r+=texture(uRef,uv+n*vec2(.016,.040)*far*2.+vec2(0.,k*.010*far)).rgb; } r*=.25;
+  float fr=.22+.78*pow(1.-max(v.y+n.y*.12,0.),3.2); vec3 c=vec3(.0012,.0024,.0052)+r*fr*.85; float rp=vn(p*vec2(7.,8.)+vec2(uT*2.,-uT*2.6)); c+=L*rain*(.015+.20*pow(rp,4.));
+  float b=length(p); c+=DYE*uBowl*exp(-max(b-uRB,0.)*.9)*(.02+.05*pow(rp,3.)); o=vec4(c,1.); }`;
+const MET_VS = `#version 300 es
+layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in float aK; uniform mat4 uVP; out vec3 vP,vN; flat out float vK; void main(){ vP=aP; vN=aN; vK=aK; gl_Position=uVP*vec4(aP,1.); }`;
+const MET_FS = HEAD + `in vec3 vP,vN; flat in float vK; out vec4 o; uniform vec3 uEye; uniform float uBowl,uRB;` + ALONG + `
+void main(){ vec3 n=normalize(vN), v=normalize(uEye-vP); if(dot(n,v)<0.) n=-n; vec3 r=reflect(-v,n), L=lightAt(vP.x); vec3 alb=vK<.5?vec3(1.05,.66,.36):vK<1.5?vec3(.30,.33,.38):vec3(.80,.50,.24);
+  vec3 c=alb*((vK<.5?vec3(.050,.040,.034):vec3(.010,.014,.024))*(.7+.5*n.y)+L*(.05+.30*max(n.y,0.)+.10*abs(n.z))+L*.55*pow(max(r.y,0.),4.)); c+=alb*vec3(.55,.62,.75)*pow(max(dot(r,normalize(vec3(.35,.55,.75))),0.),26.)*.7;
+  vec2 h=vP.xz*min(1.,uRB*.85/max(length(vP.xz),.01)); vec3 g=vec3(h.x,${YG.toFixed(2)},h.y)-vP; float d=dot(g,g); c+=mix(alb,vec3(.7),.5)*DYE*uBowl*(.25+.75*max(dot(n,normalize(g)),0.))*.24/(.35+d)*(vK>1.5?smoothstep(.62,1.04,vP.y)*1.5:1.); if(vK>1.5) c+=mix(alb,vec3(.7),.5)*DYE*uBowl*.05*max(n.y+.3,0.); o=vec4(c,1.); }`;
+const LIQ_VS = `#version 300 es
+uniform mat4 uVP; uniform float uRB; out vec2 vQ; void main(){ int i=gl_VertexID/3, k=gl_VertexID%3; float a=float(i+(k==2?1:0))/72.*6.28318; vQ=k==0?vec2(0.):vec2(cos(a),sin(a)); gl_Position=uVP*vec4(vQ.x*uRB*.955,${YG.toFixed(2)},vQ.y*uRB*.955,1.); }`;
+const LIQ_FS = HEAD + `in vec2 vQ; out vec4 o; uniform float uT,uBowl,uRB,uSuck,uRun,uWay;` + ALONG + NOISE + `void main(){ vec2 p=vQ*uRB*.955; float r=length(p), f=fbm(p*1.5+vec2(uT*.12,-uT*.09)+fbm(p*1.7+uT*.1)*1.4), g=pow(1.-abs(f*2.-1.),6.); vec3 c=mix(vec3(.003,.060,.036),vec3(.016,.23,.115),smoothstep(.25,.75,f))*(.62+.9*exp(-r*.8))+vec3(.30,1.5,.85)*g*(.05+.13*exp(-r*.6)); float rp=vn(p*vec2(5.,7.)+vec2(uT*1.6,-uT*2.)); c+=lightAt(p.x)*pow(rp,5.)*.30*smoothstep(-uRB,uRB*.2,-p.y); float w=sin(r*13.-uT*9.)*exp(-r*1.8); c*=1.+w*.7*uBowl;
+  // arrows run over the surface to the tube: the liquid is on its way
+  float a=atan(p.y,p.x)/6.28318*8.+.5, da=(fract(a)-.5)*.7854*r, k=fract((r-abs(da)*.9)/.95+uWay), wd=.13+.075*r; float ar=smoothstep(.02,.10,k)*smoothstep(.46,.34,k)*smoothstep(wd,wd-.05,abs(da))*smoothstep(.30,.60,r)*smoothstep(uRB*.93,uRB*.72,r); c+=vec3(.42,1.9,1.15)*ar*uSuck*(.55+.40*uRun);
+  o=vec4(c*(.35+.65*uBowl),1.); }`;
+const PIPE_VS = `#version 300 es
+layout(location=0) in vec2 aQ; uniform mat4 uVP; uniform float uR; out vec3 vP,vN; out vec2 vA; void main(){ float x=aQ.x, g=exp(-x*x/${(SIG * SIG).toFixed(3)}), r=${R0}*(1.-(1.-uR)*g), dr=${R0}*(1.-uR)*g*2.*x/${(SIG * SIG).toFixed(3)}, c=cos(aQ.y), s=sin(aQ.y); vP=vec3(x,${YP}+c*r,s*r); vN=normalize(vec3(-dr,c,s)); vA=aQ; gl_Position=uVP*vec4(vP,1.); }`;
+const MIX = `float mixed(float x,float h,float w){ return smoothstep(-.4,.4,x*.62-1.15-h+(w-.5)*.9); }
+`;
+const PIPE_FS = HEAD + `in vec3 vP,vN; in vec2 vA; out vec4 o; uniform vec3 uEye; uniform float uT,uR,uK;` + ALONG + NOISE + MIX + `
+void main(){ vec3 n=normalize(vN), v=normalize(uEye-vP); float q=dot(n,v), a=abs(q); vec3 r=reflect(-v,q<0.?-n:n); vec4 A=along(vP.x); float sp=1./pow(1.-(1.-uR)*exp(-vP.x*vP.x/${(SIG * SIG).toFixed(3)}),2.);
+  float th=(A.g-uT)*2.1, w1=fbm(vec2(th*1.3,vA.y*1.6)), w2=vn(vec2(th*5.,vA.y*4.+3.)); float hh=cos(vA.y), gm=A.r*mixed(vP.x,hh,w1); float low=clamp((2.4-A.b)/3.6,0.,1.); vec3 pw=pc(A.b), wat=mix(pw*(.50-.22*low),DYE*1.05,gm);
+  float fres=pow(1.-a,2.6); vec3 c=wat*(.022+.045*a+.17*pow(w1,3.)*(.4+.25*sp)+.06*pow(w2,5.)*sp)*(1.+gm*1.1); c+=mix(mix(vec3(.62,.70,.85),pw*.8,.55),vec3(.35,1.3,.7),gm*.8)*fres*(.20+.05*sp);
+  c+=vec3(.8,.9,1.)*(pow(max(dot(r,normalize(vec3(.25,.80,.55))),0.),70.)*1.1+pow(max(dot(r,normalize(vec3(-.3,.35,.9))),0.),160.)*.9)*step(0.,q); c+=lightAt(vP.x)*pow(max(r.y,0.),5.)*.16*(1.+A.a);
+  float kk=uK*smoothstep(18.5,13.,abs(vP.x)); o=vec4(c*kk,(.10+.45*fres)*kk); }`;
+// a streak: a soft quad from the point back along its way
+const QUADV = `vec4 streak(vec3 p,vec3 d,float w,out vec2 q){ q=vec2(gl_VertexID%2,gl_VertexID/2)*2.-1.; vec4 a=uVP*vec4(p,1.), b=uVP*vec4(p-d,1.); vec2 e=(a.xy/a.w-b.xy/b.w)*vec2(uAsp,1.); float l=length(e); e=l>1e-5?e/l:vec2(0.,1.); vec2 s=vec2(-e.y,e.x); vec4 c=q.y>0.?a:b; float k=max(w,uPix*a.w); c.xy+=(s*q.x+e*q.y)*k*uFoc*vec2(1./uAsp,1.)*(c.w/a.w); return c; }
+`;
+const STR_VS = `#version 300 es
+layout(location=0) in vec3 aP; layout(location=1) in vec3 aD; layout(location=2) in vec4 aC; uniform mat4 uVP; uniform float uAsp,uPix,uFoc; out vec2 q; out vec3 c;
+` + QUADV + `void main(){ gl_Position=streak(aP,aD,aC.a,q); c=aC.rgb*min(1.,aC.a/(uPix*gl_Position.w)+.15); }`;
+const STR_FS = `#version 300 es
+precision mediump float; in vec2 q; in vec3 c; out vec4 o; void main(){ float d=max(0.,1.-dot(q,q)); o=vec4(c*d*d*1.7,0.); }`;
+const LIFE = 4.4, NH = 280;
+const JET_VS = `#version 300 es
+precision highp float; precision highp sampler2D;
+layout(location=0) in vec4 aS; uniform mat4 uVP; uniform sampler2D uHist; uniform float uT,uAsp,uPix,uFoc,uMir; out vec2 q; out vec3 c;` + QUADV + PC + `
+float h1(float n){ return fract(sin(n)*43758.5453); }
+void main(){ float cyc=uT/${LIFE}+aS.y, age=fract(cyc)*${LIFE}, id=floor(cyc)*7.13+aS.y*913.7+aS.x*17.; float r1=h1(id),r2=h1(id+1.7),r3=h1(id+4.1),r4=h1(id+7.9); float t0=uT-age; int row=int(mod(floor(t0*60.),${NH}.));
+  vec4 h=t0<0.?vec4(0.):texelFetch(uHist,ivec2(int(aS.x),row),0); q=vec2(0.); c=vec3(0.); gl_Position=vec4(2.,2.,2.,1.); if(h.x<.015) return;
+  float v0=sqrt(2.*${G}*h.x)*(1.-.11*r1*r1), drop=step(.68,aS.z), sp=(.010+.022*r2+drop*.045*r3)*v0, a=r4*6.28318; float x=(aS.x-${(NJ - 1) / 2}.)*${DXJ}; vec3 vv=vec3(cos(a)*sp,v0-${G}*age,sin(a)*sp-${TILT}*v0);
+  vec3 p=vec3(x,h.z,0.)+vec3(cos(a)*(.016+sp*age),v0*age-.5*${G}*age*age,sin(a)*(.016+sp*age)-${TILT}*v0*age); float up=clamp(vv.y/v0,-1.,1.), y=p.y; if(y<-.55) return;
+  vec3 col=mix(pc(h.x),vec3(.07,1.15,.42),h.y); col=mix(col,vec3(dot(col,vec3(.4)))+.3,.04+.30*smoothstep(.45,1.,up)); float lit=(.40+1.0*exp(-abs(y-h.z)*.6)+.70*(1.-abs(up)))*(1.+h.w*1.3)*mix(.42,1.,smoothstep(-.5,.3,up));
+  float w=mix(.014,.030,r3)+.016*(1.-up), k=(drop>.5?.62:.34)*lit*(.5+1.*r2); float len=.055;
+  if(y<0.){ float f=1.+y/.55; p.y=.03; vv=vec3(cos(a)*1.4,0.,sin(a)*1.4); w=.05+.10*(1.-f); k*=f*1.1; len=.06; } if(uMir>.5) k*=2.1;
+  gl_Position=streak(p,vv*len,w,q); c=col*k*min(1.,w/(uPix*gl_Position.w)+.12)*smoothstep(0.,.03,age); }`;
+const TUBE_VS = `#version 300 es
+uniform mat4 uVP; uniform vec3 uEye; uniform vec2 uY; out vec2 q; out float vY; void main(){ q=vec2(gl_VertexID%2,gl_VertexID/2); vec2 s=normalize(vec2(uEye.z,-uEye.x)); float x=(q.x*2.-1.)*${TW}; vY=mix(uY.x,uY.y,q.y); q.x=q.x*2.-1.; gl_Position=uVP*vec4(s.x*x,vY,s.y*x,1.); }`;
+const TUBE_FS = HEAD + `in vec2 q; in float vY; out vec4 o; uniform float uLev,uT,uRun,uSuck,uWay;` + NOISE + `void main(){ float ax=abs(q.x), e=1.-q.x*q.x, lev=uLev+.025*sin(q.x*3.+uT*7.)*uSuck, g=smoothstep(lev+.012,lev-.012,vY)*smoothstep(.86,.80,ax); float w=vn(vec2(q.x*2.2,vY*3.6-uWay*2.4)); vec3 c=vec3(.40,.60,.85)*(pow(ax,6.)*1.1+.015)+vec3(.9,1.,1.)*.40*smoothstep(.10,.0,abs(q.x+.52)); c=mix(c,vec3(.035,.80,.36)*(.34+.62*e+.40*w),g);
+  float k=fract((vY+ax*${(TW * 1.15).toFixed(3)})/.36-uWay*1.9), ar=smoothstep(.02,.10,k)*smoothstep(.50,.38,k)*smoothstep(.74,.64,ax); c+=vec3(.95,1.7,1.45)*ar*uSuck*mix(.14,.62+.25*uRun,g); // the arrows of the rise: pale before the liquid comes, bright in it
+  c+=vec3(.6,2.2,1.4)*exp(-abs(vY-lev)*22.)*smoothstep(.0,.05,uLev-${YG.toFixed(2)})*smoothstep(.86,.80,ax)*(1.-uRun)*.8; o=vec4(c,.18+.72*g); }`;
+// the word stands in the water inside the pipe: solid letters made of layers, the glass and the running water are in front of it. Red — the letters, green — the soft shadow round them
+const WL = 12, WORD_VS = `#version 300 es
+uniform mat4 uVP; uniform vec2 uH; uniform float uDp; out vec2 q; out vec3 vP; flat out float vL; void main(){ q=vec2(gl_VertexID%2,gl_VertexID/2); vL=float(gl_InstanceID)/${WL - 1}.; vP=vec3((q.x*2.-1.)*uH.x,${YP}+(q.y*2.-1.)*uH.y,(vL*2.-1.)*uDp); gl_Position=uVP*vec4(vP,1.); }`;
+const WORD_FS = HEAD + `in vec2 q; in vec3 vP; flat in float vL; out vec4 o; uniform sampler2D uS; uniform vec3 uCol; uniform float uT,uR,uSh,uV; void main(){ float R=${R0}*(1.-(1.-uR)*exp(-vP.x*vP.x/${(SIG * SIG).toFixed(3)})); if(length(vP.yz-vec2(${YP},0.))>R*.985) discard;
+  vec2 u=vec2(q.x,1.-q.y); u.y+=.007*sin(vP.x*3.2-uT*(2.+2.2*uV)); u.x+=.0016*sin(vP.x*5.1+vP.y*4.-uT*(2.6+2.6*uV)); vec4 t=texture(uS,u); if(uSh>1.5){ if(t.r<.5) discard; o=vec4(0.); return; }
+  if(uSh>.5){ o=vec4(0.,0.,0.,min(t.g*1.7,.93)); return; } float fr=step(.99,vL); o=vec4(uCol*t.r*(fr>.5?.92+.30*q.y:.16+.20*vL),t.r); }`;
+const DOWN_FS = HEAD + `in vec2 uv; out vec4 o; uniform sampler2D uS; uniform vec2 uD; uniform float uFirst;
+void main(){ vec3 c=vec3(0.); for(int i=0;i<4;i++){ vec2 q=vec2(i%2==0?-1.:1.,i<2?-1.:1.); c+=min(texture(uS,uv+q*uD).rgb,vec3(40.)); } c*=.25; if(uFirst>.5){ float l=max(c.r,max(c.g,c.b)); c*=smoothstep(.35,1.6,l); } o=vec4(c,1.); }`;
+const UP_FS = HEAD + `in vec2 uv; out vec4 o; uniform sampler2D uS; uniform vec2 uD; uniform float uK;
+void main(){ vec3 c=vec3(0.); for(int x=-1;x<=1;x++) for(int y=-1;y<=1;y++) c+=texture(uS,uv+vec2(x,y)*uD).rgb*float((2-abs(x))*(2-abs(y))); o=vec4(c/16.*uK,1.); }`;
+const FINAL_FS = HEAD + `in vec2 uv; out vec4 o; uniform sampler2D uS,uB; uniform float uFl,uT,uEx;
+vec3 aces(vec3 x){ return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.); }
+void main(){ vec2 q=uv-.5; vec3 c=texture(uS,uv).rgb+texture(uB,uv).rgb*.50; c*=uEx*(1.-dot(q,q)*.6); c+=vec3(.55,1.,.72)*uFl; c=pow(aces(c),vec3(1./2.2)); c+=(fract(sin(dot(gl_FragCoord.xy+uT,vec2(12.9898,78.233)))*43758.5453)-.5)*.016; o=vec4(c,1.); }`;
+
+/* ---------- renderer ---------- */
+const cvs = $('gl'); gl = cvs.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
+if (!gl) { document.body.style.background = '#111'; throw new Error('WebGL2 is not available'); }
+const HDR = !!gl.getExtension('EXT_color_buffer_float') || !!gl.getExtension('EXT_color_buffer_half_float'); gl.getExtension('OES_texture_float_linear');
+const FMT = HDR ? [gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT] : [gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE];
+const pSky = program(QUAD_VS, SKY_FS), pPool = program(POOL_VS, POOL_FS), pMet = program(MET_VS, MET_FS), pLiq = program(LIQ_VS, LIQ_FS), pPipe = program(PIPE_VS, PIPE_FS), pStr = program(STR_VS, STR_FS), pJet = program(JET_VS, STR_FS), pTube = program(TUBE_VS, TUBE_FS), pWord = program(WORD_VS, WORD_FS), pDown = program(QUAD_VS, DOWN_FS), pUp = program(QUAD_VS, UP_FS), pFin = program(QUAD_VS, FINAL_FS);
+function mesh(v, sizes, ix, dyn, inst) {
+  const a = gl.createVertexArray(), b = gl.createBuffer(); gl.bindVertexArray(a); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, v, dyn ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW); const st = sizes.reduce((x, y) => x + y) * 4; let o = 0; sizes.forEach((n, l) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, st, o); if (inst) gl.vertexAttribDivisor(l, 1); o += n * 4; });
+  if (ix) { const e = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, e); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ix, gl.STATIC_DRAW); } gl.bindVertexArray(null); return { a, b, n: ix ? ix.length : v.length / (st / 4) };
+}
+const dataTex = (w, h) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, w, h, 0, gl.RGBA, gl.FLOAT, null); for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b); return t; };
+const AL = new Float32Array(NC * 4), AS = new Float32Array(NC * 4), tAl = dataTex(NC, 2), HI = new Float32Array(NJ * 4), tHi = dataTex(NJ, NH); let row = -1;
+// the pipe: rows get denser at the narrow place
+const mPipe = (() => { const nx = 150, na = 44, v = [], ix = []; for (let i = 0; i <= nx; i++) { const u = i / nx * 2 - 1, x = Math.sign(u) * Math.pow(Math.abs(u), 1.5) * LX; for (let j = 0; j <= na; j++) v.push(x, j / na * 6.28319); } for (let i = 0; i < nx; i++) for (let j = 0; j < na; j++) { const a = i * (na + 1) + j, b = a + na + 1; ix.push(a, b, a + 1, a + 1, b, b + 1); } return mesh(new Float32Array(v), [2], new Uint16Array(ix)); })();
+// brass and stone: hoops, nozzles, pillars (all follow the pipe) and the bowl
+const HS = 30, HT = 7, MV = [], MI = []; let layMetal;
+const mMet = (() => {
+  const grid = (o, r, c) => { for (let i = 0; i < r; i++) for (let j = 0; j < c; j++) { const a = o + i * (c + 1) + j, b = a + c + 1; MI.push(a, b, a + 1, a + 1, b, b + 1); } }, put = (...a) => MV.push(...a), parts = [];
+  XJ.forEach((x, j) => {
+    parts.push([MV.length / 7, x, j]); let o = MV.length / 7; for (let i = 0; i <= HS; i++) for (let k = 0; k <= HT; k++) put(0, 0, 0, 0, 0, 0, 0); grid(o, HS, HT);
+    o = MV.length / 7; for (let i = 0; i < 4; i++) for (let k = 0; k <= 10; k++) put(0, 0, 0, 0, 0, 0, 0); grid(o, 3, 10);
+    if (j % 2 === 0 && Math.abs(x) > 4.6) { o = MV.length / 7; for (let i = 0; i < 4; i++) for (let k = 0; k <= 10; k++) put(0, 0, 0, 0, 0, 0, 1); grid(o, 3, 10); }
+  });
+  // the bowl: a wide basin, three times the first one; its radius RB depends on the screen
+  const NB = 72, pr = [[.36, 0], [.35, .06], [.24, .12], [.20, .20], [.22, .28], [.46, .40], [.74, .58], [.93, .80], [.985, .97], [1, 1.03], [.985, 1.07], [.955, 1.03], [.95, .84]], oB = MV.length / 7; pr.forEach(() => { for (let k = 0; k <= NB; k++) put(0, 0, 0, 0, 0, 0, 2); }); grid(oB, pr.length - 1, NB); let was = 0;
+  const layBowl = () => { was = RB; let o = oB * 7; pr.forEach((p, i) => { const a = pr[Math.max(0, i - 1)], b = pr[Math.min(pr.length - 1, i + 1)], dx = (b[0] - a[0]) * RB, dy = b[1] - a[1], l = Math.hypot(dx, dy); for (let k = 0; k <= NB; k++) { const t = k / NB * 6.28319; V[o] = Math.cos(t) * p[0] * RB; V[o + 1] = p[1]; V[o + 2] = Math.sin(t) * p[0] * RB; V[o + 3] = Math.cos(t) * dy / l; V[o + 4] = -dx / l; V[o + 5] = Math.sin(t) * dy / l; o += 7; } }); };
+  const V = new Float32Array(MV), m = mesh(V, [3, 3, 1], new Uint16Array(MI), true), CS = Array.from({ length: HS + 1 }, (_, i) => [Math.cos(i / HS * 6.28319), Math.sin(i / HS * 6.28319)]), CT = Array.from({ length: HT + 1 }, (_, i) => [Math.cos(i / HT * 6.28319), Math.sin(i / HT * 6.28319)]), CK = Array.from({ length: 11 }, (_, i) => [Math.cos(i / 10 * 6.28319), Math.sin(i / 10 * 6.28319)]);
+  layMetal = () => {
+    if (was !== RB) layBowl();
+    for (const [o0, x, j] of parts) { let o = o0 * 7; const R = R0 * rel(x) + .03, xh = XH[j], Rh = R0 * rel(xh) + .03, w = .040; for (const [c, s] of CS) for (const [p, q] of CT) { const r = Rh + p * w; V[o] = xh + q * w * 1.7; V[o + 1] = YP + c * r; V[o + 2] = s * r; V[o + 3] = q; V[o + 4] = c * p; V[o + 5] = s * p; o += 7; }
+      for (const [y, r] of [[R - .02, .10], [R + .05, .085], [R + .15, .050], [R + .17, .030]]) for (const [c, s] of CK) { V[o] = x + c * r; V[o + 1] = YP + y; V[o + 2] = s * r; V[o + 3] = c * .9; V[o + 4] = .4; V[o + 5] = s * .9; o += 7; }
+      if (j % 2 === 0 && Math.abs(x) > 4.6) for (const [y, r] of [[-.02, .20], [.10, .11], [YP - R - .16, .085], [YP - R + .02, .20]]) for (const [c, s] of CK) { V[o] = x + c * r; V[o + 1] = y; V[o + 2] = s * r; V[o + 3] = c; V[o + 4] = .15; V[o + 5] = s; o += 7; } }
+    gl.bindBuffer(gl.ARRAY_BUFFER, m.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, V);
+  }; return m;
+})();
+const PER = TOUCH ? 700 : 1000, mJet = (() => { const v = []; for (let i = 0; i < NJ * PER; i++) v.push(i % NJ, Math.random(), Math.random(), 0); return mesh(new Float32Array(v), [4], null, false, true); })();
+const DN = 1500, DV = new Float32Array(DN * 10), mStr = mesh(DV, [3, 3, 4], null, true, true), vNone = gl.createVertexArray();
+const WD = { c: document.createElement('canvas'), t: gl.createTexture(), key: '', w: 0, k: 0 }; WD.c.width = 1536; WD.c.height = 384;
+function wordTex() { // drawn again when the language changes or the font arrives
+  const w = WORDS[LANG].wPr, key = w + (document.fonts && document.fonts.check('800 100px "Exo 2"', w)); if (key === WD.key) return; WD.key = key; const g = WD.c.getContext('2d'), box = f => { g.font = `800 ${f}px "Exo 2",system-ui,sans-serif`; const m = g.measureText(w); return [m.actualBoundingBoxAscent, m.actualBoundingBoxDescent, m.width]; }; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 1536, 384);
+  g.textAlign = 'center'; g.textBaseline = 'alphabetic'; let f = 300, [a, d, l] = box(f); f *= Math.min(270 / (a + d), 1400 / l); [a, d, l] = box(f); WD.h = a + d; WD.w = l; const y = 192 + (a - d) / 2; g.shadowColor = '#0f0'; g.fillStyle = '#0f0'; for (const b of [44, 26, 14]) { g.shadowBlur = b; g.fillText(w, 768, y); } g.shadowBlur = 0; g.shadowColor = 'transparent'; g.globalCompositeOperation = 'lighter'; g.fillStyle = '#f00'; g.fillText(w, 768, y); g.globalCompositeOperation = 'source-over';
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, WD.t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, WD.c); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); const A = gl.getExtension('EXT_texture_filter_anisotropic'); if (A) gl.texParameterf(gl.TEXTURE_2D, A.TEXTURE_MAX_ANISOTROPY_EXT, 8);
+}
+const WFULL = 1.2; // the height of the word at the full pressure: 80% of the pipe. Like the letter P it is as large as the pressure in the narrow place, counted from emptiness, so it always has room between the walls
+function word(mir) {
+  const u = pWord.u, port = innerWidth < innerHeight * .8, k = Math.min(WFULL / WD.h, (port ? 6.1 : 9.4) / WD.w) * S.P, e = prs(0) - 2.4, c = [.78, .72, .74].map((m, i) => lerp(m, (e > 0 ? [1.05, .085, .0] : [.30, 1.05, 1.75])[i], Math.min(1, e > 0 ? e / 1.5 : -e / 3))); WD.k = k;
+  use(pWord, mir); gl.uniform2f(u.uH, 768 * k, 192 * k); gl.uniform1f(u.uDp, .085 * WD.h * k); gl.uniform3f(u.uCol, ...c); gl.uniform1f(u.uV, vel(0)); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, WD.t); gl.uniform1i(u.uS, 0);
+  gl.uniform1f(u.uSh, 1); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, 1); gl.uniform1f(u.uSh, 0); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, WL); // from the back layer to the front one
+  gl.uniform1f(u.uSh, 2); gl.colorMask(false, false, false, false); gl.depthMask(true); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, WL); gl.colorMask(true, true, true, true); gl.depthMask(false); // the water behind the letters stays behind them
+}
+let W = 1, H = 1, RS = 1, RB = 4.1, RT = {}, view = {};
+function tex(w, h) { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, FMT[0], w, h, 0, FMT[1], FMT[2], null); for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b); return t; }
+function target(w, h, depth) { const f = gl.createFramebuffer(), t = tex(w, h); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); let d = null; if (depth) { d = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, d); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, d); } return { f, t, d, w, h }; }
+function msTarget(w, h) {
+  const n = Math.min(4, gl.getParameter(gl.MAX_SAMPLES)), f = gl.createFramebuffer(), c = gl.createRenderbuffer(), d = gl.createRenderbuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+  gl.bindRenderbuffer(gl.RENDERBUFFER, c); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, n, FMT[0], w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, c); gl.bindRenderbuffer(gl.RENDERBUFFER, d); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, n, gl.DEPTH_COMPONENT24, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, d);
+  if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) { gl.deleteFramebuffer(f); gl.deleteRenderbuffer(c); gl.deleteRenderbuffer(d); return null; } return { f, c, d, w, h };
+}
+function free(o) { if (!o) return; gl.deleteFramebuffer(o.f); if (o.t) gl.deleteTexture(o.t); if (o.c) gl.deleteRenderbuffer(o.c); if (o.d) gl.deleteRenderbuffer(o.d); }
+function resize() {
+  const dpr = Math.min(2, devicePixelRatio || 1); W = Math.max(2, Math.round(innerWidth * dpr * RS)); H = Math.max(2, Math.round(innerHeight * dpr * RS)); cvs.width = W; cvs.height = H; const port = innerWidth < innerHeight * .8, low = innerHeight < 520; document.body.classList.toggle('portrait', port);
+  free(RT.ms); free(RT.main); free(RT.ref); (RT.bl || []).forEach(free); RT = { ms: msTarget(W, H), main: target(W, H, true), ref: target(Math.max(2, W >> 1), Math.max(2, H >> 1), true), bl: [] }; let w = W, h = H; for (let i = 0; i < 6; i++) { w = Math.max(2, w >> 1); h = Math.max(2, h >> 1); RT.bl.push(target(w, h)); }
+  view = port ? { t: .50, az: -.88, el: .15, d: 15, x: .9, y: 4.55 } : { t: .36, az: .47, el: .125, d: low ? 18.2 : 17, x: .15, y: low ? 5.2 : 5.0 }; RB = port ? 2.8 : 4.1;
+}
+const VP = new Float32Array(16), VM = new Float32Array(16); let eye = [0, 7, 19], bF, bR, bU;
+function camera() {
+  const sh = S.shake * .05, az = view.az + Math.sin(S.t * .10) * .035 - .10 * S.cam * Math.sign(view.az), el = view.el + Math.sin(S.t * .13) * .008, D = view.d * (1 - .05 * S.cam), tx = lerp(view.x, 0, S.cam) + rand(-1, 1) * sh, ty = lerp(view.y, view.y - .08, S.cam) + rand(-1, 1) * sh;
+  const F = [-Math.sin(az) * Math.cos(el), -Math.sin(el), -Math.cos(az) * Math.cos(el)]; eye = [tx - F[0] * D, ty - F[1] * D, -F[2] * D]; const R = [Math.cos(az), 0, -Math.sin(az)], U = [R[1] * F[2] - R[2] * F[1], R[2] * F[0] - R[0] * F[2], R[0] * F[1] - R[1] * F[0]];
+  const a = innerWidth / innerHeight, g = 1 / view.t, n = .5, z = 220, A = (z + n) / (n - z), B = 2 * z * n / (n - z), dt = v => -(v[0] * eye[0] + v[1] * eye[1] + v[2] * eye[2]), Bk = F.map(v => -v), m = [[...R, dt(R)], [...U, dt(U)], [...Bk, dt(Bk)]];
+  for (let k = 0; k < 4; k++) { VP[k * 4] = g / a * m[0][k]; VP[k * 4 + 1] = g * m[1][k]; VP[k * 4 + 2] = A * m[2][k] + (k === 3 ? B : 0); VP[k * 4 + 3] = -m[2][k]; } VM.set(VP); for (let i = 4; i < 8; i++) VM[i] = -VM[i]; // the mirror: y → −y
+  bF = F; bR = R.map(v => v * view.t * a); bU = U.map(v => v * view.t);
+}
+
+/* ---------- the water in the pipe: streaks, bubbles; the sparks of the clocks; mist ---------- */
+const FLOW = Array.from({ length: TOUCH ? 560 : 780 }, () => ({ x: rand(-LX, LX), r: Math.sqrt(Math.random()) * .9, a: rand(0, 6.283), k: rand(.92, 1.08), b: 0, w: Math.random() })), MIST = Array.from({ length: 30 }, () => ({ x: rand(-12, 12), z: rand(-3.4, -.6), y: rand(.2, 1.3), s: rand(1.1, 2.2), p: rand(0, 6) }));
+const goldAt = x => { let g = 0; for (const q of S.seg) g = Math.max(g, Math.min(smooth(q.a - .35, q.a + .1, x), 1 - smooth(q.b - .45, q.b + .1, x)) * (x > -.05 ? 1 : 0)); return g; };
+const mixed = (x, h, w) => smooth(-.4, .4, x * .62 - 1.15 - h + (w - .5) * .9);
+let dn = 0; function put(x, y, z, dx, dy, dz, r, g, b, w) { if (dn >= DN) return; const o = dn++ * 10; DV[o] = x; DV[o + 1] = y; DV[o + 2] = z; DV[o + 3] = dx; DV[o + 4] = dy; DV[o + 5] = dz; DV[o + 6] = r; DV[o + 7] = g; DV[o + 8] = b; DV[o + 9] = w; }
+function flow(dt) {
+  dn = 0; const p0 = prs(0);
+  for (const f of FLOW) {
+    const v = vel(f.x), was = f.x; f.x += V0 * v * f.k * dt; if (was < 0 && f.x >= 0 && p0 < 0 && Math.random() < .30) { f.b = rand(.6, 1); f.r = rand(.45, .9); f.a = rand(-.7, .7); } // below the air pressure the holes let the air in
+    if (f.x > LX) { f.x -= 2 * LX; f.b = 0; f.r = Math.sqrt(Math.random()) * .9; f.a = rand(0, 6.283); }
+    const R = R0 * rel(f.x) * f.r, y = Math.cos(f.a) * R, z = Math.sin(f.a) * R, g = goldAt(f.x) * mixed(f.x, Math.cos(f.a) * f.r, f.w), q = Math.min(1, (v - 1) / 3.2), L = V0 * v * .085;
+    if (f.b) { put(f.x, YP + y, z, .02, 0, 0, lerp(.9, .6, g), lerp(1, 1.4, g), lerp(1.2, .9, g), .030 * f.b + .012); continue; }
+    const k = (.42 + 1.5 * q) * (1 + g * .5) * (z > 0 && Math.abs(f.x) < WD.w * WD.k / 2 + .2 ? .38 : 1), c = pcol(prs(f.x)); /* the water in front of the word runs more quietly */ put(f.x, YP + y, z, L, (R0 * rel(f.x - L) * f.r - R) * -Math.cos(f.a), 0, lerp(c[0] * .7 + .35, .35, g) * k, lerp(c[1] * .7 + .35, 1.5, g) * k, lerp(c[2] * .7 + .35, .75, g) * k, .014 + .012 * q);
+  }
+  XJ.forEach((x0, j) => { const x = XH[j], R = R0 * rel(x) + .085, w = V0 * vel(x) / (R0 * rel(x)); S.ph[j] += w * dt; for (let i = 0; i < 5; i++) { const a = -S.ph[j] + i * .11 * Math.min(2.4, w * .4), k = Math.pow(1 - i / 5, 2) * 2.2; put(x, YP + Math.cos(a) * R, Math.sin(a) * R, .001, 0, 0, 1.2 * k, .82 * k, .42 * k, .050 - i * .005); } });
+  for (const m of MIST) { const g = goldAt(m.x), h = clamp(prs(m.x) / PIN, 0, 1), k = .011 * h * (.7 + .3 * Math.sin(S.t * .5 + m.p)); m.x += .22 * dt; if (m.x > 12.5) m.x = -12.5; const c = pcol(prs(m.x)); put(m.x, m.y, m.z, .01, 0, 0, lerp(c[0], DYE[0], g) * k, lerp(c[1], DYE[1], g) * k, lerp(c[2], DYE[2], g) * k, m.s); }
+  if (S.pop > .01) put(0, YP - R0 * S.r.x, 0, .01, 0, 0, 1.6 * S.pop, 5 * S.pop, 2.8 * S.pop, .4 + .6 * S.pop);
+  if (S.col > .03) { for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283 + S.t * 1.4, q = 1 - ((S.t * .7 + i * .37) % 1), R = .2 + RB * .85 * q, k = (S.inj ? 1.3 : .3) * (1 - q); put(Math.cos(a) * R, YG + .015, Math.sin(a) * R, Math.cos(a) * -.16, 0, Math.sin(a) * -.16, 0.7 * k, 2.2 * k, 1.2 * k, .02); } }
+  if (S.inj) for (let i = 0; i < 5; i++) put(rand(0, .5), YP - R0 * S.r.x * rand(.55, 1), rand(-.08, .08), rand(.2, .5), -rand(0, .05), 0, .3, 2.2, .8, .035);
+}
+
+/* ---------- a frame ---------- */
+function use(p, mir) { gl.useProgram(p.p); const u = p.u; if (u.uVP) gl.uniformMatrix4fv(u.uVP, false, mir ? VM : VP); if (u.uEye) gl.uniform3f(u.uEye, eye[0], mir ? -eye[1] : eye[1], eye[2]); if (u.uT) gl.uniform1f(u.uT, S.t); if (u.uAl) { gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, tAl); gl.uniform1i(u.uAl, 2); } if (u.uHist) { gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, tHi); gl.uniform1i(u.uHist, 3); } if (u.uMir) gl.uniform1f(u.uMir, mir ? 1 : 0); if (u.uRB) gl.uniform1f(u.uRB, RB); if (u.uAsp) gl.uniform1f(u.uAsp, innerWidth / innerHeight); if (u.uFoc) gl.uniform1f(u.uFoc, 1 / view.t); if (u.uPix) gl.uniform1f(u.uPix, view.t * 1.5 / H); if (u.uR) gl.uniform1f(u.uR, S.r.x); if (u.uBowl) gl.uniform1f(u.uBowl, .85 + .15 * Math.sin(S.t * 1.7) + S.pop); }
+function solid(mir) { // sky, water, brass, gold, glass
+  const w = mir ? RT.ref.w : W, h = mir ? RT.ref.h : H, hz = clamp(-bF[1] / bU[1] * .5 + .5, 0, 1); gl.enable(gl.SCISSOR_TEST); if (mir) gl.scissor(0, 0, w, Math.ceil(h * Math.min(1, hz + .05))); else gl.scissor(0, 0, w, h);
+  gl.disable(gl.BLEND); gl.clear(gl.DEPTH_BUFFER_BIT); gl.disable(gl.DEPTH_TEST); if (!mir) { const y = Math.max(0, Math.floor(h * (hz - .075 / view.t))); gl.scissor(0, y, w, h - y); }
+  use(pSky, mir); gl.uniform3fv(pSky.u.uF, bF); gl.uniform3fv(pSky.u.uRt, bR); gl.uniform3fv(pSky.u.uUp, bU); gl.uniform1f(pSky.u.uMir, mir ? -1 : 1); gl.uniform1f(pSky.u.uPxr, H / (2 * view.t) / Math.max(1, H / 900)); gl.bindVertexArray(vNone); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.DEPTH_TEST); if (!mir) gl.disable(gl.SCISSOR_TEST);
+  use(pMet, mir); gl.bindVertexArray(mMet.a); gl.drawElements(gl.TRIANGLES, mMet.n, gl.UNSIGNED_SHORT, 0); gl.bindVertexArray(vNone);
+  if (!mir) { use(pLiq); gl.uniform1f(pLiq.u.uSuck, S.suck); gl.uniform1f(pLiq.u.uRun, S.run); gl.uniform1f(pLiq.u.uWay, S.way); gl.drawArrays(gl.TRIANGLES, 0, 216); use(pPool); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, RT.ref.t); gl.uniform1i(pPool.u.uRef, 0); gl.uniform2f(pPool.u.uRes, W, H); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+  gl.enable(gl.BLEND); gl.depthMask(false); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); const glass = side => { use(pPipe, mir); gl.uniform1f(pPipe.u.uK, mir ? .55 : 1); gl.enable(gl.CULL_FACE); gl.cullFace((side < 0) !== !!mir ? gl.FRONT : gl.BACK); gl.bindVertexArray(mPipe.a); gl.drawElements(gl.TRIANGLES, mPipe.n, gl.UNSIGNED_SHORT, 0); gl.bindVertexArray(vNone); gl.disable(gl.CULL_FACE); };
+  glass(-1); word(mir); // the far wall, the word in the water, the near wall
+  use(pTube, mir); gl.uniform2f(pTube.u.uY, YG - .1, YP - R0 * S.r.x + .02); gl.uniform1f(pTube.u.uLev, YG + S.col); gl.uniform1f(pTube.u.uRun, S.run); gl.uniform1f(pTube.u.uSuck, S.suck); gl.uniform1f(pTube.u.uWay, S.way); gl.depthMask(true); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.depthMask(false); /* the rain falls behind the tube, not through it */
+  glass(1); gl.depthMask(true); gl.disable(gl.BLEND);
+}
+function drops(mir) { gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.depthMask(false); gl.blendFunc(gl.ONE, gl.ONE); if (!mir) { use(pStr); gl.bindVertexArray(mStr.a); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, dn); } use(pJet, mir); gl.bindVertexArray(mJet.a); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, mir ? mJet.n >> 1 : mJet.n); gl.depthMask(true); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.disable(gl.SCISSOR_TEST); }
+function pass(p, to, src, k) { gl.bindFramebuffer(gl.FRAMEBUFFER, to ? to.f : null); gl.viewport(0, 0, to ? to.w : W, to ? to.h : H); gl.useProgram(p.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, src.t); gl.uniform1i(p.u.uS, 0); if (p.u.uD) gl.uniform2f(p.u.uD, k / src.w, k / src.h); gl.bindVertexArray(vNone); }
+function render() {
+  camera(); layMetal(); wordTex(); gl.bindBuffer(gl.ARRAY_BUFFER, mStr.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, DV.subarray(0, dn * 10));
+  gl.bindFramebuffer(gl.FRAMEBUFFER, RT.ref.f); gl.viewport(0, 0, RT.ref.w, RT.ref.h); solid(true); drops(true);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, (RT.ms || RT.main).f); gl.viewport(0, 0, W, H); solid(false);
+  if (RT.ms) { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, RT.ms.f); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, RT.main.f); gl.blitFramebuffer(0, 0, W, H, 0, 0, W, H, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.NEAREST); } gl.bindFramebuffer(gl.FRAMEBUFFER, RT.main.f); drops(false); // thousands of soft drops need no smoothing of edges: they go on top after it
+  let src = RT.main; RT.bl.forEach((b, i) => { pass(pDown, b, src, .5); gl.uniform1f(pDown.u.uFirst, i ? 0 : 1); gl.drawArrays(gl.TRIANGLES, 0, 3); src = b; });
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); for (let i = RT.bl.length - 1; i > 0; i--) { pass(pUp, RT.bl[i - 1], RT.bl[i], 1); gl.uniform1f(pUp.u.uK, .8); gl.drawArrays(gl.TRIANGLES, 0, 3); } gl.disable(gl.BLEND);
+  pass(pFin, null, RT.main, 1); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, RT.bl[0].t); gl.uniform1i(pFin.u.uB, 1); gl.uniform1f(pFin.u.uFl, S.flash); gl.uniform1f(pFin.u.uT, S.t % 7); gl.uniform1f(pFin.u.uEx, 1.35); gl.drawArrays(gl.TRIANGLES, 0, 3);
+}
+
+/* ---------- what happens ---------- */
+let sl, drag = null;
+function step(dt) {
+  S.t += dt; if (GO) SHOW += dt; const show = SHOW; if (!S.touched) S.s = show < 4 ? lerp(.9, sFor(0), smooth(1.0, 4.0, show)) : show < 7.4 ? sFor(LTOP * 1.01 * clamp((show - 4) / 3.4, 0, 1)) : show < 13 ? lerp(sFor(LTOP * 1.01), 0, smooth(7.4, 8.2, show)) : lerp(0, .5, smooth(13, 15.5, show)); // the show: squeeze; then slowly, to see the liquid climb; it drinks; open again
+  S.s = clamp(S.s, 0, 1); spring(S.r, rOf(S.s), 90, 18, dt); S.r.x = clamp(S.r.x, RMIN - .004, 1.02); const p0 = prs(0), need = YP - R0 * S.r.x - YG;
+  const lift = clamp(-p0, 0, need); S.col += (lift - S.col) * (1 - Math.exp(-dt * (S.inj ? 40 : 14))); // the gold climbs the tube as high as the pressure lets it
+  if (!S.inj && -p0 >= need && S.col > need - .06) { S.inj = true; S.ti = S.t; S.n++; S.pop = REDUCE ? .4 : 1; S.flash = REDUCE ? .05 : .17; S.shake = REDUCE ? 0 : 1; S.seg.push({ a: 0, b: .1, on: true }); Snd.suck(); if (S.touched && navigator.vibrate) try { navigator.vibrate([50, 30, 90]); } catch (e) { } }
+  S.suck += (clamp(-p0 / need * 1.25, 0, 1) - S.suck) * (1 - Math.exp(-dt * 10)); S.run += ((S.inj ? 1 : 0) - S.run) * (1 - Math.exp(-dt * 9)); S.way += dt * (S.suck * .55 + S.run * .95); // the arrows: how strongly it pulls, whether it runs, how far they have gone
+  if (S.inj && -p0 < need - .05) { S.inj = false; for (const q of S.seg) q.on = false; }
+  for (const q of S.seg) { q.b += V0 * vel(q.b) * dt; if (!q.on) q.a += V0 * vel(Math.max(0, q.a)) * dt; } S.seg = S.seg.filter(q => q.a < LX + 1); // the gold runs with the water
+  let mean = 0, gold = 0; XJ.forEach((x, j) => { const g = goldAt(x), h = Math.max(0, prs(x)); if (!S.hit[j] && g > .5 && x > .1) { S.hit[j] = true; S.fl[j] = 1; if (h > .3) Snd.note(j - (NJ - 1) / 2); } if (g < .2) S.hit[j] = false; S.fl[j] *= Math.exp(-dt * 2.2); mean += h / NJ / PIN; gold += g / NJ; HI.set([h, g, YP + R0 * rel(x) + .16, S.fl[j]], j * 4); });
+  const now = Math.floor(S.t * 60); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, tHi); for (let r = Math.max(row + 1, now - NH + 1); r <= now; r++) gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, r % NH, NJ, 1, gl.RGBA, gl.FLOAT, HI); row = now;
+  let tau = 0; const d = 2 * LX / NC; for (let i = 0; i < NC; i++) { const x = (i + .5) * d - LX; tau += d / (V0 * vel(x)); const j = clamp(Math.round(x / DXJ + (NJ - 1) / 2), 0, NJ - 1); AL[i * 4] = goldAt(x); AL[i * 4 + 1] = tau; AL[i * 4 + 2] = prs(x); AL[i * 4 + 3] = S.fl[j]; } gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, tAl); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, NC, 1, gl.RGBA, gl.FLOAT, AL);
+  { const K = 26, sm = [0, 0, 0], lit = i => { const j = clamp(i, 0, NC - 1) * 4, k = (.12 + .18 * Math.max(0, AL[j + 2])) / (2 * K + 1); return pcol(AL[j + 2]).map((b, c) => lerp(b, DYE[c], AL[j]) * k); }; const pre = Array.from({ length: NC }, (_, i) => lit(i)), at = i => pre[clamp(i, 0, NC - 1)]; for (let i = -K; i <= K; i++) at(i).forEach((v, c) => { sm[c] += v; }); for (let i = 0; i < NC; i++) { for (let c = 0; c < 3; c++) { AS[i * 4 + c] = sm[c]; sm[c] += at(i + K + 1)[c] - at(i - K)[c]; } } gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 1, NC, 1, gl.RGBA, gl.FLOAT, AS); } // the garden gets a smooth light
+  const sq = smooth(1, .53, S.r.x); S.gold = gold; S.cam += ((S.inj && S.t - S.ti < 1.5 ? 1 : S.inj || gold > .05 ? 0 : sq) - S.cam) * (1 - Math.exp(-dt * 1.3)); S.flash *= Math.exp(-dt * 9); S.pop *= Math.exp(-dt * 5); S.shake = Math.max(S.shake * Math.exp(-dt * 4), REDUCE ? 0 : smooth(2.6, 4.2, vel(0)) * .22);
+  Snd.flow(mean, (vel(0) - 1) / 3.2); flow(dt);
+}
+
+/* ---------- the hand: the slider, or the scene itself ---------- */
+const elW = $('sW'), fP = $('fP'), fV = $('fV'), ic = $('ic'), wV = $('wV'), wP = document.querySelector('.sP .pw'), foot = k => ((.895 + .365 * Math.max(1, k)) / .015).toFixed(1) + '%'; // the words go down with the feet of the letters
+const pull = v => { S.touched = true; S.s = clamp(v, 0, 1); }; sl = makeSlider(elW, () => S.s, pull);
+cvs.addEventListener('pointerdown', e => { Snd.init(); drag = { id: e.pointerId, y: e.clientY, p: S.s, go: false }; cvs.setPointerCapture(e.pointerId); });
+cvs.addEventListener('pointermove', e => { if (!drag || drag.id !== e.pointerId) return; if (!drag.go && Math.abs(e.clientY - drag.y) > 6) { drag.go = true; drag.y = e.clientY; drag.p = S.s; } if (drag.go) pull(drag.p + (drag.y - e.clientY) / (innerHeight * .5)); });
+for (const n of ['pointerup', 'pointercancel']) cvs.addEventListener(n, () => { drag = null; });
+function dom() {
+  const z = (e, v) => e.style.setProperty('--s', Math.max(.05, v).toFixed(3)); S.P = (prs(0) + AIR) / (PIN + AIR); S.V = vel(0); z(fP, 1.5 * S.P); z(fV, .40 * S.V); wV.style.top = foot(.40 * S.V); wP.style.top = foot(1.5 * S.P); const c = pcol(prs(0)).map(v => Math.round(255 * Math.min(1, Math.pow(v, .7) * .98))).join(','); if (c !== S.css) { S.css = c; fP.parentNode.style.setProperty('--c', c); }
+  elW.querySelector('.th').style.top = (1 - S.s) * 100 + '%'; elW.setAttribute('aria-valuenow', Math.round(S.s * 100)); const h = 15 * S.r.x; ic.setAttribute('d', `M1 5C14 5 15 ${(20 - h).toFixed(1)} 23 ${(20 - h).toFixed(1)}S32 5 45 5M1 35C14 35 15 ${(20 + h).toFixed(1)} 23 ${(20 + h).toFixed(1)}S32 35 45 35`);
+}
+
+/* ---------- run ---------- */
+let last = 0, acc = 0, cnt = 0, skip = 0;
+function frame(now) {
+  const raw = (now - last) / 1000; last = now; step(window.__dt !== undefined ? window.__dt : clamp(raw, 0, .05)); render(); dom();
+  if (raw < .2 && !HP.has('fix')) { acc += raw; if (++cnt === 50) { const ms = acc / cnt * 1000; if (skip++ > 0 && ms > 23 && RS > .5) { RS = Math.max(.5, RS * .82); resize(); render(); } acc = cnt = 0; } }
+  requestAnimationFrame(frame);
+}
+shell(); RS = startScale(); if (HP.has('w')) { S.touched = true; S.s = clamp(+HP.get('w'), 0, 1); S.r.x = rOf(S.s); }
+S.P = (prs(0) + AIR) / (PIN + AIR); S.t = LIFE + .1; row = Math.floor(S.t * 60); { XJ.forEach((x, j) => HI.set([Math.max(0, prs(x)), 0, YP + R0 * rel(x) + .16, 0], j * 4)); gl.bindTexture(gl.TEXTURE_2D, tHi); for (let r = 0; r < NH; r++) gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, r, NJ, 1, gl.RGBA, gl.FLOAT, HI); } // the fountains already play when the page opens
+resize(); addEventListener('resize', resize); window.__demo = S; requestAnimationFrame(t => { last = t; frame(t); });
 </script>
 </body>
 </html>

@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#000000">
+<title>BaseReal-OS · Thunderstorm</title>
+<meta name="description" content="Ohm's law I = U/R as a thunderstorm: the cloud gathers voltage, the air resists, and the lightning is the current.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@200;400;500;600;700&family=JetBrains+Mono:ital,wght@0,300;0,500;1,500;1,600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<style>
+:root{--text:#e8f0fa;--mut:#8b9cb4;--cyan:#62d8ff;--line2:rgba(120,200,255,.34);--ui:'Exo 2',system-ui,'Segoe UI',Roboto,sans-serif;--mono:'JetBrains Mono',ui-monospace,'Cascadia Mono',Consolas,monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#000;color:var(--text);font-family:var(--ui);-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#ui{position:fixed;inset:0;z-index:2;pointer-events:none}
+.pe{pointer-events:auto}
+.btn{width:38px;height:38px;display:inline-flex;align-items:center;justify-content:center;font:600 15px var(--ui);color:var(--text);background:rgba(10,20,36,.62);border:1px solid var(--line2);border-radius:999px;cursor:pointer;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:background .2s,border-color .2s}
+.btn:hover{background:rgba(40,90,140,.38);border-color:var(--cyan)}
+.btn:focus-visible,#langs button:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+#topR{z-index:5;position:absolute;top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));display:flex;gap:8px;align-items:center}
+#langs{display:flex;gap:2px;padding:3px;border-radius:999px;background:rgba(10,20,36,.62);border:1px solid var(--line2)}
+#langs{--menu:0}
+#langs button{font:600 11.5px var(--ui);letter-spacing:.08em;color:var(--mut);background:transparent;border:1px solid transparent;border-radius:999px;min-width:33px;height:30px;padding:0 6px;cursor:pointer}
+#langs button.on{color:#b4efff;background:rgba(98,216,255,.18);border-color:rgba(98,216,255,.6)}
+#crumb{position:absolute;top:18px;left:max(20px,env(safe-area-inset-left));text-align:left}
+#crumb .l1{font-size:11px;letter-spacing:.32em;text-transform:uppercase;color:var(--mut)}
+#crumb{text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 14px rgba(0,0,0,.7)}
+#crumb .l2{font-size:16px;font-weight:600;letter-spacing:.08em;margin-top:2px}
+/* the start screen, like in the other demos of the site */
+#gate{position:absolute;inset:0;z-index:4;pointer-events:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:radial-gradient(ellipse at center,rgba(3,6,11,.50) 0%,rgba(3,6,11,.60) 60%,rgba(3,6,11,.78) 100%);transition:opacity .7s}
+#gate.off{opacity:0;pointer-events:none}
+#gate .k1{font-size:12px;letter-spacing:.42em;color:#a9b8cc;text-transform:uppercase;padding-left:.42em;text-shadow:0 0 6px rgba(0,0,0,.9)}
+#gate h1{font-size:clamp(27px,min(5vw,12vh),66px);line-height:1.18;font-weight:200;letter-spacing:.17em;padding-left:.17em;margin:14px 0 32px;max-width:min(94vw,1240px);text-wrap:balance;text-transform:uppercase;background:linear-gradient(90deg,#8fd8ff 0%,#fff 50%,#ff9a5a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 18px rgba(0,0,0,.75))}
+#btnStart{width:auto;height:auto;gap:12px;font-size:16px;padding:15px 32px;letter-spacing:.12em;text-transform:uppercase;border-color:rgba(98,216,255,.75);color:#b4efff;background:rgba(6,40,60,.62);animation:pulse 1.5s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 14px rgba(98,216,255,.25)}50%{box-shadow:0 0 38px rgba(98,216,255,.75),0 0 70px rgba(60,160,255,.3)}}
+#formula,#sliders,#crumb{transition:opacity .8s .25s}
+body.gate #formula,body.gate #sliders,body.gate #crumb{opacity:0;pointer-events:none;visibility:hidden}
+@media (max-width:700px),(max-height:520px){#gate h1{font-weight:400}}
+@media (max-height:520px){#gate h1{margin:8px 0 18px}#btnStart{padding:12px 28px}}
+@media (prefers-reduced-motion:reduce){#btnStart{animation:none}}
+#sliders{position:absolute;right:max(16px,env(safe-area-inset-right));top:50%;transform:translateY(-46%);display:flex;gap:10px;padding:16px 10px 14px;background:rgba(7,13,24,.55);border:1px solid rgba(120,200,255,.16);border-radius:14px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.vs{--c:98,190,255;display:flex;flex-direction:column;align-items:center;gap:8px;min-width:64px;outline:none;cursor:pointer;touch-action:none}
+.vs .vl{height:46px;display:flex;align-items:flex-end;font:italic 600 34px/1 var(--mono);color:rgb(var(--c));text-shadow:0 0 12px rgba(var(--c),.75),0 0 28px rgba(var(--c),.3)}
+.vs .vl span{display:block;transform-origin:50% 100%}
+.vs .vw{font:600 10px var(--ui);letter-spacing:.05em;text-transform:uppercase;color:var(--mut)}
+.vs .tr{position:relative;width:52px;height:clamp(170px,46vh,440px);margin:14px 0 12px}
+.vs .wedge{position:absolute;left:50%;top:0;bottom:0;width:18px;transform:translateX(-50%);clip-path:polygon(0 0,100% 0,61% 100%,39% 100%);background:linear-gradient(0deg,rgba(var(--c),.22),rgba(var(--c),.6) 55%,rgb(var(--c)) 85%,#fff)}
+.vs .th{position:absolute;left:50%;width:32px;height:32px;margin:-16px 0 0 -16px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,rgb(var(--c)) 52%,rgba(var(--c),.55));border:1px solid rgba(255,255,255,.85);box-shadow:0 0 16px rgba(var(--c),.9),0 0 36px rgba(var(--c),.4)}
+.vs:focus-visible .th{outline:2px solid #fff;outline-offset:3px}
+body.portrait #sliders{top:auto;transform:none;bottom:max(10px,env(safe-area-inset-bottom));right:max(8px,env(safe-area-inset-right));padding:8px 6px}
+body.portrait .vs{min-width:54px}
+body.portrait .vs .vw{display:none}
+body.portrait .vs .tr{height:clamp(110px,21vh,220px)}
+@media (max-height:520px){.vs .vl{height:30px;font-size:22px}.vs .tr{height:clamp(110px,44vh,300px);margin:10px 0 8px}#sliders{padding:8px 6px}.vs{gap:4px}}
+body.portrait #crumb .l1{display:none}
+body.portrait #crumb{text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 14px rgba(0,0,0,.7)}
+body.portrait #crumb .l2{font-size:14px;max-width:max(110px,calc(100vw - 290px));line-height:1.25}
+.btn.amber{border-color:rgba(255,184,77,.7);color:#ffe0a8;background:rgba(60,34,6,.5)}
+.btn.amber:hover{background:rgba(120,70,10,.55);border-color:#ffb84d}
+.btn svg{display:block}
+#btnSound .off,#btnSound.mute .wav{display:none}
+#btnSound.mute .off{display:block}
+@media (max-width:700px),(max-height:520px){
+  #langs{--menu:1;position:relative;height:38px}
+  #langs:not(.open) button:not(.on){display:none}
+  #langs.open{height:auto;position:relative;flex-direction:column;align-self:flex-start;background:rgba(10,20,36,.96)}
+  #langs.open button{height:34px;min-width:44px}
+  #topR{align-items:flex-start;gap:6px}
+}
+@media (max-height:520px){#langs.open{display:grid;grid-template-columns:repeat(3,44px)}}
+#cv{z-index:1;pointer-events:none}
+#formula{position:absolute;left:clamp(18px,7.2vw,140px);top:max(84px,15vh);display:flex;align-items:center;font:italic 500 clamp(34px,min(6.4vw,11vh),112px)/1 var(--mono)}
+.slot{position:relative;display:inline-block;flex:none;width:1.1em;height:1.25em}
+.sI{width:.9em}.sUU{height:1.36em;width:1.7em}.sRR{height:1.7em;width:1.7em}
+.L{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(var(--s,1));color:rgb(var(--c));will-change:transform;text-shadow:0 0 .1em rgba(var(--c),.9),0 0 .35em rgba(var(--c),.5)}
+.sUU .L{top:auto;bottom:.02em;transform:translateX(-50%) scale(var(--s,1));transform-origin:50% 84%}
+.sRR .L{top:.06em;transform:translateX(-50%) scale(var(--s,1));transform-origin:50% 14%}
+#fI{--c:236,242,255;z-index:3;text-shadow:0 0 .05em #fff,0 0 .12em rgba(150,160,255,calc(.5 + .5*var(--h,0))),0 0 .3em rgba(120,120,255,calc(.3 + .6*var(--h,0))),0 0 .7em rgba(110,100,255,calc(.7*var(--h,0)))}#fU{--c:98,190,255}#fR{--c:255,160,84}
+.eq{font-weight:300;font-style:normal;font-size:.75em;color:rgba(220,232,248,.8);margin:0 .25em}
+.frac{display:inline-flex;flex-direction:column;align-items:center}
+.bar{width:100%;height:max(2px,.04em);border-radius:2px;background:rgba(200,222,250,.85);box-shadow:0 0 .2em rgba(120,190,255,.7)}
+body.portrait #formula{left:50%;transform:translateX(-56%);top:29vh;font-size:clamp(30px,12vw,64px)}
+@media (max-height:520px){#formula{top:62px;font-size:44px}}
+</style>
+</head>
+<body class="gate">
+<canvas id="gl"></canvas><canvas id="cv"></canvas>
+<div id="ui">
+  <div id="gate"><div class="k1">BaseReal-OS · <span data-i="sys"></span></div><h1 data-i="storm"></h1><button id="btnStart" class="btn"><svg width="13" height="14" viewBox="0 0 13 14" aria-hidden="true"><path d="M1 .8v12.4L12.400 7z" fill="currentColor"/></svg><span data-i="start"></span></button></div>
+  <div id="crumb"><div class="l1" data-i="sys"></div><div class="l2" data-i="storm"></div></div>
+  <div id="topR">
+    <button id="btnHome" class="btn amber pe" data-a="home"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 8H2.5M7 3.2 2.2 8 7 12.8"/></svg></button>
+    <div id="langs" class="pe" role="group" aria-label="Language"><button data-lang="en" lang="en" title="English">EN</button><button data-lang="de" lang="de" title="Deutsch">DE</button><button data-lang="fr" lang="fr" title="Français">FR</button><button data-lang="it" lang="it" title="Italiano">IT</button><button data-lang="es" lang="es" title="Español">ES</button><button data-lang="ro" lang="ro" title="Română">RO</button><button data-lang="uk" lang="uk" title="Українська">UA</button><button data-lang="tt" lang="tt" title="Татарча">TT</button><button data-lang="ru" lang="ru" title="Русский">RU</button></div>
+    <button id="btnPair" class="btn pe" data-a="circuit"><svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5.6 10.6C4.2 9.6 3.5 8.300 3.500 6.500a4.500 4.500 0 0 1 9 0c0 1.800-.7 3.100-2.100 4.100v1.400H5.600zM6.300 14.500h3.400"/></svg></button>
+    <button id="btnSound" class="btn pe" data-a="snd"><svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6v4h2.600L8 13V3L4.600 6z"/><path class="wav" d="M10.600 5.600a3.400 3.400 0 0 1 0 4.800M12.600 3.600a6.200 6.200 0 0 1 0 8.800"/><path class="off" d="m11 6 3.500 4M14.500 6 11 10"/></svg></button>
+    <button id="btnFS" class="btn pe" data-a="full"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg></button>
+  </div>
+  <div id="formula" role="img" aria-label="I = U / R"><span class="slot sI"><span class="L" id="fI">I</span></span><span class="eq">=</span><span class="frac"><span class="slot sUU"><span class="L" id="fU">U</span></span><span class="bar"></span><span class="slot sRR"><span class="L" id="fR">R</span></span></span></div>
+  <div id="sliders" class="pe">
+    <div class="vs" id="sU" role="slider" tabindex="0" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" data-a="wU"><div class="vl"><span>U</span></div><div class="tr"><div class="wedge"></div><div class="th"></div></div><div class="vw" data-i="wU"></div></div>
+  </div>
+</div>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const clamp = (x, a, b) => x < a ? a : x > b ? b : x, lerp = (a, b, t) => a + (b - a) * t, rand = (a, b) => a + Math.random() * (b - a);
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const HP = new URLSearchParams(location.hash.slice(1));
+const REDUCE = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); // calmer flashes, no shaking
+function spring(o, to, k, c, dt) { const n = Math.max(1, Math.ceil(dt / .008)), h = dt / n; for (let i = 0; i < n; i++) { o.v += ((to - o.x) * k - o.v * c) * h; o.x += o.v * h; } }
+
+/* ---------- slider of the series: the whole column takes the finger; no dead zone at the ends ---------- */
+function makeSlider(el, get, set) {
+  const tr = el.querySelector('.tr'); let pid = null, off = 0;
+  const raw = y => { const r = tr.getBoundingClientRect(); return 1 - (y - r.top) / r.height; };
+  el.addEventListener('pointerdown', e => {
+    if (pid !== null) return; pid = e.pointerId; el.setPointerCapture(pid); el.focus({ preventScroll: true }); Snd.init();
+    const v = raw(e.clientY), half = 22 / Math.max(1, tr.getBoundingClientRect().height); off = Math.abs(v - get()) < half ? get() - v : 0; set(clamp(v + off, 0, 1)); e.preventDefault();
+  });
+  el.addEventListener('pointermove', e => { if (e.pointerId !== pid) return; let v = raw(e.clientY) + off; if (v > 1) { off -= v - 1; v = 1; } else if (v < 0) { off -= v; v = 0; } set(v); });
+  const up = e => { if (e.pointerId === pid) pid = null; };
+  for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(n, up);
+  el.addEventListener('keydown', e => {
+    const st = { ArrowUp: .03, ArrowRight: .03, ArrowDown: -.03, ArrowLeft: -.03, PageUp: .12, PageDown: -.12, Home: -1, End: 1 }[e.key];
+    if (st) { Snd.init(); set(clamp(get() + st, 0, 1)); e.preventDefault(); }
+  });
+  return { drop() { if (pid !== null) { const p = pid; pid = null; try { el.releasePointerCapture(p); } catch (e) { } } }, get held() { return pid !== null; } };
+}
+
+/* ---------- WebGL helpers ---------- */
+let gl;
+function program(vs, fs) {
+  const p = gl.createProgram();
+  for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(h)); gl.attachShader(p, h); }
+  gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  const u = {}; for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i < n; i++) { const a = gl.getActiveUniform(p, i); u[a.name.replace('[0]', '')] = gl.getUniformLocation(p, a.name); }
+  return { p, u };
+}
+const QUAD_VS = `#version 300 es
+out vec2 uv; void main(){ vec2 p=vec2(gl_VertexID==1?3.:-1., gl_VertexID==2?3.:-1.); uv=p*.5+.5; gl_Position=vec4(p,0,1); }`;
+
+/* ---------- language (shared with the site: br.lang), the way home, the pair, sound, full screen ---------- */
+let LANG = 'en', T = null;
+const store = { get() { try { return localStorage.getItem('br.lang'); } catch (e) { return null; } }, set(l) { try { localStorage.setItem('br.lang', l); } catch (e) { } } };
+function applyLang(l) {
+  LANG = WORDS[l] ? l : 'en'; T = WORDS[LANG]; document.documentElement.lang = LANG; document.title = 'BaseReal-OS · ' + T[ME];
+  document.querySelectorAll('[data-i]').forEach(e => { e.textContent = T[e.dataset.i]; });
+  document.querySelectorAll('[data-a]').forEach(e => { const w = T[e.dataset.a]; e.setAttribute('aria-label', w); if (e.classList.contains('btn')) e.title = w; });
+  document.querySelectorAll('#langs button').forEach(b => { const on = b.dataset.lang === LANG; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+}
+function goHome() { // back to the page the visitor came from; opened directly — to the site
+  let ref = null; try { ref = document.referrer ? new URL(document.referrer) : null; } catch (e) { }
+  if (ref && /^https?:$/.test(ref.protocol) && !/formula[-_]circuit|storm|power[-_]line/.test(ref.pathname)) { if (ref.origin === location.origin && history.length > 1 && !HP.has('pair')) { history.back(); return; } location.href = ref.href; return; }
+  location.href = /(^|\.)basereal-os\.dev$/.test(location.hostname) ? location.origin + '/' : 'https://basereal-os.dev/';
+}
+// the start: browsers give the sound only after a press, so the show waits for the button. SHOW — seconds since it
+let GO = false, SHOW = 0;
+function gate() {
+  const g = $('gate'), b = $('btnStart'); if (HP.has('U') || HP.has('w') || HP.has('auto')) { GO = true; document.body.classList.remove('gate'); g.remove(); return; } // a scene given in the address starts by itself
+  b.addEventListener('click', () => { if (GO) return; GO = true; Snd.init(); document.body.classList.remove('gate'); g.classList.add('off'); g.inert = true; setTimeout(() => g.remove(), 900); }); b.focus({ preventScroll: true });
+}
+function shell() {
+  const nl = (navigator.language || 'en').slice(0, 2).toLowerCase(); applyLang(HP.get('lang') || store.get() || (nl === 'ua' ? 'uk' : nl));
+  const box = $('langs'), menu = () => getComputedStyle(box).getPropertyValue('--menu').trim() === '1';
+  box.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (menu() && !box.classList.contains('open')) { box.classList.add('open'); return; } box.classList.remove('open'); applyLang(b.dataset.lang); store.set(LANG); Snd.tick(); });
+  document.addEventListener('pointerdown', e => { if (!e.target.closest('#langs')) box.classList.remove('open'); });
+  for (const n of ['pointerup', 'click', 'keydown']) document.addEventListener(n, () => Snd.init(), true); // a tablet lets the sound start only when the finger goes up
+  gate(); $('btnHome').addEventListener('click', goHome);
+  $('btnPair').addEventListener('click', () => { const v = /_v(\d+)\.html/.exec(location.pathname); location.href = (v ? PAIR.file + '_v' + (PAIR.v || v[1]) + '.html' : PAIR.site + (/\.html$/.test(location.pathname) ? '.html' : '')) + '#pair'; });
+  $('btnSound').addEventListener('click', () => { Snd.init(); const on = Snd.toggle(); $('btnSound').classList.toggle('mute', !on); });
+  const root = document.documentElement, fsEl = () => document.fullscreenElement || document.webkitFullscreenElement, can = root.requestFullscreen || root.webkitRequestFullscreen;
+  const fs = () => { try { if (fsEl()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else { const p = can.call(root); if (p && p.catch) p.catch(() => { }); } } catch (e) { } };
+  if (can) $('btnFS').addEventListener('click', fs); else $('btnFS').style.display = 'none'; // an iPhone has no full screen for pages
+  document.addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey) return; if (can && /^[fа]$/i.test(e.key)) fs(); else if (/^[mь]$/i.test(e.key)) $('btnSound').click(); });
+  document.addEventListener('visibilitychange', () => Snd.sleep(document.hidden)); document.addEventListener('contextmenu', e => e.preventDefault());
+  const c = $('gl'); c.addEventListener('webglcontextlost', e => e.preventDefault()); c.addEventListener('webglcontextrestored', () => location.reload()); // a tablet may take the video memory away
+}
+// how many pixels to begin with: a tablet has a dense screen and a modest video card
+const TOUCH = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+function startScale() { const d = Math.min(2, devicePixelRatio || 1); return Math.min(1, Math.sqrt((TOUCH ? 2.0e6 : 3.7e6) / (innerWidth * innerHeight * d * d))); }
+
+/* ---------- words: EN · DE · FR · IT · ES · RO · UA · TT · RU ---------- */
+const WORDS = {
+  en: { start: 'Start', sys: 'LT-System', circuit: 'The formula is the circuit', storm: 'Thunderstorm', line: 'The line to the city', wU: 'voltage', wR: 'resistance', wP: 'power', wI: 'current', home: 'Back to the site', snd: 'Sound', full: 'Full screen' },
+  de: { start: 'Start', sys: 'LT-System', circuit: 'Die Formel ist der Stromkreis', storm: 'Gewitter', line: 'Die Leitung zur Stadt', wU: 'Spannung', wR: 'Widerstand', wP: 'Leistung', wI: 'Strom', home: 'Zurück zur Website', snd: 'Ton', full: 'Vollbild' },
+  fr: { start: 'Commencer', sys: 'LT-System', circuit: 'La formule est le circuit', storm: 'Orage', line: 'La ligne vers la ville', wU: 'tension', wR: 'résistance', wP: 'puissance', wI: 'courant', home: 'Retour au site', snd: 'Son', full: 'Plein écran' },
+  it: { start: 'Inizia', sys: 'LT-System', circuit: 'La formula è il circuito', storm: 'Temporale', line: 'La linea verso la città', wU: 'tensione', wR: 'resistenza', wP: 'potenza', wI: 'corrente', home: 'Torna al sito', snd: 'Suono', full: 'Schermo intero' },
+  es: { start: 'Empezar', sys: 'Sistema LT', circuit: 'La fórmula es el circuito', storm: 'Tormenta', line: 'La línea a la ciudad', wU: 'tensión', wR: 'resistencia', wP: 'potencia', wI: 'corriente', home: 'Volver al sitio', snd: 'Sonido', full: 'Pantalla completa' },
+  ro: { start: 'Start', sys: 'Sistemul LT', circuit: 'Formula este circuitul', storm: 'Furtună', line: 'Linia spre oraș', wU: 'tensiune', wR: 'rezistență', wP: 'putere', wI: 'curent', home: 'Înapoi la site', snd: 'Sunet', full: 'Ecran complet' },
+  uk: { start: 'Почати', sys: 'LT-система', circuit: 'Формула — це електричне коло', storm: 'Гроза', line: 'Лінія до міста', wU: 'напруга', wR: 'опір', wP: 'потужність', wI: 'струм', home: 'Назад на сайт', snd: 'Звук', full: 'На весь екран' },
+  tt: { start: 'Башларга', sys: 'LT-система', circuit: 'Формула — электр чылбыры', storm: 'Яшенле яңгыр', line: 'Шәһәргә электр линиясе', wU: 'көчәнеш', wR: 'каршылык', wP: 'куәт', wI: 'ток', home: 'Сайтка кайту', snd: 'Тавыш', full: 'Тулы экран' },
+  ru: { start: 'Начать', sys: 'LT-система', circuit: 'Формула — это цепь', storm: 'Гроза', line: 'Линия к городу', wU: 'напряжение', wR: 'сопротивление', wP: 'мощность', wI: 'ток', home: 'Назад на сайт', snd: 'Звук', full: 'Во весь экран' }
+};
+
+/* ---------- sound: synthesized. PICK holds the kinds chosen by ear on the page звуки.html; #burst=2 in the address tries another one ---------- */
+const PICK = { burst: 1, hum: 1, thunder: 4, charge: 1, snap: 1, dark: 1 }; // the first four are chosen by the author, 2026-12-29
+for (const k in PICK) { const v = +new URLSearchParams(location.hash.slice(1)).get(k); if (v) PICK[k] = v; }
+const Snd = (() => {
+  let ac = null, master, nb, on = true, H = null, C = null, windV = null, rainG, last = 0; const R = (a, b) => a + Math.random() * (b - a);
+  function init(given) {
+    if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+    try { ac = given || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { ac = null; return; }
+    const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.knee.value = 10; comp.ratio.value = 5; comp.attack.value = .002; comp.release.value = .25;
+    master = ac.createGain(); master.gain.value = on ? .85 : 0; master.connect(comp); comp.connect(ac.destination);
+    const n = ac.sampleRate * 2; nb = ac.createBuffer(1, n, ac.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    const rs = src(.9), rf = filt('bandpass', 2600, .4); rainG = gain(0); rs.connect(rf); rf.connect(rainG); rainG.connect(master); rs.start();
+  }
+  const gain = v => { const g = ac.createGain(); g.gain.value = v; return g; }, filt = (t, f, q) => { const b = ac.createBiquadFilter(); b.type = t; b.frequency.value = f; b.Q.value = q; return b; };
+  const src = (rate = 1) => { const s = ac.createBufferSource(); s.buffer = nb; s.loop = true; s.playbackRate.value = rate; return s; };
+  const env = (g, t, a, p, d) => { g.gain.setValueAtTime(.0001, 0); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(p, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); };
+  function noise(t, type, f, q, a, p, d, f2) { const s = src(R(.8, 1.2)), b = filt(type, f, q), g = gain(0); b.frequency.setValueAtTime(f, t); if (f2) b.frequency.exponentialRampToValueAtTime(f2, t + a + d); env(g, t, a, p, d); s.connect(b); b.connect(g); g.connect(master); s.start(t, Math.random() * 1.8); s.stop(t + a + d + .05); }
+  function tone(t, type, f, f2, a, p, d, lp) { const o = ac.createOscillator(), g = gain(0); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + a + d); env(g, t, a, p, d); if (lp) { const b = filt('lowpass', lp, .7); o.connect(b); b.connect(g); } else o.connect(g); g.connect(master); o.start(t); o.stop(t + a + d + .05); }
+  // steady voices: oscillators [type, frequency, level] and noise [rate] → filter → level
+  function voice(parts, fl, noisy) { const g = gain(0), f = filt(...fl), os = parts.map(([ty, fr, l]) => { const o = ac.createOscillator(), q = gain(l); o.type = ty; o.frequency.value = fr; o.connect(q); q.connect(f); o.start(); return [o, fr]; }); if (noisy) { const s = src(noisy); s.connect(f); s.start(); } f.connect(g); g.connect(master); return (l, pitch, cut) => { const t = ac.currentTime; g.gain.setTargetAtTime(l, t, .06); f.frequency.setTargetAtTime(cut, t, .08); for (const [o, fr] of os) o.frequency.setTargetAtTime(fr * pitch, t, .06); }; }
+  const ok = () => ac && on;
+  const BURST = {
+    1(t) { tone(t, 'sine', 190, 34, .002, .95, .5); noise(t, 'highpass', 900, .5, .001, .95, .16); noise(t, 'lowpass', 2600, .5, .002, .7, .7, 140); for (let i = 0; i < 34; i++) { const f = R(2300, 8800); tone(t + .05 + Math.pow(Math.random(), 1.6) * 1.5, 'sine', f, f * .985, .001, R(.015, .06), R(.05, .32)); } },
+    2(t) { tone(t, 'sine', 125, 30, .003, 1, .55); noise(t, 'lowpass', 900, .5, .002, .95, .4, 90); for (let i = 0; i < 4; i++) { const f = R(1100, 1900); tone(t + .3 + i * R(.1, .22), 'sine', f, f * .98, .001, .035, R(.08, .2)); } },
+    3(t) { tone(t, 'sine', 165, 42, .002, .7, .28); noise(t, 'highpass', 700, .5, .001, .75, .09); for (let i = 0; i < 46; i++) { const q = Math.pow(Math.random(), 1.7), u = t + .42 + q * 1.5, l = 1 - q * .75; noise(u, 'bandpass', R(1500, 4200), 7, .001, .5 * l * R(.4, 1), R(.015, .05)); if (i % 2) { const f = R(1400, 3900); tone(u, 'sine', f, f * .99, .001, .045 * l, R(.04, .16)); } } },
+    4(t) { for (let i = 0; i < 12; i++) noise(t + i * R(.02, .04), 'bandpass', R(900, 3200), 1, .001, .8 * (1 - i * .05), R(.02, .06)); tone(t, 'sawtooth', 420, 45, .002, .4, .4, 1400); tone(t, 'sine', 110, 30, .003, .8, .5); tone(t + .1, 'sawtooth', 98, 16, .02, .34, 1.9, 420); }
+  };
+  const THUNDER = {
+    1(t, l) { for (let i = 0; i < 7; i++) noise(t + i * R(.02, .055), 'highpass', R(500, 1800), .5, .001, .8 * l / (1 + i * .35), R(.05, .16)); tone(t, 'sine', 95, 23, .006, l, 3); noise(t, 'lowpass', 2400, .4, .004, .9 * l, 2.4, 120); for (let i = 0; i < 9; i++) noise(t + .5 + i * R(.35, .55), 'lowpass', R(110, 260), .6, .12, .8 * l * Math.pow(.78, i), R(.7, 1.5), 60); },
+    2(t, l) { tone(t, 'sine', 58, 21, .18, l, 4.6); noise(t, 'lowpass', 320, .5, .16, l, 3.4, 60); for (let i = 0; i < 10; i++) noise(t + .6 + i * R(.45, .7), 'lowpass', R(80, 170), .7, .3, .95 * l * Math.pow(.84, i), R(1, 2), 45); },
+    3(t, l) { for (let i = 0; i < 18; i++) noise(t + Math.pow(i / 18, 1.4) * .42, 'highpass', R(300, 1300), .4, .001, .95 * l * (1 - i / 24), R(.03, .1)); tone(t, 'sine', 150, 38, .003, l, .7); noise(t + .05, 'lowpass', 1500, .4, .004, .9 * l, 1.3, 90); },
+    4(t, l) { [[0, 1, 2600], [.85, .62, 900], [1.9, .42, 480], [3.15, .28, 260]].forEach(([d, k, f], i) => { if (!i) for (let j = 0; j < 5; j++) noise(t + j * .035, 'highpass', R(500, 1500), .5, .001, .8 * l, R(.05, .13)); tone(t + d, 'sine', 88 - i * 8, 26, .01 + i * .05, l * k, 1.5); noise(t + d, 'lowpass', f, .5, .006 + i * .06, l * k, 1.5, 70); }); }
+  };
+  // the wire of the power line breaks
+  const SNAP = {
+    1(t) { noise(t, 'highpass', 1400, .6, .0008, 1, .07); tone(t, 'sawtooth', 1900, 90, .001, .5, .22, 3200); tone(t, 'sine', 120, 30, .003, 1, .8); for (let i = 0; i < 9; i++) noise(t + .02 + i * R(.025, .05), 'bandpass', R(1200, 4200), 1.2, .001, .8 * (1 - i * .08), R(.02, .06)); tone(t + .05, 'triangle', 880, 210, .004, .20, 1.3); tone(t + .05, 'triangle', 1320, 330, .004, .10, 1); },
+    2(t) { tone(t, 'sine', 85, 24, .003, 1, 1.4); noise(t, 'lowpass', 1300, .5, .002, 1, .7, 90); for (let i = 0; i < 14; i++) noise(t + i * R(.03, .05), 'bandpass', R(700, 2300), .9, .001, .7 * (1 - i * .06), R(.03, .07)); },
+    3(t) { for (const [f, l, d] of [[392, .34, 2.4], [588, .22, 1.8], [931, .16, 1.3], [1480, .10, .8]]) { tone(t, 'triangle', f * 1.7, f, .001, l, d); tone(t + .015, 'sine', f * 1.72, f * 1.004, .001, l * .6, d); } noise(t, 'highpass', 1800, .6, .001, .9, .05); tone(t, 'sine', 110, 40, .003, .8, .4); },
+    4(t) { for (let i = 0; i < 26; i++) noise(t + i * R(.012, .024), 'bandpass', 900 + 260 * (i % 5), 2.2, .001, .85 * (1 - i * .028), R(.012, .03)); tone(t, 'square', 100, 98, .004, .34, .5, 1500); tone(t + .5, 'sine', 95, 28, .003, 1, .7); noise(t + .5, 'highpass', 1200, .5, .001, .8, .08); }
+  };
+  // the city goes dark
+  const DARK = {
+    1(t) { tone(t + .12, 'sawtooth', 196, 24, .05, .30, 2.6, 620); tone(t + .12, 'triangle', 294, 34, .05, .20, 2.3); tone(t + .16, 'sine', 98, 18, .05, .5, 2.4); },
+    2(t) { for (let i = 0; i < 8; i++) { const u = t + .18 + i * .135, l = .62 * Math.pow(.80, i); tone(u, 'sine', 128 - i * 5, 44, .002, l, .24); noise(u, 'lowpass', 1500 - i * 150, .7, .001, l * .8, .09); } },
+    3() { }
+  };
+  const CRK = { 1: 1, 2: .45, 3: .18 }; let mute = 1;
+  return {
+    init, BURST, THUNDER,
+    // the current in the wire, l = 0…1.5
+    hum(l, p = 1, k = PICK.hum) { if (!ac) return; if (!H || H.k !== k) { if (H) H.v(0, 1, 100); H = { k, v: k === 2 ? voice([['sine', 110, .8], ['sine', 165, .4], ['triangle', 220, .16]], ['lowpass', 900, .5]) : k === 3 ? voice([['sine', 50, .5], ['sine', 100, .45], ['triangle', 150, .3], ['sawtooth', 50, .16]], ['lowpass', 320, .5]) : voice([['sawtooth', 50, 1], ['square', 100.6, .35]], ['bandpass', 300, 2.4]) }; } l = clamp(l, 0, 1.5); if (k === 2) H.v(l * .13, .7 + l * .8, 500 + 900 * l); else if (k === 3) H.v(l * .30, p, 260 + 320 * l); else H.v(l * .17, p, 220 + 700 * l); },
+    // the cloud before the strike, q = 0…1
+    charge(q, k = PICK.charge) { if (!ac) return; mute = CRK[k] || 1; if (!C || C.k !== k) { if (C) C.v(0, 1, 100); C = { k, v: k === 2 ? voice([], ['bandpass', 300, 1.6], .7) : k === 3 ? voice([['sawtooth', 31, .8], ['sine', 62, .5], ['sawtooth', 31.6, .6]], ['lowpass', 180, .8]) : voice([['sawtooth', 50, 1], ['square', 100.6, .35]], ['bandpass', 300, 2.4]) }; } if (k === 2) C.v(q * .26, 1, 240 + 620 * q * q); else if (k === 3) C.v(q * q * .24, .8 + .45 * q, 140 + 380 * q); else C.v(q * q * .15, .8 + .5 * q, 220 + 350 * q * q); },
+    wind(l) { if (!ac) return; if (!windV) windV = voice([], ['bandpass', 260, 1.1], .55); const t = ac.currentTime; windV(l * (.16 + .05 * Math.sin(t * .5) + .03 * Math.sin(t * 1.3)), 1, 240 + 110 * Math.sin(t * .37) + 60 * Math.sin(t * .9)); },
+    snap(k = PICK.snap) { if (ok()) (SNAP[k] || SNAP[1])(ac.currentTime); },
+    dark(k = PICK.dark) { if (ok()) (DARK[k] || DARK[1])(ac.currentTime); },
+    rain(l) { if (ac) rainG.gain.setTargetAtTime(l * .07, ac.currentTime, .5); },
+    crackle(l = .5) { if (!ok()) return; const t = ac.currentTime; if (t - last < .03) return; last = t; l *= mute; const n = 1 + (l * 3 | 0); for (let i = 0; i < n; i++) noise(t + Math.random() * .06, 'bandpass', R(1800, 6200), R(.7, 2), .0015, .16 * (l + .3 * mute), R(.02, .08)); },
+    tick() { if (ok()) tone(ac.currentTime, 'triangle', 1500, 900, .002, .05, .06); },
+    clunk() { if (!ok()) return; const t = ac.currentTime; tone(t, 'triangle', 420, 160, .002, .22, .12); noise(t, 'bandpass', 2400, 2, .001, .14, .05); },
+    burst(k = PICK.burst) { if (ok()) (BURST[k] || BURST[1])(ac.currentTime); },
+    thunder(l = 1, k = PICK.thunder) { if (ok()) (THUNDER[k] || THUNDER[1])(ac.currentTime, l); },
+    toggle() { on = !on; if (ac) master.gain.setTargetAtTime(on ? .85 : 0, ac.currentTime, .04); return on; },
+    sleep(s) { if (ac) s ? ac.suspend() : ac.resume(); }
+  };
+})();
+
+/* =====================================================================
+ *  A thunderstorm as I = U/R. The cloud gathers voltage; the air is a huge resistance and lets no current through.
+ *  When the air breaks down, R collapses and the current I is the lightning. The strike takes the charge away: U falls to zero.
+ *  Letter sizes show the direction of the change, not the scale: a real channel changes its resistance by many orders of magnitude.
+ * ===================================================================== */
+const ME = 'storm', PAIR = { file: 'formula_circuit', site: 'formula-circuit' };
+const HZ = .235, TREE = .27; // the horizon and the height of the tree, in heights of the screen
+const S = { p: 0, q: 0, t: 0, touched: false, phase: 'charge', pt: 0, flash: 0, bolt: 0, burn: 0, rain: .25, shake: 0, wait: 0, cloud: [[0, 0, 0, .02], [0, 0, 0, .02], [0, 0, 0, .02], [0, 0, 0, .02]], U: { x: .4, v: 0 }, R: { x: 1.5, v: 0 }, I: { x: .1, v: 0 }, n: 0 };
+const cvs = $('gl'); gl = cvs.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
+if (!gl) throw new Error('WebGL2 is not available');
+const cv = $('cv'), cx = cv.getContext('2d');
+
+const FS = `#version 300 es
+precision highp float; in vec2 uv; out vec4 o;
+uniform vec2 uR; uniform float uT,uQ,uF,uB,uBurn,uRain,uCx; uniform vec4 uG[4]; uniform sampler2D uTree,uBolt;
+float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
+float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }
+const mat2 M=mat2(1.6,1.2,-1.2,1.6);
+float fbm(vec2 p){ float a=.5,s=0.; for(int i=0;i<5;i++){ s+=a*vn(p); p=M*p; a*=.5; } return s; }
+float bil(vec2 p){ float a=.5,s=0.; for(int i=0;i<4;i++){ s+=a*(1.-abs(vn(p)*2.-1.)); p=M*p; a*=.5; } return s; }
+vec3 bolt(vec2 p,float mir){ vec2 b=vec2(p.x/1.5+.5,p.y/.78); if(b.x<0.||b.x>1.||b.y<0.||b.y>1.) return vec3(0.); float c=mir>.5?textureLod(uBolt,b,1.5).r:texture(uBolt,b).r, g=textureLod(uBolt,b,4.).r, w=textureLod(uBolt,b,6.).r; return vec3(1.,.97,1.)*c*3.2+vec3(.55,.55,1.)*g*2.6+vec3(.35,.32,.95)*w*2.4; }
+vec3 sky(vec2 p,float mir){
+  float h=max(p.y,0.)+.13; vec2 q=vec2(p.x/h*.62,.62/h)+vec2(uT*.018,uT*.03);
+  float w=fbm(q*.8), d=bil(q*1.25+w*1.7+vec2(0.,uT*.02)), k=smoothstep(.25,.85,d*.75+w*.4);
+  float over=exp(-dot(p*vec2(.9,.8)-vec2(0.,.55),p*vec2(.9,.8)-vec2(0.,.55))*3.);
+  vec3 c=mix(vec3(.018,.024,.040),vec3(.105,.125,.165),k)*(1.15-.55*uQ*over);
+  c+=vec3(.20,.235,.23)*exp(-p.y*8.)*(.55-.25*uQ)+vec3(.09,.06,.03)*exp(-p.y*22.);
+  float deep=.10+k*k*2.3;
+  float bell=exp(-p.x*p.x*1.9), cb=bil(vec2(p.x*2.1+uT*.012,p.y*3.0-uT*.02)+w*.5), cs=bil(vec2(p.x*5.6-uT*.02,p.y*7.5+cb*1.5));
+  float edge=.675-.05*bell-.13*uQ*bell+(cb-.55)*.20+(cs-.55)*.06, mass=smoothstep(-.012,.045,p.y-edge), in1=clamp((p.y-edge)/.22,0.,1.);
+  vec3 cc=mix(vec3(.120,.138,.185),vec3(.028,.033,.052),in1)*(.45+1.25*cs*cs+.5*cb)*(1.-.35*uQ); cc+=vec3(.10,.11,.12)*smoothstep(.10,0.,in1)*(.5+cs);
+  c=mix(c,cc,mass); deep=mix(deep,.10+2.6*cs*cs*(.4+cb),mass);
+  for(int i=0;i<4;i++){ vec2 e=p-uG[i].xy; e.y*=1.7; c+=vec3(.42,.46,1.)*uG[i].z*exp(-dot(e,e)/uG[i].w)*deep; }
+  float r=length((p-vec2(0.,.62))*vec2(.8,1.2)); c+=vec3(.62,.66,1.)*uF*(.05+deep*(.12+1.5*exp(-r*3.2)));
+  c+=bolt(p,mir)*uB;
+  float hl=.030+.050*fbm(vec2(p.x*2.1+4.,1.))+.012*fbm(vec2(p.x*14.,2.)), hs=smoothstep(.0025,-.0025,p.y-hl*smoothstep(.12,.55,abs(p.x))); c=mix(c,vec3(.010,.014,.020)+vec3(.05,.055,.085)*uF,hs);
+  vec2 t=vec2(p.x/${(TREE * 1.6).toFixed(3)}+.5,(p.y+.012)/${(TREE * 1.045).toFixed(3)}); if(t.x>0.&&t.x<1.&&t.y>0.&&t.y<1.){ float m=mir>.5?textureLod(uTree,t,1.).r:texture(uTree,t).r; vec3 tc=vec3(.004,.005,.008)+vec3(.10,.10,.16)*uF*.5; float em=fbm(vec2(p.x*60.,p.y*60.-uT*1.6)); tc+=vec3(2.4,.55,.07)*uBurn*smoothstep(.38,.75,em)*smoothstep(.12,.5,t.y); c=mix(c,tc,m); }
+  c+=vec3(1.,.38,.08)*uBurn*.22*exp(-length((p-vec2(0.,.17))*vec2(1.,.9))*9.);
+  return c; }
+float streak(vec2 p,float s){ p*=vec2(s,s*.055); p.x+=p.y*1.4; p.y+=uT*(3.4+s*.012); vec2 i=floor(p),f=fract(p); float r=h21(i+s); return smoothstep(.07,0.,abs(f.x-.2-.6*r))*smoothstep(0.,.25,f.y)*smoothstep(1.,.5,f.y)*step(.72,r); }
+void main(){
+  float as=uR.x/uR.y; vec2 p=vec2(uv.x*as-uCx,uv.y-${HZ.toFixed(3)}); vec3 c;
+  if(p.y>=0.) c=sky(p,0.);
+  else { float t=-p.y/${HZ.toFixed(3)}, z=1./(t+.05); vec2 w=vec2(p.x*z*2.2,z*3.); float a=vn(w*vec2(2.2,3.5)+vec2(uT*.35,-uT*.9))-.5, b=vn(w*vec2(5.5,9.)+vec2(-uT*.6,uT*1.3))-.5; vec2 m=vec2(p.x+(a*.055+b*.03)*t*1.3,-p.y*1.12+(a*.10+b*.05)*t); c=sky(vec2(m.x,max(m.y,0.)),1.)*mix(.78,.42,t)+vec3(.004,.008,.012); c+=vec3(.5,.55,.8)*uF*pow(max(b+.5,0.),6.)*.25*t; float wd=.03+.20*t; float gp=exp(-pow(p.x/wd,2.))*smoothstep(.52,.80,vn(w*vec2(5.,16.)+vec2(uT*.9,-uT*2.2))*.6+(b+.5)*.4+.10); c+=(vec3(.85,.86,1.)*uB*1.5+vec3(1.,.36,.07)*uBurn*.55)*gp; }
+  c+=vec3(.55,.62,.78)*(streak(p,46.)+.6*streak(p+3.1,82.))*uRain*(.10+uF*.35);
+  vec2 v=uv-.5; c*=1.-dot(v,v)*.8; c+=vec3(.9,.92,1.)*uF*uF*.16;
+  c=1.-exp(-c*1.55); c=pow(c,vec3(.86))+(h21(gl_FragCoord.xy+fract(uT)*91.)-.5)*.016; o=vec4(c,1.); }`;
+const P = program(QUAD_VS, FS), vao = gl.createVertexArray();
+
+/* ---------- the lone tree on its islet: drawn once ---------- */
+let CROWN = [];
+function makeTree() {
+  const c = document.createElement('canvas'), w = 1024, h = Math.round(w * 1.045 / 1.6); c.width = w; c.height = h; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.strokeStyle = g.fillStyle = '#fff'; g.lineCap = 'round';
+  let seed = 11; const rn = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }, u = h / 1.045, base = h - .012 / TREE * u; // u — the height of the tree in pixels
+  g.beginPath(); g.moveTo(w * .12, h); g.bezierCurveTo(w * .3, base - u * .01, w * .4, base - u * .085, w * .5, base - u * .085); g.bezierCurveTo(w * .62, base - u * .085, w * .72, base - u * .01, w * .9, h); g.fill();
+  for (let i = 0; i < 170; i++) { const x = w * (.2 + .6 * rn()), k = 1 - Math.pow((x / w - .5) / .36, 2), y = base - u * .075 * Math.max(0, k); g.lineWidth = 1 + rn(); g.beginPath(); g.moveTo(x, y + 8); g.quadraticCurveTo(x + (rn() - .5) * 8, y - 6, x + (rn() - .5) * 20, y - 8 - rn() * 16); g.stroke(); }
+  const tips = []; (function br(x, y, a, l, wd, d) {
+    const n = 5; for (let i = 0; i < n; i++) { const x2 = x + Math.cos(a) * l / n, y2 = y - Math.sin(a) * l / n; g.lineWidth = wd * (1 - .28 * i / n); g.beginPath(); g.moveTo(x, y); g.lineTo(x2, y2); g.stroke(); x = x2; y = y2; a += (rn() - .5) * .34; }
+    if (d > 7 || wd < .9) { tips.push([x, y]); return; } const k = d < 2 ? 3 : 2; for (let i = 0; i < k; i++) br(x, y, a + (i - (k - 1) / 2) * (.62 + rn() * .35) + (rn() - .5) * .3 + (Math.PI / 2 - a) * .10, l * (.70 + rn() * .16), wd * .66, d + 1);
+  })(w * .5, base - u * .07, Math.PI / 2 + .05, u * .235, u * .062, 0);
+  const min = Math.min(...tips.map(t => t[1])); CROWN = tips.filter((t, i) => i % 3 === 0).map(t => [(t[0] / w - .5) * TREE * 1.6, (h - t[1]) / h * TREE * 1.045 - .012]); const top = tips.find(t => t[1] === min); CROWN.top = [(top[0] / w - .5) * TREE * 1.6, (h - top[1]) / h * TREE * 1.045 - .012];
+  const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); return t;
+}
+const tTree = makeTree();
+
+/* ---------- lightning: a picture of the channel, 1.5 × 0.78 of the screen's height, handed to the shader ---------- */
+const BW = 1024, BH = 532, bc = document.createElement('canvas'); bc.width = BW; bc.height = BH; const bx = bc.getContext('2d'), tBolt = gl.createTexture();
+function upBolt() { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tBolt); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, bc); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); }
+const toB = p => [(p[0] / 1.5 + .5) * BW, (1 - p[1] / .78) * BH];
+let tree = null; // the channel: segments with the moment when the leader reaches them
+function jag(a, b, d, n) { let q = [a, b]; for (let i = 0; i < n; i++) { const r = [q[0]]; for (let j = 1; j < q.length; j++) { const x = q[j - 1], y = q[j], l = Math.hypot(y[0] - x[0], y[1] - x[1]) || 1, o = (Math.random() - .5) * d; r.push([(x[0] + y[0]) / 2 - (y[1] - x[1]) / l * o, (x[1] + y[1]) / 2 + (y[0] - x[0]) / l * o], y); } q = r; d *= .56; } return q; }
+function makeBolt() {
+  const top = [rand(-.22, .22), .8], end = CROWN.top, out = []; const main = jag(top, end, .30, 7);
+  const add = (pts, t0, t1, w, d) => { out.push({ pts, t0, t1, w, d }); if (d > 2) return; const n = d === 0 ? 11 : d === 1 ? 3 : 1; for (let i = 0; i < n; i++) { const k = 2 + Math.floor(Math.random() * (pts.length - 6) * (d ? 1 : .88)), p = pts[k], f = lerp(t0, t1, k / pts.length), L = rand(.10, .34) * (d ? .55 : 1) * (1 - .4 * k / pts.length), a = -Math.PI / 2 + (Math.random() < .5 ? -1 : 1) * rand(.35, 1.15); add(jag(p, [p[0] + Math.cos(a) * L, Math.max(.05, p[1] + Math.sin(a) * L)], L * .4, 5 - d), f, Math.min(1.1, f + L * 1.6), w * .5, d + 1); } };
+  add(main, 0, 1, 1, 0); return out;
+}
+function drawBolt(prog, main, br) { // prog: how far the leader has come; main, br: brightness of the channel and of the branches
+  bx.globalCompositeOperation = 'source-over'; bx.fillStyle = '#000'; bx.fillRect(0, 0, BW, BH); bx.globalCompositeOperation = 'lighter'; bx.lineCap = bx.lineJoin = 'round';
+  for (const s of tree) {
+    const n = s.pts.length, m = clamp(Math.floor((prog - s.t0) / (s.t1 - s.t0) * n), 0, n); if (m < 2) continue; const v = s.d ? br : main;
+    for (const [w, a] of [[9, .10], [4, .28], [1.5, 1]]) { bx.lineWidth = Math.max(.7, w * (.45 + .75 * s.w) * (.6 + .6 * v)); bx.strokeStyle = `rgba(255,255,255,${Math.min(1, a * v * (.45 + .55 * s.w)).toFixed(3)})`; bx.beginPath(); for (let i = 0; i < m; i++) { const p = toB(s.pts[i]); i ? bx.lineTo(p[0], p[1]) : bx.moveTo(p[0], p[1]); } bx.stroke(); }
+    if (prog < 1.02 && m < n && !s.d) { const p = toB(s.pts[m - 1]), g = bx.createRadialGradient(p[0], p[1], 0, p[0], p[1], 16); g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(1, 'rgba(255,255,255,0)'); bx.fillStyle = g; bx.fillRect(p[0] - 16, p[1] - 16, 32, 32); }
+  }
+  upBolt();
+}
+bx.fillRect(0, 0, BW, BH); upBolt();
+
+/* ---------- charges: blue ones gather under the cloud, amber ones run over the ground to the tree ---------- */
+const NEG = Array.from({ length: 150 }, () => { const a = rand(0, 6.283), r = Math.pow(Math.random(), .6); return { x: Math.cos(a) * r * .62, y: .635 + Math.sin(a) * r * .075, h: Math.random(), f: rand(0, 9), s: rand(.7, 1.5), gx: rand(-1.5, 1.5) }; });
+const POS = Array.from({ length: 105 }, (_, i) => ({ s: Math.random() < .5 ? -1 : 1, h: Math.random(), f: rand(0, 9), k: rand(.7, 1.4), c: i }));
+let W = 1, H = 1, D = 1, RS = 1, CX = 0;
+function dot(x, y, r, col, a) { if (a < .01) return; cx.globalAlpha = Math.min(1, a); const s = r * 6; cx.drawImage(SPR[col], x - s, y - s, s * 2, s * 2); }
+const SPR = [[120, 190, 255], [255, 170, 80]].map((c, i) => { const k = document.createElement('canvas'); k.width = k.height = 64; const g = k.getContext('2d'), q = g.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, `rgba(${c},.75)`); q.addColorStop(.36, `rgba(${c},.42)`); q.addColorStop(.6, `rgba(${c},.10)`); q.addColorStop(1, `rgba(${c},0)`); g.fillStyle = q; g.fillRect(0, 0, 64, 64); g.strokeStyle = '#fff'; g.lineWidth = 4.5; g.lineCap = 'round'; g.beginPath(); g.moveTo(22, 32); g.lineTo(42, 32); if (i) { g.moveTo(32, 22); g.lineTo(32, 42); } g.stroke(); return k; });
+const X = x => (x + CX) * H, Y = y => (1 - HZ - y) * H;
+function drawCharges() {
+  cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, W, H); cx.globalCompositeOperation = 'lighter'; const q = S.q, t = S.t, u = H / 900, fall = S.phase === 'strike' ? clamp(S.pt / .22, 0, 1) : 0, gone = S.phase === 'strike' || S.phase === 'after';
+  if (!(gone && fall >= 1)) {
+    for (const c of NEG) { const a = smooth(c.h * .8, c.h * .8 + .2, q); if (a < .01) continue; const g = 1 - smooth(c.h * .7, 1, q) * .55; let x = lerp(c.gx, c.x, .25 + .75 * a) * (.55 + .45 * g) + Math.sin(t * .7 + c.f) * .012, y = c.y + Math.sin(t * 1.1 + c.f * 2) * .008 - .05 * q * q * (1 - Math.abs(c.x)); if (fall) { const m = tree[0].pts, k = m[Math.min(m.length - 1, Math.floor(fall * (.5 + c.h) * m.length))]; x = lerp(x, k[0], Math.min(1, fall * 2)); y = lerp(y, k[1], Math.min(1, fall * 2)); } dot(X(x), Y(y), c.s * u * (1.9 + .7 * q), 0, a * (.55 + .45 * Math.sin(t * 5 + c.f * 7)) * (1 - fall * .6)); }
+    for (const c of POS) { const a = smooth(c.h * .75, c.h * .75 + .25, q); if (a < .01) continue; const tip = CROWN[c.c % CROWN.length], k = (t * .11 * (1 + 2.2 * q) * c.k + c.f) % 1; let x, y; if (c.c % 3) { x = tip[0] + Math.sin(t * 9 + c.f) * .002; y = tip[1] + Math.sin(t * 11 + c.f) * .002; } else if (k < .72) { x = c.s * lerp(1.1, .012, Math.pow(k / .72, .8)); y = .004 + .018 * smooth(.16, .02, Math.abs(x)); } else { const z = (k - .72) / .28; x = lerp(c.s * .006, tip[0], z * z); y = lerp(.022, tip[1], z); } dot(X(x), Y(y), c.k * u * (1.5 + .8 * q), 1, a * (.6 + .4 * Math.sin(t * 8 + c.f * 5)) * (1 - fall)); }
+  }
+  if (q > .5 && !gone) { cx.lineCap = 'round'; const k = (q - .5) * 2; for (let i = 0; i < 1 + k * 5; i++) if (Math.random() < .35 + .5 * k) { const p = i ? CROWN[Math.floor(Math.random() * CROWN.length)] : CROWN.top; if (p[1] < TREE * .55) continue; const l = rand(.012, .03) + .05 * k * k * (i ? .5 : 1), a = Math.PI / 2 + p[0] * -3 + rand(-.5, .5), z = jag(p, [p[0] + Math.cos(a) * l, p[1] + Math.sin(a) * l], l * .5, 3); cx.globalAlpha = .35 + .5 * k; cx.strokeStyle = '#a9b4ff'; cx.lineWidth = u * rand(.8, 1.8); cx.beginPath(); z.forEach((v, j) => j ? cx.lineTo(X(v[0]), Y(v[1])) : cx.moveTo(X(v[0]), Y(v[1]))); cx.stroke(); } }
+  cx.globalAlpha = 1;
+}
+
+/* ---------- the storm ---------- */
+let sl;
+function strike() { S.phase = 'leader'; S.pt = 0; tree = makeBolt(); }
+const RET = [[0, 1], [.11, .55], [.23, .8], [.42, .35]]; // the return strokes: a real flash flickers three or four times
+function step(dt) {
+  S.t += dt; S.pt += dt; if (GO) SHOW += dt; const ph = S.phase;
+  if (!S.touched && ph === 'charge' && SHOW > .6) S.p = Math.min(1, S.p + dt * .3);
+  if (ph === 'charge') { S.q += (S.p - S.q) * (1 - Math.exp(-dt / .28)); if (S.q > .94) strike(); }
+  if (ph === 'leader') { const k = Math.pow(clamp(S.pt / .62, 0, 1), 1.5), st = Math.floor(k * 26) / 26; if (st !== S.st) { S.st = st; drawBolt(st, .5, .42); Snd.crackle(.4 + .6 * k); } S.bolt = .42; S.flash = .07 * Math.random() * (REDUCE ? 0 : 1); if (k >= 1) { S.phase = 'strike'; S.pt = 0; S.k = -1; S.n++; S.shake = REDUCE ? 0 : 1; Snd.thunder(1); if (S.touched && navigator.vibrate) try { navigator.vibrate([90, 40, 160]); } catch (e) { } if (sl) sl.drop(); } }
+  if (ph === 'strike') {
+    let v = 0; for (const [t0, a] of RET) if (S.pt >= t0) v = Math.max(v, (REDUCE && t0 ? .15 : a) * Math.exp(-(S.pt - t0) * 11)); S.flash = v * (REDUCE ? .45 : 1.5); S.bolt = .25 * Math.exp(-S.pt * 3.5) + v * 1.5;
+    const f = Math.floor(S.pt * 24); if (f !== S.k) { S.k = f; drawBolt(2, 1, .75 * Math.exp(-S.pt * 7)); }
+    S.q = Math.max(0, S.q - dt * 3.4); S.p = Math.max(0, S.p - dt * 3.4); S.burn = Math.min(1, S.burn + dt * 5); S.rain = Math.min(1, S.rain + dt * 2); if (S.pt > 1.25) { S.phase = 'after'; S.pt = 0; S.bolt = S.flash = 0; S.q = S.p = 0; }
+  }
+  if (ph === 'after' && S.pt > .5) { S.phase = 'charge'; if (!S.touched) { S.wait = 1; S.touched = true; } } // the show strikes once; then the cloud belongs to the visitor
+  if (S.phase !== 'strike') { S.burn *= Math.exp(-dt * .38); S.rain += ((.25 + .35 * S.q) - S.rain) * (1 - Math.exp(-dt * .22)); }
+  S.shake *= Math.exp(-dt * 3.2);
+  for (const c of S.cloud) { c[2] *= Math.exp(-dt * 9); if (ph === 'charge' && Math.random() < dt * (.25 + 5 * S.q * S.q)) { c[0] = rand(-.75, .75); c[1] = rand(.42, .8); c[2] = rand(.25, .9) * (.25 + S.q); c[3] = rand(.012, .06); if (S.q > .4 && Math.random() < .35) Snd.crackle(.2 * S.q); } }
+  const hot = S.phase === 'strike' || (S.phase === 'after' && S.pt < .1), ld = S.phase === 'leader' ? clamp(S.pt / .62, 0, 1) : 0;
+  spring(S.U, .36 + 1.24 * S.q, 260, 24, dt); // the letters
+  spring(S.R, hot ? .13 : 1.62 - .42 * ld * ld + (ld ? rand(-.05, .05) : 0) - .06 * S.q, hot ? 1500 : 60, hot ? 60 : 12, dt);
+  spring(S.I, hot && S.pt < .5 ? 6.6 : .12, hot && S.pt < .5 ? 1500 : 130, hot ? 62 : 21, dt);
+  Snd.charge(S.phase === 'charge' || S.phase === 'leader' ? S.q : 0); Snd.rain(S.rain);
+}
+const fI = $('fI'), fU = $('fU'), fR = $('fR'), elU = $('sU'), ui = $('ui');
+function dom() {
+  fI.style.setProperty('--s', Math.max(.05, S.I.x).toFixed(3)); fI.style.setProperty('--h', clamp((S.I.x - .5) / 5, 0, 1).toFixed(3)); fU.style.setProperty('--s', S.U.x.toFixed(3)); fR.style.setProperty('--s', Math.max(.05, S.R.x).toFixed(3));
+  elU.querySelector('.th').style.top = (1 - S.p) * 100 + '%'; elU.querySelector('.vl span').style.transform = `scale(${(.55 + .55 * S.q).toFixed(3)})`; elU.setAttribute('aria-valuenow', Math.round(S.p * 100));
+  const k = S.shake * 14, x = rand(-k, k).toFixed(1), y = rand(-k, k).toFixed(1); cvs.style.transform = cv.style.transform = S.shake > .02 ? `translate(${x}px,${y}px) scale(1.03)` : '';
+}
+function resize() {
+  document.body.classList.toggle('portrait', innerWidth < innerHeight * .8); D = Math.min(2, devicePixelRatio || 1); cvs.width = Math.max(2, Math.round(innerWidth * D * RS)); cvs.height = Math.max(2, Math.round(innerHeight * D * RS)); D = Math.min(1.5, D); W = cv.width = Math.round(innerWidth * D); H = cv.height = Math.round(innerHeight * D);
+  CX = W / H * (document.body.classList.contains('portrait') ? .42 : .56);
+}
+function render() {
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cvs.width, cvs.height); gl.useProgram(P.p); const u = P.u; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tTree); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tBolt); gl.uniform1i(u.uTree, 0); gl.uniform1i(u.uBolt, 1);
+  gl.uniform2f(u.uR, cvs.width, cvs.height); gl.uniform1f(u.uT, S.t); gl.uniform1f(u.uQ, S.q); gl.uniform1f(u.uF, S.flash); gl.uniform1f(u.uB, S.bolt); gl.uniform1f(u.uBurn, S.burn); gl.uniform1f(u.uRain, S.rain); gl.uniform1f(u.uCx, CX); gl.uniform4fv(u.uG, new Float32Array(S.cloud.flat()));
+  gl.bindVertexArray(vao); gl.drawArrays(gl.TRIANGLES, 0, 3); drawCharges();
+}
+const pull = v => { S.touched = true; if (S.phase === 'charge') S.p = v; };
+sl = makeSlider(elU, () => S.p, pull);
+{ // the sky itself can be pulled too
+  let g = null; cvs.addEventListener('pointerdown', e => { Snd.init(); g = { id: e.pointerId, y: e.clientY, p: S.p, n: S.n }; cvs.setPointerCapture(e.pointerId); });
+  cvs.addEventListener('pointermove', e => { if (g && g.id === e.pointerId && g.n === S.n && Math.abs(e.clientY - g.y) > 6) pull(clamp(g.p + (g.y - e.clientY) / (innerHeight * .5), 0, 1)); });
+  for (const n of ['pointerup', 'pointercancel']) cvs.addEventListener(n, () => { g = null; });
+}
+let last = 0, acc = 0, cnt = 0, skip = 0;
+function frame(now) {
+  const raw = (now - last) / 1000; last = now; step(window.__dt !== undefined ? window.__dt : clamp(raw, 0, .05)); render(); dom();
+  if (raw < .2) { acc += raw; if (++cnt === 50) { const ms = acc / cnt * 1000; if (skip++ > 0 && ms > 23 && RS > .45) { RS = Math.max(.45, RS * .8); resize(); } acc = cnt = 0; } }
+  requestAnimationFrame(frame);
+}
+shell(); RS = startScale(); if (HP.has('U')) { S.touched = true; S.p = S.q = +HP.get('U'); }
+resize(); addEventListener('resize', resize); window.__demo = S; requestAnimationFrame(t => { last = t; frame(t); });
+</script>
+</body>
+</html>
