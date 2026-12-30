@@ -1093,6 +1093,7 @@ const GLR = (() => {
     try {
       gl = cv.getContext('webgl', { antialias: false, alpha: false, depth: false, stencil: false, premultipliedAlpha: false, powerPreference: 'high-performance' });
       if (!gl) return false;
+      if (!cv.kept) { cv.kept = true; cv.addEventListener('webglcontextlost', e => { e.preventDefault(); ok = false; }); cv.addEventListener('webglcontextrestored', () => { fire = 0; if (init()) gl.viewport(0, 0, W, H); }); } // the card may be taken away for a moment: all is made anew
       maxPt = Math.min(256, gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE)[1] || 64);
       pSky = prog(VS_TRI, FS_SKY); pBH = prog(VS_TRI, FS_BH); pGal = prog(VS_GAL, FS_GAL);
       tri = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, tri); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
@@ -1153,7 +1154,103 @@ const GLR = (() => {
     gl.disable(gl.BLEND);
     for (const l of locs) gl.disableVertexAttribArray(l);
   }
-  return { init, resize, clear, drawSky, drawBH, drawGalaxy, get ok() { return ok; }, get scale() { return scale; } };
+  /* Genesis Force · stars seen from near, painted by the video card (this file is set inside GLR).
+   * FIRE — up to four balls of plasma, their crowns, the sheet of the shock and the light of the touch, over the galaxy;
+   * GAS  — thousands of glowing grains: the crown of the splash, the bridge between the parting stars, the wind behind, the cloud and the new stars.
+   * Everything is counted from the eye, in kpc of the map: the touch on the map is the touch of the two balls. */
+  const FS_FIRE = `
+precision highp float;
+uniform vec3 uR,uU,uF; uniform float uTan,uAsp,uT,uCount; uniform vec2 uRes;
+uniform vec4 uS[4],uQ[4],uW[4],uG[4]; uniform vec3 uC[4]; // centre and radius; axis and how flat; direction of the wound and its age; turn, grain, seed, crown
+uniform vec4 uP,uN,uE; uniform vec3 uCA,uCB; // the touch and its light; axis of the sheet and its strength; radius, age, size
+float h1(vec3 p){ p=fract(p*.1031); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); }
+float vn(vec3 x){ vec3 i=floor(x),f=fract(x); f=f*f*(3.-2.*f); return mix(mix(mix(h1(i),h1(i+vec3(1,0,0)),f.x),mix(h1(i+vec3(0,1,0)),h1(i+vec3(1,1,0)),f.x),f.y),mix(mix(h1(i+vec3(0,0,1)),h1(i+vec3(1,0,1)),f.x),mix(h1(i+vec3(0,1,1)),h1(i+vec3(1,1,1)),f.x),f.y),f.z); }
+float fb(vec3 p){ return .53*vn(p)+.27*vn(p*2.03+7.1)+.13*vn(p*4.11+3.7)+.07*vn(p*8.3+1.3); }
+float f2(vec3 p){ return .66*vn(p)+.34*vn(p*2.03+7.1); } // the same, but rougher and twice as cheap: for what is faint or small
+vec3 skin(vec3 s,float mu,vec3 c,vec4 w,vec4 g){
+  float cs=cos(g.x),sn=sin(g.x); vec3 p=vec3(s.x*cs-s.z*sn,s.y,s.x*sn+s.z*cs)*g.y+g.z;
+  float a=f2(p*.55+vec3(0.,uT*.05,0.)), b=fb(p+2.6*a+vec3(uT*.09,0.,uT*.06)), l=abs(2.*vn(p*2.1+3.4*b)-1.);
+  float fine=f2(p*3.6+4.*b+vec3(0.,uT*.22,0.)), k=smoothstep(.24,.70,b)*.72+.42*(fine-.32)+.22*smoothstep(.02,.34,l)-.06; // cells of rising plasma, the grain on them and the dark lanes between
+  float spot=smoothstep(.62,.72,f2(p*.42+21.))*exp(-pow((abs(s.y)-.33)/.24,2.)); k=clamp(k,0.,1.3)*(1.-.75*spot);
+  float heat=0.,front=0.; vec3 blue=vec3(.80,.90,1.);
+  if(w.w>=0.){ float th=acos(clamp(dot(s,w.xyz),-1.,1.)), t=w.w, at=3.3*(1.-exp(-t*1.15)), rag=.34*(b-.5);
+    heat=exp(-th*th/(.16+.45*min(t,1.6)))*exp(-t/2.6)*(.55+1.9*smoothstep(.25,.7,b));
+    front=exp(-pow((th-at+rag)/(.10+.05*t),2.))*exp(-t/1.15)*1.1+.22*step(th,at)*exp(-(at-th)*2.2)*exp(-t/1.4); }  // the shock runs over the surface from the wound to the far side
+  float cold=clamp((c.x-c.z)*1.6,0.,1.); k=mix(mix(k,.62,.38),k,cold); // a hot star is smoother, a cold one boils in great cells
+  vec3 deep=mix(c*c*.62+c*.06,c*c*vec3(.34,.40,.9),cold), hot=mix(c,vec3(1.,.95,.86),.55), col=mix(deep,c*mix(vec3(1.),vec3(1.,.80,.66),cold),smoothstep(0.,.55,k)); col=mix(col,hot,smoothstep(.55,1.05,k)*.9)*(.45+1.05*k);
+  float limb=pow(max(mu,0.),.55); col*=mix(mix(c*.8,vec3(.62,.30,.18),cold),vec3(1.10),limb); col+=c*mix(vec3(1.),vec3(1.,.70,.5),cold)*pow(1.-mu,3.)*.75;
+  vec3 burn=mix(vec3(1.,.36,.10),mix(vec3(1.,.74,.38),blue,smoothstep(.62,1.35,heat)),smoothstep(.12,.70,heat)); col=mix(col,burn*(.35+1.35*heat),clamp(heat*1.2,0.,.92)); col+=mix(hot,blue,.45)*front*(.30+1.1*b)*(.45+.55*limb);
+  return col;
+}
+void main(){
+  vec2 uv=(gl_FragCoord.xy/uRes)*2.-1.; vec3 rd=normalize(uF+uR*uv.x*uTan*uAsp+uU*uv.y*uTan);
+  float best=1e9,cov=0.,mu=0.; vec3 bs=vec3(0.),bc=vec3(0.),add=vec3(0.); vec4 bw=vec4(0.),bg=vec4(0.); float pix=2.*uTan/uRes.y;
+  for(int i=0;i<4;i++){ if(float(i)>=uCount) break; vec3 c=uS[i].xyz,ax=uQ[i].xyz; float r=uS[i].w,q=uQ[i].w,ka=1./(r*(1.-q)),kb=1./(r*(1.+.5*q)),oa=-dot(c,ax),da=dot(rd,ax);
+    vec3 O=(-c-ax*oa)*kb+ax*oa*ka, D=(rd-ax*da)*kb+ax*da*ka; float A=dot(D,D),tc=-dot(O,D)/A; if(tc<=0.) continue; vec3 pc=O+D*tc; float d=length(pc); if(d>=1.) continue; // in the star's own space it is a unit ball
+    float t=tc-sqrt((1.-d*d)/A); if(t<=0.||t>=best) continue; best=t; bs=O+D*t; vec3 n=normalize((bs-ax*dot(bs,ax))*kb+ax*dot(bs,ax)*ka); mu=clamp(-dot(n,rd),0.,1.); bc=uC[i]; bw=uW[i]; bg=uG[i]; cov=clamp((1.-d)*r/(pix*tc)*.8,0.,1.); }
+  vec3 col=vec3(0.); if(best<1e8) col=1.-exp(-skin(bs,mu,bc,bw,bg)*1.55);
+  for(int i=0;i<4;i++){ if(float(i)>=uCount) break; vec3 c=uS[i].xyz,ax=uQ[i].xyz; float r=uS[i].w,q=uQ[i].w,ka=1./(r*(1.-q)),kb=1./(r*(1.+.5*q)),oa=-dot(c,ax),da=dot(rd,ax);
+    vec3 O=(-c-ax*oa)*kb+ax*oa*ka, D=(rd-ax*da)*kb+ax*da*ka; float A=dot(D,D),tc=-dot(O,D)/A; if(tc<=0.||best<tc-.2*r) continue; vec3 pc=O+D*tc; float d=length(pc),x=max(d-1.,0.); if(x>9.) continue;
+    float in1=best<1e8&&d<1.?1.-cov:1.; vec3 e=pc/max(d,1e-4); float st=.5,fl=.5,W=uG[i].w; if(x<2.6&&in1>0.) st=mix(f2(e*3.1+uG[i].z+vec3(0.,uT*.16,0.)),.5,smoothstep(1.6,2.6,x)); if(x<.5&&in1>0.) fl=f2(e*9.+uG[i].z-vec3(0.,uT*.5,0.));
+    add+=in1*uC[i]*W*(1.5*exp(-x*mix(34.,7.,smoothstep(.36,.72,fl)))+.40*exp(-x*mix(6.,2.6,st))+.13*exp(-x*1.2)*(.35+1.3*st))*smoothstep(9.,5.,x); // tongues of flame at the edge, then the crown with its rays
+  }
+  if(uN.w>0.){ float dn=dot(rd,uN.xyz),t=abs(dn)>1e-4?dot(uP.xyz,uN.xyz)/dn:-1.; // the sheet of the shock: the plane in which the two pressed each other
+    if(t>0.&&t<best){ vec3 v=rd*t-uP.xyz; float ro=length(v),u=ro/uE.x; if(u<1.12){ vec3 e=v/max(ro,1e-5); float n=f2(e*5.+vec3(uE.y*.25)+ro/uE.z*.55), n2=.57*vn(e*17.+ro/uE.z*.35-uE.y*.4)+.29*vn(e*34.5+ro/uE.z*.7+7.1)+.14*vn(e*70.+3.7);
+      float at=.93+.06*(n-.5)+.016*(n2-.5), dr=u-at, rim=(dr<0.?exp(dr*38.):exp(-dr*120.))*(.22+1.5*n2*n2)+.30*exp(-pow(dr/.05,2.))*n2, veil=smoothstep(.05,.95,u)*smoothstep(at+.01,at-.04,u)*(.03+.95*pow(n2,3.2)*2.);
+      vec3 tint=mix(mix(uCA,uCB,smoothstep(.38,.62,n)),vec3(1.),.28); add+=uN.w*min(2.6,.75/max(abs(dn),.05))*(mix(tint,vec3(.62,.80,1.),.55)*rim*1.2+tint*veil); } } }
+  if(uP.w>0.){ float tp=max(dot(rd,uP.xyz),0.),d=length(rd*tp-uP.xyz)/uE.z,o=best<tp-.02*uE.z?0.:1.; add+=uP.w*(o*vec3(1.,.97,.93)*exp(-d*d*34.)*1.5+(.12+.88*o)*(vec3(.78,.88,1.)*.17/(1.+d*d*18.)+mix(uCA,uCB,.5)*.09*exp(-d*1.7))); }
+  gl_FragColor=vec4(col*cov+1.-exp(-add),cov);
+}`;
+  const VS_GAS = `
+attribute vec4 aD,aL; // direction in the frame of the blow (n, e1, e2) and a chance; life, size, kind, a second chance
+uniform mat4 uVP; uniform vec3 uO,uN,uE1,uE2,uV,uCA,uCB; uniform vec4 uA,uB,uOcc[4]; uniform float uS,uT,uClock,uFocal,uMax,uCount,uCloud,uWind,uNew;
+varying vec4 vC; varying float vK;
+void main(){
+  float k=aL.z,ch=aD.w,c2=aL.w,a=0.,sz=aL.y; vec3 d=uN*aD.x+uE1*aD.y+uE2*aD.z,p=uO,col=mix(uCA,uCB,step(.5,c2));
+  if(k<.5){ float x=uT/aL.x; if(uT>=0.&&x<1.){ float v=.6+6.6*ch*ch; p=uO+d*uS*(.22+v*(1.-exp(-1.7*uT))/1.7); a=(1.-x)*(1.-x)*(sz>.03?.03:.40); sz*=1.+1.6*x; col=mix(mix(col,vec3(1.,.72,.42),.35),vec3(.92,.96,1.),clamp(1.1-1.5*x,0.,1.)*(.35+.65*ch)); } }       // the splash
+  else if(k<1.5){ vec3 ab=uB.xyz-uA.xyz; float l=length(ab); ab/=l; float br=smoothstep(.75,2.1,uT),u=mix(ch,ch<.5?ch*.42:1.-(1.-ch)*.42,br),nk=1.-.86*sin(3.1416*u)*smoothstep(.0,1.3,uT);  // the bridge: it stretches, grows thin and tears
+    if(uT>=0.&&uT<3.2){ vec3 P=uA.xyz+ab*uA.w*.92,Q=uB.xyz-ab*uB.w*.92; float w=mix(uA.w,uB.w,u)*(.12+.72*sqrt(c2))*nk*(.55+.45*exp(-uT)),f=aL.x*6.2832+u*7.-uT*2.4; vec3 e1=normalize(cross(ab,vec3(.13,1.,.07))),e2=cross(ab,e1);
+      p=mix(P,Q,u)+(e1*cos(f)+e2*sin(f))*w; a=.062*(1.-smoothstep(1.5,3.2,uT))*smoothstep(0.,.35,uT)*(1.-.75*br*sin(3.1416*ch)); col=mix(mix(uCA,uCB,u),vec3(1.,.90,.78),.40*exp(-uT*.8)+.10); } }
+  else if(k<2.5){ if(uT>=0.&&uCloud>0.){ float g=1.-exp(-uT/1.5); p=uO+d*uS*(1.0+2.1*ch)*g; a=uCloud*.13*smoothstep(.35,1.9,uT)*(.25+.75*c2); sz*=.35+.65*g; col=mix(mix(vec3(1.,.30,.46),vec3(.42,.52,1.),smoothstep(.35,.75,c2)),col,.25); } }                                     // the cloud
+  else if(k<3.5){ float ph=fract(ch+uClock*(.55+.5*aL.x)),f=c2*6.2832; vec3 e1=normalize(cross(uV,vec3(.0,1.,.03))),e2=cross(uV,e1); p=uA.xyz+(e1*cos(f)+e2*sin(f))*uA.w*(.93+.5*ph+.35*aD.x*aD.x)-uV*uA.w*(ph*ph*7.-.3); a=uWind*.5*sin(3.1416*min(1.,ph*1.6))*(1.-ph)*step(ph,.98); col=mix(uCA,vec3(1.),.25); }         // the wind the runner leaves behind
+  else { float t0=1.3+2.3*ch,x=uT-t0; if(x>0.){ p=uO+d*uS*(.45+2.0*c2); float f=exp(-x*3.2); a=uNew*(.75+2.6*f)*(.86+.14*sin(uClock*(2.+5.*c2)+40.*ch)); sz*=1.+4.*f; col=mix(vec3(.45,.68,1.),vec3(1.),.25*ch+.45*f); } }                                              // the new stars light up one after another
+  vec4 q=uVP*vec4(p,1.); gl_Position=q; float z=max(q.w,1e-4),px=sz*uS*uFocal/z;
+  if(k>3.5) px=clamp(px,5.,64.); else { a*=clamp(px/1.3,.12,1.); px=clamp(px,1.3,uMax); } if(k>1.5&&k<2.5) a*=1.-smoothstep(150.,420.,sz*uS*uFocal/z);
+  vec3 dir=normalize(p); float l=length(p); for(int i=0;i<4;i++){ if(float(i)>=uCount) break; vec3 c=uOcc[i].xyz; float t=dot(c,dir); vec3 m=c-dir*t; if(t>0.&&t<l&&dot(m,m)<uOcc[i].w*uOcc[i].w*.97) a=0.; } // hidden behind a star
+  if(q.w<.004) a=0.; gl_PointSize=px; vC=vec4(col,a); vK=k;
+}`;
+  const FS_GAS = `
+precision mediump float; varying vec4 vC; varying float vK;
+void main(){ vec2 q=gl_PointCoord*2.-1.; float r=dot(q,q); if(r>1.) discard; float a=vK>3.5?exp(-r*42.)*1.6+.16*exp(-r*5.)*(1.-r)+(exp(-abs(q.x)*30.)*exp(-abs(q.y)*4.)+exp(-abs(q.y)*30.)*exp(-abs(q.x)*4.))*.55*(1.-r):vK>1.5&&vK<2.5?exp(-r*2.6)*(1.-r):exp(-r*4.)*(1.-.5*r); gl_FragColor=vec4(vC.rgb*a*vC.a,1.); }`;
+  const GAS = [5200, 1700, 900, 900, 60]; let pFire, pGas, bGas, fire = 0; // fire: 0 — not asked for, 1 — being made, 2 — ready, -1 — this card cannot
+  function lazy(vs, fs) { const p = gl.createProgram(); for (const [k, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const s = gl.createShader(k); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(p, s); } gl.linkProgram(p); return p; }
+  function warm() { // asked for ahead of need, so that no frame waits for the card
+    if (!ok || fire) return; fire = 1; pFire = lazy(VS_TRI, FS_FIRE); pGas = lazy(VS_GAS, FS_GAS); const R = mulberry32(911), o = []; const g = () => gauss(R);
+    GAS.forEach((n, k) => { for (let i = 0; i < n; i++) {
+      const f = R() * TAU, c = Math.cos(f), s = Math.sin(f); let d, l = 1, z = .03;
+      if (k === 0) { const e = g() * (R() < .7 ? .16 : .5), v = vnorm([e, c, s]); d = v; l = .5 + 1.9 * R(); z = R() < .97 ? .005 + .013 * R() * R() : .1 + .2 * R(); }
+      else if (k === 1) { d = [0, c, s]; l = R(); z = .05 + .12 * R(); } else if (k === 2) { const h = .5 + .5 * Math.sin(3 * f + 1) * Math.sin(5 * f + 2.2), v = vnorm([g() * .3, c, s]); d = vmul(v, .62 + .55 * h + .12 * g()); z = .22 + .75 * R() * R(); } else if (k === 3) { d = [R(), c, s]; l = R(); z = .004 + .008 * R(); } else { d = vnorm([g() * .34, c, s]); z = .09 + .10 * R() * R(); }
+      o.push(d[0], d[1], d[2], R(), l, z, k, R());
+    } }); bGas = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, bGas); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(o), gl.STATIC_DRAW);
+  }
+  function fireReady() {
+    if (!ok) return false; if (!fire) warm(); if (fire === 1) { for (const p of [pFire, pGas]) { if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { console.warn('stars from near:', gl.getAttachedShaders(p).map(s => gl.getShaderInfoLog(s)).join(' '), gl.getProgramInfoLog(p)); fire = -1; return false; } p.u = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++) { const u = gl.getActiveUniform(p, i).name; p.u[u.replace('[0]', '')] = gl.getUniformLocation(p, u); } } fire = 2; } return fire === 2;
+  }
+  function drawFire(cam, f) { // f: { t, balls: [{ p, r, ax, q, w, age, c, turn, grain, seed, crown }], touch, light, n, sheet, rs, age, s, ca, cb }
+    const p = pFire, B = f.balls, all = fn => { const a = new Float32Array(16); B.forEach((b, i) => a.set(fn(b), i * 4)); return a; }; gl.useProgram(p); camU(p, cam); gl.uniform1f(p.u.uT, f.t); gl.uniform1f(p.u.uCount, B.length);
+    gl.uniform4fv(p.u.uS, all(b => [...b.p, b.r])); gl.uniform4fv(p.u.uQ, all(b => [...b.ax, b.q])); gl.uniform4fv(p.u.uW, all(b => [...b.w, b.age])); gl.uniform4fv(p.u.uG, all(b => [b.turn, b.grain, b.seed, b.crown])); const c = new Float32Array(12); B.forEach((b, i) => c.set(b.c, i * 3)); gl.uniform3fv(p.u.uC, c);
+    gl.uniform4f(p.u.uP, ...f.touch, f.light); gl.uniform4f(p.u.uN, ...f.n, f.sheet); gl.uniform4f(p.u.uE, f.rs, f.age, f.s, 0); gl.uniform3fv(p.u.uCA, f.ca); gl.uniform3fv(p.u.uCB, f.cb);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); fullTri(p); gl.disable(gl.BLEND);
+  }
+  function drawGas(cam, f, from, to) { // the kinds from…to of the grains
+    const p = pGas, B = f.balls || []; gl.useProgram(p); gl.uniformMatrix4fv(p.u.uVP, false, viewProj(Object.assign(Object.create(cam), { pos: [0, 0, 0], near: .003 })));
+    for (const [k, v] of [['uO', f.touch], ['uN', f.n], ['uE1', f.e1], ['uE2', f.e2], ['uV', f.v || [1, 0, 0]], ['uCA', f.ca], ['uCB', f.cb]]) gl.uniform3fv(p.u[k], v); gl.uniform4f(p.u.uA, ...(f.a || [0, 0, 0, 0])); gl.uniform4f(p.u.uB, ...(f.b || [1, 0, 0, 0]));
+    const o = new Float32Array(16); B.forEach((b, i) => o.set([...b.p, b.r * (1 + Math.max(0, b.q) * .5)], i * 4)); gl.uniform4fv(p.u.uOcc, o);
+    for (const [k, v] of [['uS', f.s], ['uT', f.age], ['uClock', f.t % 1000], ['uFocal', (H / 2) / Math.tan(cam.fov / 2)], ['uMax', maxPt], ['uCount', B.length], ['uCloud', f.cloud || 0], ['uWind', f.wind || 0], ['uNew', f.fresh ?? 1]]) gl.uniform1f(p.u[k], v);
+    gl.bindBuffer(gl.ARRAY_BUFFER, bGas); const L = ['aD', 'aL'].map((n, i) => { const l = gl.getAttribLocation(p, n); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 4, gl.FLOAT, false, 32, 16 * i); return l; });
+    let a = 0; for (let k = 0; k < from; k++) a += GAS[k]; let n = 0; for (let k = from; k <= to; k++) n += GAS[k]; gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.drawArrays(gl.POINTS, a, n); gl.disable(gl.BLEND); for (const l of L) gl.disableVertexAttribArray(l);
+  }
+  return { init, resize, clear, drawSky, drawBH, drawGalaxy, warm, fireReady, drawFire, drawGas, get ok() { return ok; }, get scale() { return scale; } };
 })();
 
 /* ---------- galaxy particles: stars on nested rotated ellipses → spiral density wave ---------- */
@@ -2456,7 +2553,7 @@ const cleanName = s => String(s || '').replace(/\s+/g, ' ').trim().slice(0, 28);
 function typeLabel(b) {
   if (b.bary) return t('ty_bary');
   if (b.kind === 'star') return t(b.phys.key) + ' · ' + b.phys.cls;
-  return t('ty_' + b.type) + (b.user || /^n_t\d/.test(b.nameKey || '') ? '' : ' · ' + t('real'));
+  return t('ty_' + b.type) + (b.user || /^n_t[a-c]?\d/.test(b.nameKey || '') ? '' : ' · ' + t('real'));
 }
 
 /* ---------------- toasts, captions, tooltips ---------------- */
@@ -2576,7 +2673,7 @@ function refreshUI() {
   if (m !== 'place') $('placeLbl').classList.remove('on');
   // actions
   if (m === 'push' || m === 'gpush') setActions([{ id: 'aCancel', cls: 'ghost', icon: '✕', key: 'cancel', fn: () => cancelPush() }, { id: 'aFire', cls: 'amber', key: 'f_fire', fn: () => fire() }]);
-  else if (sc === 'galaxy' && S.galForm > .999 && !S.demo) setActions([{ id: 'aGPush', icon: '⇝', key: 'act_gpush', tip: 'tip_gpush', fn: () => startGalPush() }, ...(theirs().gal.f ? [{ id: 'aReset', cls: 'ghost', icon: '↺', key: 'act_reset', tip: 'ft_back', fn: () => themBack() }] : []), { id: 'aStar', cls: 'violet ready', icon: '◉', key: 'act_star', tip: 'tip_star', fn: () => enterBlackHole() }]);
+  else if (sc === 'galaxy' && S.galForm > .999 && !S.demo) setActions([{ id: 'aGPush', icon: '⇝', key: 'act_gpush', tip: 'tip_gpush', fn: () => startGalPush() }, ...(folks().some(F => F.gal.f) ? [{ id: 'aReset', cls: 'ghost', icon: '↺', key: 'act_reset', tip: 'ft_back', fn: () => themBack() }] : []), { id: 'aStar', cls: 'violet ready', icon: '◉', key: 'act_star', tip: 'tip_star', fn: () => enterBlackHole() }]);
   else if (sc === 'system' && m === 'view' && S.sys.home && !S.demo) setActions([{ id: 'aThem', cls: 'amber', icon: '⇝', key: 'act_them', tip: 'ft_them', fn: () => goSystem(theirs()) }, { id: 'aOver', cls: 'ghost', icon: '◎', key: 'act_over', tip: 'tip_over', fn: () => { S.sel = null; focusOverview(); refreshUI(); } }, ...panned() ? [{ id: 'aCenter', cls: 'ghost', icon: '⌖', key: 'act_center', tip: 'tip_center', fn: () => { panReset(); refreshUI(); } }] : []]);
   else if (sc === 'system' && m === 'view') {
     const mo = canMoon(S.sel), mb = mo ? null : moonBlock(S.sel);
@@ -3057,7 +3154,7 @@ function arriveForce() { const f = S.onArrive; S.onArrive = null; if (f) f(); }
 function mineList() {
   const groups = [];
   for (const s of S.systems) if (!isDemoLeftover(s) && !(s.gal.wild && allBodies(s).length < 2)) groups.push({ sys: s, name: sysName(s), list: allBodies(s) });
-  if (S.them) { const l = allBodies(S.them).filter(b => b.user || b.rogue); if (l.length) groups.push({ sys: S.them, name: sysName(S.them), list: l }); }
+  for (const F of [S.them, ...S.folk]) if (F) { const l = allBodies(F).filter(b => b.user || b.rogue); if (l.length) groups.push({ sys: F, name: sysName(F), list: l }); }
   return groups;
 }
 function openMine() {
@@ -3119,15 +3216,15 @@ function enterForge() {
 function galMarkers() {
   const out = [];
   const home = S.home || { home: true, gal: { a: 8.2, th0: 2.3 }, star: null };
-  [home, theirs(), ...S.systems].forEach(s => { const g = galState(s); out.push({ s, p: [g.x, .05, g.z] }); });
+  [home, ...folks(), ...S.systems].forEach(s => { const g = galState(s); out.push({ s, p: [g.x, .05, g.z] }); });
   return out;
 }
 function drawGalaxyScene(dt) {
   // the camera drifts only while time is sped up — at 1 s = 1 Myr what you see is the galaxy's own rotation
   if (S.scene === 'title' || (S.scene === 'galaxy' && !S.dragging && S.galRate > 1.5 && !S.gshot)) gcam.yaw += dt * .014;
-  gcam.target = [0, 0, 0]; gcam.update(W, H);
+  starCam(dt); gcam.update(W, H);
   GLR.drawSky(gcam, 0, S.time, 1);
-  GLR.drawGalaxy(gcam, S.galT, S.galForm, S.diveBright ?? 1, ARM_SIGN);
+  GLR.drawGalaxy(gcam, S.galT, S.galForm, (S.diveBright ?? 1) * lerp(.62, 1, mapK()), ARM_SIGN); drawBang();
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H);
   const q = gcam.project([0, 0, 0]);
   if (q) { // bright nucleus with the black hole hidden inside
@@ -3136,7 +3233,7 @@ function drawGalaxyScene(dt) {
     const g = ctx.createRadialGradient(q.x, q.y, 0, q.x, q.y, R0 * 2.2);
     g.addColorStop(0, `rgba(255,246,225,${.85 * S.galForm})`); g.addColorStop(.2, `rgba(255,210,150,${.45 * S.galForm})`); g.addColorStop(1, 'rgba(255,170,90,0)');
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(q.x, q.y, R0 * 2.2, 0, TAU); ctx.fill();
-    if (S.scene === 'galaxy' && S.galForm > .9) {
+    if (S.scene === 'galaxy' && S.galForm > .9 && !S.gc) {
       const pul = .5 + .5 * Math.sin(S.time * 2.4), rr = Math.max(16 * DPR, R0 * .9) * (1 + .08 * pul);
       ctx.globalCompositeOperation = 'source-over'; ctx.lineWidth = 1.2 * DPR;
       ctx.strokeStyle = `rgba(200,170,255,${S.coreHover ? .95 : .35 + .3 * pul})`; ctx.setLineDash([4 * DPR, 5 * DPR]);
@@ -3148,21 +3245,7 @@ function drawGalaxyScene(dt) {
   S.gpick = [];
   drawGalaxyForce();
   if (S.scene === 'galaxy' && S.galForm > .999 && (S.galRate <= 1.5 || S.gshot)) {
-    ctx.font = `600 ${11.5 * DPR}px 'Exo 2',sans-serif`;
-    for (const m of galMarkers()) {
-      const p = gcam.project(m.p); if (!p) continue;
-      const col = m.s.star ? m.s.star.phys.rgb : [255, 236, 200], r = 6 * DPR, hov = S.hover === m.s;
-      ctx.save(); ctx.globalCompositeOperation = 'lighter';
-      const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * 3); g.addColorStop(0, rgbStr(col, .9)); g.addColorStop(1, rgbStr(col, 0));
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, r * 3, 0, TAU); ctx.fill(); ctx.restore();
-      ctx.strokeStyle = m.s.home ? 'rgba(125,255,184,.9)' : rgbStr(col, .9); ctx.lineWidth = (hov ? 2 : 1.2) * DPR;
-      ctx.beginPath(); ctx.arc(p.x, p.y, r * (hov ? 1.9 : 1.5), 0, TAU); ctx.stroke();
-      ctx.fillStyle = m.s.home ? 'rgba(170,255,210,.95)' : 'rgba(230,238,250,.9)'; ctx.shadowColor = 'rgba(0,0,0,.95)'; ctx.shadowBlur = 7 * DPR;
-      const lbl = m.s.home ? '⌂ ' + t('n_solar') : sysName(m.s), lw = ctx.measureText(lbl).width;
-      const lx = p.x + r * 2.2 + lw > W - 8 * DPR ? p.x - r * 2.2 - lw : p.x + r * 2.2; // keep the label on screen
-      ctx.fillText(lbl, lx, p.y + 4 * DPR); ctx.shadowBlur = 0;
-      S.gpick.push({ s: m.s, x: p.x, y: p.y, r: r * 2.6 });
-    }
+    drawMarks();
   }
 }
 function drawDiveScene(dt) {
@@ -3669,7 +3752,7 @@ window.addEventListener('keydown', e => {
     if (!$('help').classList.contains('hidden')) { $('help').classList.add('hidden'); return; }
     if (!$('mine').classList.contains('hidden')) { $('mine').classList.add('hidden'); return; }
     if ((S.scene === 'system' && (S.mode === 'place' || S.mode === 'config' || S.mode === 'twin' || S.mode === 'push')) || S.mode === 'gpush' || (S.scene === 'forge' && S.mode === 'forge')) cancelMode();
-    else skipFlight();
+    else if (S.cine) cineEnd(); else if (S.gc) starEnd(true); else skipFlight();
   }
   if (e.key === ' ' && S.scene === 'system' && e.target === document.body) { S.paused = !S.paused; updateTimebar(); e.preventDefault(); }
 });
@@ -3681,12 +3764,12 @@ function serBody(b) { return { ...serMoved(b), ...serFate(b), isB: b.isB || unde
 function save() {
   try {
     const kept = S.systems.filter(s => !isDemoLeftover(s)); // the demo's untouched world is never saved
-    const data = { v: 3, nSys: maxSysN(kept), systems: kept.map(s => ({ sysN: s.sysN, t: s.t, gal: serGal(s), demo: !!s.demo, touched: !!s.touched, near: nearOf(s), bodies: allBodies(s).map(serBody) })), done: [...S.done], best: S.best, them: serThem(S.them) };
+    const data = { v: 3, nSys: maxSysN(kept), systems: kept.map(s => ({ sysN: s.sysN, t: s.t, gal: serGal(s), demo: !!s.demo, touched: !!s.touched, near: nearOf(s), bodies: allBodies(s).map(serBody) })), done: [...S.done], best: S.best, births: serBirths(), them: serThem(S.them), folk: serFolk() };
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
   } catch (e) { }
 }
 function restoreBodies(list, map) {
-  for (const o of list) { if (o.kind === 'star') continue; const parent = map[o.p]; if (!parent) continue; const b = makeBody(Object.assign({}, o, { parent, user: true, p: undefined })); map[b.uid] = b; }
+  for (const o of list) { if (o.kind === 'star' || !o.rogue && !(Math.abs(o.a) > 0)) continue; const parent = map[o.p]; if (!parent) continue; const b = makeBody(Object.assign({}, o, { parent, user: true, p: undefined })); map[b.uid] = b; }
 }
 function load() {
   try {
@@ -3710,7 +3793,7 @@ function load() {
       nearBack(sys, s.near); S.systems.push(sys);
     }
     S.nSys = maxSysN(S.systems);
-    S.done = new Set(d.done || []); S.best = d.best || {}; restoreThem(d.them);
+    S.done = new Set(d.done || []); S.best = d.best || {}; restoreThem(d.them); backFolk(d.folk); backBirths(d.births);
     return S.systems.length > 0 || !!S.them;
   } catch (e) { return false; }
 }
@@ -6445,6 +6528,7 @@ function ghostOf(b, p, r, th, vr, vt, t, plane) {
 const kinOf = b => b.nameKey || b.uid || b.id, akin = (a, b) => !!a.kin && a.kin === b.kin; // moons lost by one planet at one moment travel on side by side: a swarm, not a pile-up
 const RAIL = ['a', 'e', 'w', 'M0', 'retroOrbit'];
 function setOrbit(b, el, t) { // the body moves on to the new rail
+  if (!wholeRail(el)) return; // no numbers, no rail: it stays on the old one
   for (const k of RAIL) b[k] = el[k];
   b.bnc = b.esc = b.xfer = null; b.moved = true; b.locked = false; b.rk = 1;
   b.rNow = distNow(b, t); derive(b); for (const m of under(b)) derive(m);
@@ -6833,7 +6917,7 @@ Object.assign(I18N.ru, {
  *  Genesis Force · Home is ours, and there is a system of theirs to play in
  *  Home: time flows, the planets keep their real orbits, and nothing can be created there, pushed or struck;
  *  in the galaxy no star can move the Sun or hit it.
- *  Theirs: a red giant 110 times wider than the Sun, eleven planets, thirty moons — everything is allowed there.
+ *  Theirs: a red giant 110 times wider than the Sun, eleven planets, thirty moons — everything is allowed there. And three more of them, each of its own kind.
  *  R and T are the only numbers that make each body, as everywhere in Genesis; all bodies are the same for every player.
  * ===================================================================== */
 const homeReal = () => S.home || S.homePre || (S.homePre = makeSolar());
@@ -6853,20 +6937,57 @@ const THEM = [
   ['Tramp', 'Бродяга', .27, 7900, 80, .19, 110, 300, 55, 5, 'pluto', 0, [[260, 9100, 12, 'icy']]]
 ];
 THEM.forEach(([en, ru, , , , , , , , , , , moons], i) => { I18N.en['n_t' + i] = en; I18N.ru['n_t' + i] = ru; moons.forEach((m, j) => { I18N.en[`n_t${i}_${j}`] = en + ' ' + ROMAN[j]; I18N.ru[`n_t${i}_${j}`] = ru + ' ' + ROMAN[j]; }); });
-function makeThem() {
-  const sys = { id: 'them', them: true, nameKey: 'n_them', t: 0, gal: { a: 7.0, th0: 3.05 }, letters: 0, sysN: 0 };
-  const st = sys.star = makeBody({ kind: 'star', nameKey: 'n_tstar', ...THEM_STAR, h: 9, tilt: 6, tiltAz: 1, seed: 4021 });
-  THEM.forEach(([, , R, T, a, e, L, w, tilt, rot, type, ring, moons], i) => {
-    const p = makeBody({ kind: 'planet', parent: st, nameKey: 'n_t' + i, R: R * EARTH.R, T, a: a * AU, e, w: w * DEG, M0: (L - w) * DEG, tilt, tiltAz: i * 2.4, h: hFromRot(T, rot * DAY), fixedType: type, ring: !!ring, seed: 7001 + 137 * i });
-    moons.forEach(([R, T, a, type], j) => setMoonPlane(makeBody({ kind: 'moon', parent: p, nameKey: `n_t${i}_${j}`, R, T, a: a * p.R, e: .004 * (j + 1) % .013, M0: (i * 47 + (j + 1) * 137.508) % 360 * DEG, locked: true, fixedType: type || null, seed: 9001 + 97 * i + 13 * j }), 0, 0));
+/* Three more of them (the author's wish of 30.12.2026): the Others round a hot giant, the Strangers of two suns, the Raiders pressed close to a small quick star.
+ * Their names sound alike in every tongue: Latin letters, Cyrillic, Ukrainian; the last number is the sun a planet circles (0 — the first, 1 — the second) */
+const FOLK = [
+  { id: 'them', key: 'n_them', pre: 'n_t', gal: { a: 7.0, th0: 3.05 }, glow: [255, 46, 58], suns: [{ key: 'n_tstar', ...THEM_STAR, h: 9, tilt: 6, seed: 4021 }], rows: THEM.map(r => [r[0], r[1], r[1], ...r.slice(2), 0]) },
+  { id: 'them1', key: 'n_them1', pre: 'n_ta', gal: { a: 10.6, th0: .9 }, glow: [196, 64, 255], suns: [{ key: 'n_ta0s', name: ['Volta', 'Вольта', 'Вольта'], R: 4.2 * SUN.R, M: 7, h: 5, tilt: 11, seed: 5107 }], rows: [
+    ['Zig', 'Зиг', 'Зіг', .6, 5150, 1.9, .02, 20, 40, 5, 9, 'lava', 0, [], 0],
+    ['Zag', 'Заг', 'Заг', 1.05, 4990, 3.2, .03, 190, 80, 21, 2.2, 'venus', 0, [], 0],
+    ['Tango', 'Танго', 'Танго', 1.45, 4940, 5.3, .04, 300, 10, 33, 1.3, 'desert', 0, [[980, 8300, 15]], 0],
+    ['Rico', 'Рико', 'Ріко', .85, 5240, 8.6, .02, 75, 150, 14, .9, 'mars', 0, [[130, 9200, 9], [88, 9300, 16]], 0],
+    ['Samba', 'Самба', 'Самба', 8.8, 13600, 14, .03, 215, 60, 24, .43, 'saturn', 1, [[240, 9800, 3.4], [560, 10500, 5.2, 'icy'], [1900, 8500, 11], [420, 9900, 19, 'icy']], 0],
+    ['Bravo', 'Браво', 'Браво', 13.2, 7200, 23, .03, 20, 210, 8, .36, 'jupiter', 0, [[1650, 6500, 5.8, 'io'], [2450, 8200, 12], [2100, 8800, 21], [700, 9600, 34, 'icy']], 0],
+    ['Karo', 'Каро', 'Каро', 4.6, 9300, 37, .03, 135, 330, 62, .7, 'uranus', 1, [[520, 9900, 7, 'icy'], [880, 9400, 13]], 0],
+    ['Zulu', 'Зулу', 'Зулу', 1.7, 5070, 56, .05, 330, 100, 17, 1.6, 'pluto', 0, [[740, 9100, 20, 'icy']], 0]] },
+  { id: 'them2', key: 'n_them2', pre: 'n_tb', gal: { a: 5.0, th0: 5.2 }, glow: [44, 150, 255], apart: 55, suns: [{ key: 'n_tb0s', name: ['Ajax', 'Аякс', 'Аякс'], R: 1.9 * SUN.R, M: 2.1, h: 8, tilt: 5, seed: 6203 }, { key: 'n_tb1s', name: ['Hector', 'Гектор', 'Гектор'], R: .72 * SUN.R, M: .74, h: 14, tilt: 9, seed: 6311 }], rows: [
+    ['Nox', 'Нокс', 'Нокс', .55, 5200, .75, .03, 130, 20, 3, 14, 'lava', 0, [], 0],
+    ['Rex', 'Рекс', 'Рекс', 1.3, 4960, 1.45, .02, 20, 70, 19, 1.8, 'venus', 0, [], 0],
+    ['Lux', 'Люкс', 'Люкс', 1.08, 5050, 2.6, .03, 245, 190, 23, 1.0, 'earthlike', 0, [[1480, 7000, 30]], 0],
+    ['Onyx', 'Оникс', 'Онікс', 9.9, 12900, 5.2, .04, 90, 40, 26, .41, 'saturn', 1, [[230, 9900, 3.3], [610, 10300, 5.6, 'icy'], [1500, 8700, 10], [330, 9900, 17, 'icy']], 0],
+    ['Kira', 'Кира', 'Кіра', .7, 5160, .42, .02, 300, 0, 8, 4, 'mars', 0, [], 1],
+    ['Tara', 'Тара', 'Тара', 1.0, 5060, .8, .02, 80, 60, 15, 1.2, 'desert', 0, [[900, 8000, 18]], 1],
+    ['Nara', 'Нара', 'Нара', 4.2, 9000, 1.7, .03, 200, 90, 70, .6, 'uranus', 1, [[430, 10000, 7, 'icy'], [690, 9600, 12]], 1]] },
+  { id: 'them3', key: 'n_them3', pre: 'n_tc', gal: { a: 13.0, th0: 4.2 }, glow: [255, 138, 16], suns: [{ key: 'n_tc0s', name: ['Ring', 'Ринг', 'Ринг'], R: .64 * SUN.R, M: .64, h: 12, tilt: 4, seed: 7109 }], rows: [
+    ['Jab', 'Джеб', 'Джеб', .5, 5200, .16, .02, 10, 0, 2, 5, 'lava', 0, [], 0],
+    ['Hook', 'Хук', 'Хук', .8, 5080, .25, .03, 200, 30, 6, 4, 'mars', 0, [], 0],
+    ['Cross', 'Кросс', 'Крос', 1.25, 4970, .39, .02, 100, 110, 12, 2.5, 'desert', 0, [], 0],
+    ['Swing', 'Свинг', 'Свінг', 1.0, 5060, .6, .03, 310, 200, 25, 1.1, 'venus', 0, [[700, 8200, 14]], 0],
+    ['Knockout', 'Нокаут', 'Нокаут', 13.6, 5600, 1.05, .02, 45, 10, 5, .4, 'jupiter', 0, [[1700, 6500, 5.4, 'io'], [2300, 8400, 11], [900, 9400, 19, 'icy']], 0],
+    ['Clinch', 'Клинч', 'Клінч', 1.6, 5010, 1.9, .04, 240, 80, 30, .8, 'desert', 0, [[1300, 7600, 22]], 0],
+    ['Gong', 'Гонг', 'Гонг', 7.4, 13200, 3.3, .03, 150, 40, 28, .5, 'saturn', 1, [[260, 9900, 3.6], [820, 9700, 7, 'icy'], [410, 9900, 13]], 0]] }
+];
+for (const [L, n] of Object.entries({ en: ['Others', 'Strangers', 'Raiders'], ru: ['Другие', 'Чужие', 'Лихие'], de: ['Die Anderen', 'Die Fremden', 'Die Wilden'], fr: ['Les Autres', 'Les Étrangers', 'Les Farouches'], it: ['Gli Altri', 'Gli Estranei', 'I Feroci'], es: ['Los de más allá', 'Los extraños', 'Los fieros'], ro: ['Ceilalți', 'Străinii', 'Aprigii'], uk: ['Інші', 'Чужі', 'Лихі'], tt: ['Башкалар', 'Ятлар', 'Усаллар'] })) {
+  const w = L === 'uk' ? 2 : L === 'ru' || L === 'tt' ? 1 : 0; FOLK.forEach((F, k) => { if (!k) return; I18N[L][F.key] = n[k - 1]; F.suns.forEach(s => I18N[L][s.key] = s.name[w]); F.rows.forEach((r, i) => { I18N[L][F.pre + i] = r[w]; r[13].forEach((m, j) => { I18N[L][`${F.pre}${i}_${j}`] = r[w] + ' ' + ROMAN[j]; }); }); });
+}
+const sunOf = key => { for (const F of FOLK) { const m = key.startsWith(F.pre) && /^(\d+)(_\d+)?$/.exec(key.slice(F.pre.length)); if (m && F.rows[m[1]]) return F.suns[F.rows[m[1]][14]].key; } return 'n_tstar'; };
+function makeThem(k = 0) {
+  const F = FOLK[k], sys = { id: F.id, them: true, folk: k, nameKey: F.key, t: 0, gal: { ...F.gal }, letters: 0, sysN: 0 };
+  const suns = F.suns.map((s, i) => makeBody({ kind: 'star', nameKey: s.key, R: s.R, T: s.T || starT(s.R, s.M), h: s.h, tilt: s.tilt, tiltAz: 1 + 2 * i, seed: s.seed, ...(i ? { isB: true, binA: F.apart * AU, binM0: 2.2 } : {}) }));
+  sys.star = suns[0]; if (suns[1]) { sys.star2 = suns[1]; sys.binK = 1; suns[0].pair = suns[1]; suns[1].pair = suns[0]; }
+  F.rows.forEach(([, , , R, T, a, e, L, w, tilt, rot, type, ring, moons, on], i) => {
+    const p = makeBody({ kind: 'planet', parent: suns[on], nameKey: F.pre + i, R: R * EARTH.R, T, a: a * AU, e, w: w * DEG, M0: (L - w) * DEG, tilt, tiltAz: i * 2.4, h: hFromRot(T, rot * DAY), fixedType: type, ring: !!ring, seed: 7001 + 137 * i + 5003 * k });
+    moons.forEach(([R, T, a, type], j) => setMoonPlane(makeBody({ kind: 'moon', parent: p, nameKey: `${F.pre}${i}_${j}`, R, T, a: a * p.R, e: .004 * (j + 1) % .013, M0: (i * 47 + (j + 1) * 137.508) % 360 * DEG, locked: true, fixedType: type || null, seed: 9001 + 97 * i + 13 * j + 5003 * k }), 0, 0));
   });
   return sys;
 }
-const theirs = () => S.them || (S.them = makeThem());
-function restoreThem(d) {
-  if (!d) return; const F = S.them = makeThem(), map = {}; F.t = d.t || 0; F.xn = d.xn || 0; if (d.gal) F.gal = d.gal;
+const theirs = (k = 0) => k ? S.folk[k] || (S.folk[k] = makeThem(k)) : S.them || (S.them = makeThem()), folks = () => FOLK.map((F, k) => theirs(k)); // the first of them is where the game begins
+const setTheirs = (k, F) => k ? S.folk[k] = F : S.them = F;
+function restoreThem(d, k = 0) {
+  if (!d) return; const F = setTheirs(k, makeThem(k)), map = {}; F.t = d.t || 0; F.xn = d.xn || 0; if (d.gal) F.gal = d.gal;
   for (const b of allBodies(F)) map[b.nameKey] = b; restoreReal(d.real, map); restoreBodies(d.bodies || [], map); for (const b of allBodies(F)) if (b.kind !== 'star') { b.rNow = distNow(b, F.t); derive(b); } nearBack(F, d.near);
 }
+const serFolk = () => S.folk.map((F, k) => k && F ? serThem(F) : null), backFolk = L => { S.folk = []; if (Array.isArray(L)) L.forEach((d, k) => { if (k && FOLK[k]) restoreThem(d, k); }); };
 // who is touching whom, and who has just passed whom: without it a moon left behind by a push strikes its planet as soon as the page is opened again
 const nearKey = b => b.nameKey || b.uid;
 function nearOf(sys) { const m = new Map(allBodies(sys).map(b => [String(b.id), nearKey(b)])), out = T => [...T || []].map(k => k.split('_').map(i => m.get(i))).filter(p => p[0] && p[1]); return { touch: out(sys.touch), swung: out(sys.swung) }; }
@@ -7067,7 +7188,7 @@ function leanCard(b) {
 /* =====================================================================
  *  Genesis Force · the hand: push, aim, watch
  * ===================================================================== */
-Object.assign(S, { push: null, shot: null, gshot: null, later: null, freeze: 0, done: new Set(), best: {}, waves: [], onArrive: null });
+Object.assign(S, { push: null, shot: null, gshot: null, later: null, folk: [], freeze: 0, done: new Set(), best: {}, waves: [], onArrive: null });
 const C_HIT = [255, 96, 62], C_FALL = [255, 196, 92], C_AWAY = [196, 160, 255], C_FREE = [98, 216, 255];
 const evCol = ev => !ev ? C_FREE : ev.k === 'hit' ? C_HIT : ev.k === 'host' ? C_FALL : C_AWAY;
 const canPush = b => !!b && !(S.home && starOf(b) === S.home.star) && !b.bary && b.kind !== 'star' && !b.rogue && !b.esc && !b.draft && !b.pending;
@@ -7093,7 +7214,7 @@ function account(b, k, o, run) { // the wish has come true: what it has cost
   let star = ''; if (b.nameKey && (!o || o.nameKey)) { const key = b.nameKey + '>' + (k === 'hit' ? o.nameKey : k), was = S.best[key]; if (was === undefined || v < was - .005) { S.best[key] = +v.toFixed(3); if (was !== undefined) star = ' ★'; } }
   return ` · ${t('f_spent', v < .005 ? '0' : sig(v, 3))}${star}`;
 }
-const bestList = () => Object.entries(S.best).slice(-14).reverse().map(([k, v]) => { const [a, b] = k.split('>'); return `<div class="br"><span>${escHTML(t(a))} ${b === 'host' ? '↓ ' + escHTML(t('n_tstar')) : b === 'out' ? '↗' : '✸ ' + escHTML(t(b))}</span><b>${v ? sig(v, 3) : 0} ${t('u_kms')}</b></div>`; }).join('');
+const bestList = () => Object.entries(S.best).slice(-14).reverse().map(([k, v]) => { const [a, b] = k.split('>'); return `<div class="br"><span>${escHTML(t(a))} ${b === 'host' ? '↓ ' + escHTML(t(sunOf(a))) : b === 'out' ? '↗' : '✸ ' + escHTML(t(b))}</span><b>${v ? sig(v, 3) : 0} ${t('u_kms')}</b></div>`; }).join('');
 function openDeeds() {
   $('mineBox').innerHTML = `<button class="btn icon ghost x pe">✕</button><h2>${t('deeds')}</h2><div class="dl">` + DEEDS.map(([k, ic]) => `<div class="dd${S.done.has(k) ? ' ok' : ''}"><span class="di">${ic}</span><div><b>${t('d_' + k)}</b><i>${t('dx_' + k)}</i></div></div>`).join('') + '</div>';
   if (Object.keys(S.best).length) $('mineBox').insertAdjacentHTML('beforeend', `<h3>${t('f_bests')}</h3><div class="bl">${bestList()}</div>`);
@@ -7182,7 +7303,7 @@ function cancelPush() {
 function stopBreath(X) { if (X && X.breath) { X.breath = null; $('toasts').innerHTML = ''; } }
 function autoAim() {
   const X = S.push; if (!X) return; stopBreath(X); $('tip').classList.remove('on');
-  if (X.gal) { const L = alive().filter(s => s !== X.s).sort((a, b) => galDist(X.s, a) - galDist(X.s, b)); if (!L.length) { toast(t('f_nostar'), 4); return; } seek(X, X.goal || { k: 'hit', o: X.target || L[0] }); return; }
+  if (X.gal) { const L = alive().filter(s => s !== X.s && galDist(X.s, s) > GZONE).sort((a, b) => galDist(X.s, a) - galDist(X.s, b)); if (!L.length) { toast(t('f_nostar'), 4); return; } seek(X, X.goal || { k: 'hit', o: X.target || L[0] }); return; }
   const b = X.b, p = b.parent; let tgt = X.target, A = null;
   if (tgt && tgt !== p && tgt.parent !== p) { toast(t('f_other', escHTML(nameOf(tgt)), escHTML(nameOf(p))), 6); return; }
   if (X.goal && X.goal.k === 'out' || tgt) { seek(X, goalOf(X)); return; }
@@ -7220,7 +7341,7 @@ function pushKey(e) {
 /* ---------- launch, and the camera that watches ---------- */
 function fire() {
   const X = S.push; if (!X || S.mode !== 'push' && S.mode !== 'gpush') return; stopBreath(X); if (X.slide) { X.ang = X.slide.a1; X.x = X.slide.x1; X.dvr = X.slide.dvr; X.dvt = X.slide.dvt; X.slide = null; X.dirty = true; }
-  if (X.x <= 0 && !X.helper) return; if (X.dirty) aimUpdate(X);
+  if (X.x <= 0 && !X.helper) return; if (X.gal && X.dirty) galFore(X.s, GFAR_T); if (X.dirty) aimUpdate(X);
   if (S.paused) { S.paused = false; updateTimebar(); } S.noClick = S.time + .45; // the second press of a double one must not fall on what comes next
   if (X.gal) { galFire(X); return; }
   const b = X.b, sys = S.sys, t0 = sys.t, A = X.st, q = cam.project(b.wp), tip = cam.project(pushTip(X)); sys.touch = sys.touch || new Set();
@@ -7239,11 +7360,11 @@ function launchFX(x, y, a, k, col) {
   for (let i = 0; i < 90 * k; i++) { const s = a + PI + rand(-.5, .5), v = rand(120, 760) * k * DPR; FX.spark(x, y, Math.cos(s) * v, Math.sin(s) * v, mixc(C_AMBER, [255, 255, 255], Math.random() * .7), rand(.3, 1.1), rand(1, 2.8), .94); }
 }
 function watch(b, ev, run, sec) { // time and the camera are led to the event; any touch of the speed slider or another choice gives them back
-  const sys = S.sys, p = b.parent;
+  const sys = S.sys, p = b.parent; if (ev && !isFinite(ev.t)) ev = null; // never: nothing to wait for
   if (!ev) { // simply a new orbit
     S.shot = null; setSpeed(speedFor(isOpen(b) ? YEAR : b.Porb, 7)); flashTimebar(); camTo(p, fitDist(Math.max(dispOrbit(b, Math.min(apoOf(b) || b.rNow, 90 * AU)), dispR(p) * 3) * 1.15), 1.6, .7); return;
   }
-  const H = S.shot = { ...run, sys, b, ev, t0: sys.t, sec, base: (ev.t - sys.t) / sec, end: 0, dive: false };
+  const H = S.shot = { hand: run.hand, struck: run.struck, chain: run.chain || 0, swings: run.swings, again: run.again || 0, close: run.close, free: run.close && run.free, sys, b, ev, t0: sys.t, sec, base: Math.max((ev.t - sys.t) / sec, 60), end: 0, dive: false }; // only what belongs to the whole run is handed on: a look that is over must not end the next one
   let m = dispR(p) * 3; const k = track(b), far = Math.min(ev.t, sys.t + (isOpen(b) ? Infinity : b.Porb)); for (let i = 0; i <= 40; i++) { follow(k, lerp(sys.t, far, i / 40)); m = Math.max(m, seeFar(p, k.d)); }
   if (ev.k === 'hit' || ev.k === 'swing') {
     const o = track(ev.o), h = Math.max(1, 1e-4 * b.Porb), d0 = follow(k, ev.t - h) && [k.x, k.y, k.z]; follow(o, ev.t - h); const e0 = vsub(d0, [o.x, o.y, o.z]); follow(k, ev.t); follow(o, ev.t);
@@ -7259,13 +7380,21 @@ function shotTick(dt) {
   if (S.scene !== 'system' || S.mode !== 'view' || H.sys !== S.sys || (S.sel && S.sel !== H.b)) { S.later = null; endShot(); return; }
   if (H.over && H.cine && !H.free && !S.paused && !(S.freeze > 0)) cineAfter(H, dt);
   if (S.paused || S.freeze > 0 || H.over) return; if (S.speed !== H.last) { H.free = true; }
+  if (S.sys.t > H.ev.t) H.late = (H.late || 0) + dt; if (H.check || H.late > .12) { lookAgain(H); return; }
   const rem = H.ev.t - S.sys.t; if (H.end && H.ev.k === 'hit') { cineTick(H, rem, dt); return; }
   if (H.end && !H.dive && rem < H.end * 1.15 + S.speed * .25) { H.dive = true; Snd.setDrone(.03); H.ev.k === 'swing' ? camTo(heavier(H.b, H.ev.o), 3.4 * (dispR(H.b) + dispR(H.ev.o) + 2.6 * Math.max(dispR(H.b), dispR(H.ev.o))), .95, .8) : camTo(H.b.parent, fitDist(dispR(H.b.parent) * 3.1), .95, .5); }
   if (H.free) return;
   const want = H.end && rem < H.end * 1.3 ? H.end : H.base; S.speed = H.last = lerp(S.speed, want, Math.min(1, dt * 7));
 }
+function lookAgain(H) { // the awaited meeting is off: another body has struck or turned one of the two. What comes now is watched instead
+  const b = H.b, sys = S.sys, l = ridable(b) ? legOf(b, sys.t, o => (sys.touch || new Set()).has(pairKey(b, o)), 4, [], null, x => swung(sys).has(pairKey(b, x))) : null, e = l && l.ev && isFinite(l.ev.t) ? l.ev : null, was = H.ev, late = H.late > .12; H.check = false; H.late = 0; if (late) H.again++;
+  if (e && H.again < 6 && e.k === was.k && e.o === was.o && Math.abs(e.t - was.t) < Math.max(.5 * H.end, .3 * Math.abs(was.t - sys.t))) { H.ev = e; return; } // the same one, only a little sooner or later
+  if (!late) H.again++;
+  if (H.free) { cineEnd(); if (e && H.again < 6) { H.ev = e; H.cine = false; } else S.shot = null; return; }
+  if (e && H.again < 6) watch(b, e, { ...H, close: false }, 4.6); else settle(b);
+}
 function advanceTime(sys, dts) { // instead of plain t += dt: time stops exactly at the moment something happens
-  if (S.demo || S.mode === 'birth' || sys.home) { sys.t += dts; return; }
+  if (!isFinite(dts)) return; if (S.demo || S.mode === 'birth' || sys.home) { sys.t += dts; return; }
   const t1 = sys.t + dts;
   for (let n = 0; n < 30; n++) { const ev = dts > 0 ? nextEvent(sys, sys.t, t1) : null, H = S.shot; if (!ev) { sys.t = t1; return; } sys.t = ev.t; updatePositions(sys); happen(ev, sys); if (ev.k !== 'swing' || H && (H.b === ev.a || H.b === ev.o) || S.sys !== sys) return; } // passes of others do not hold the time up
 }
@@ -7300,13 +7429,15 @@ function happen(ev, sys) { // the event has come
     if (first && mine) toast(`<b>${escHTML(nameOf(a))} ✸ ${escHTML(nameOf(o))}</b> · ${sig(v, 3)} ${t('u_kms')}${run.chain ? '' : account(a, 'host', o, run)}`, 6);
     if (mine) {
       if (a.bnc || a.hops > 6 || isOpen(a)) { a.hops = 0; H.over = true; if (a.bnc) S.speed = H.last = hopT(a) / 1.1; later(2.2, () => settle(a)); }
-      else watch(a, { k: 'host', o, t: timeAtR(a, o.R + a.R, true, sys.t + .01 * a.Porb) }, { ...run, close: true }, clamp(1.7 - .15 * a.hops, .8, 1.7));
+      else { const back = timeAtR(a, o.R + a.R, true, sys.t + .01 * a.Porb); if (isFinite(back)) watch(a, { k: 'host', o, t: back }, { ...run, close: true }, clamp(1.7 - .15 * a.hops, .8, 1.7));
+        else { a.hops = 0; H.over = true; later(.9, () => watch(a, legOf(a, sys.t, null, 3).ev, run, 5)); } } // thrown clear: it will not fall here again
     }
   } else {
     const p = a.parent, how = letGo(a, sys), big2 = mine ? 1 : .4; const q = cam.project(a.wp); if (q) FX.ring(q.x, q.y, C_AWAY, 200 * DPR * big2, 1, 4); Snd.whoosh(1.4, .5 * big2);
     if (how === 'gone') { toast(t('f_left', escHTML(nameOf(a))) + (mine && !run.chain ? account(a, 'out', null, run) : ''), 7); if (mine) { deed('out'); if (run.struck.has(a.id)) deed('carom'); H.over = true; later(1.6, () => settle(a, p)); } }
     else { toast(t('f_free', escHTML(nameOf(a)), escHTML(nameOf(p)), escHTML(nameOf(a.parent))), 7); if (mine) { if (a.kind === 'planet') deed('moon'); H.over = true; later(.5, () => { const l = legOf(a, sys.t, c => c === p, 3); watch(a, l.ev, { ...run }, 6); }); } }
   }
+  if (H && !mine && !H.over && [a, o].some(c => c && (c === H.b || c === H.ev.o || c === H.b.parent))) H.check = true; // one of the two now flies otherwise
   save(); if (S.mode === 'view') refreshUI();
 }
 function aftermath(list, run) { // what the blow has led to: if one of the two is soon to meet something else, it is watched too
@@ -7319,17 +7450,17 @@ function settle(a, p = a.parent, b) { // a quiet look at the new orbits
   setSpeed(a.bnc ? speedFor(hopT(a), 2) : L.length ? speedFor(Math.min(...L.map(c => c.Porb)), 6) : 10); flashTimebar(); camTo(p, fitDist(seeFar(p, m) * 1.12), 1.8, .7); refreshUI();
 }
 function themMoved() { return S.sys && S.sys.them && allBodies(S.sys).concat(S.sys.star.children).some(b => b.moved && !b.user); }
-function themBack() { theirs().gal = makeThem().gal; S.gshot = null; S.galRate = 1; Snd.chime(); refreshUI(); save(); } // their star returns to its circle in the galaxy
+function themBack() { folks().forEach((F, k) => { if (F.gal.f) F.gal = { ...FOLK[k].gal }; }); S.gshot = null; S.galRate = 1; Snd.chime(); refreshUI(); save(); } // their stars return to their circles in the galaxy
 function resetThem() { // the real planets go back to their measured orbits; what the player made stays
-  const old = S.them; if (!old) return; const mine = allBodies(old).filter(b => b.user).map(serBody);
-  const H = S.them = makeThem(), map = {}; H.t = old.t; H.xn = old.xn; if (!old.gal.f) H.gal = old.gal; for (const b of allBodies(H)) map[b.nameKey] = b; restoreBodies(mine, map);
+  const old = S.sys && S.sys.them ? S.sys : S.them; if (!old) return; const k = old.folk || 0, mine = allBodies(old).filter(b => b.user).map(serBody);
+  const H = setTheirs(k, makeThem(k)), map = {}; H.t = old.t; H.xn = old.xn; if (!old.gal.f) H.gal = old.gal; for (const b of allBodies(H)) map[b.nameKey] = b; restoreBodies(mine, map);
   S.sys = H; S.sel = null; S.shot = S.later = null; S.follow = H.star; updatePositions(H); Snd.chime(); focusOverview(); refreshUI(); save();
 }
 function serMoved(b) { return b.moved ? { moved: true, kin: b.kin, retroOrbit: !!b.retroOrbit, oU: b.oU, oV: b.oV } : {}; }
 function serReal(b) { return { k: b.nameKey, p: b.parent.uid || b.parent.nameKey, kind: b.kind, ...serMoved(b), ...serFate(b), a: b.a, e: b.e, w: b.w, M0: b.M0, h: b.h }; }
 function restoreReal(list, map) {
   for (const o of list || []) {
-    const b = map[o.k], p = map[o.p]; if (!b || !p) continue; if (b.parent !== p) { b.parent.children.splice(b.parent.children.indexOf(b), 1); p.children.push(b); b.parent = p; }
+    const b = map[o.k], p = map[o.p]; if (!b || !p || !o.rogue && !wholeRail(o)) continue; if (b.parent !== p) { b.parent.children.splice(b.parent.children.indexOf(b), 1); p.children.push(b); b.parent = p; }
     for (const k of ['kind', ...RAIL, 'moved', 'kin', 'h', 'bnc', 'rogue']) if (o[k] !== undefined && o[k] !== null) b[k] = o[k]; b.oU = o.oU || undefined; b.oV = o.oV || undefined; b.locked = false; b.rNow = Math.abs(b.a); derive(b); for (const m of under(b)) derive(m);
   }
 }
@@ -7401,83 +7532,111 @@ function drawWaves(cm) { // a ripple in the plane of the orbits
  *  the stars of the picture turn with), cut off at 60 kpc; so there is a true speed of escape: ~550 km/s near the Sun
  * ===================================================================== */
 const KMS = 1.02271e-3, GRH = 60, GTOUCH = .34; // km/s → kpc per million years; the edge of the halo; how near two stars meet, kpc (a game's measure: real stars never do)
-const gvc = r => .225 * (1 - Math.exp(-r / .8)) * (r > GRH ? Math.sqrt(GRH / r) : 1);
+const gvc = r => .225 * (r < 24 ? 1 - Math.exp(-r / .8) : 1) * (r > GRH ? Math.sqrt(GRH / r) : 1), len2 = (x, z) => Math.sqrt(x * x + z * z); // Math.hypot is ten times slower, and the sky is looked ahead by thousands of steps
 const gEsc = r => .225 * Math.sqrt(2 * (r < GRH ? 1 + Math.log(GRH / Math.max(r, .4)) : GRH / r));
-const galAll = () => [theirs(), ...S.systems]; // Home is not among them: no star can touch it
+const galAll = () => [...folks(), ...S.systems]; // Home is not among them: no star can touch it
 function galState(s, T = S.galT) { // kpc, kpc / million years
   const f = s.gal.f; if (f) return { x: f.x, z: f.z, vx: f.vx, vz: f.vz }; const a = s.gal.a, th = s.gal.th0 + galOmega(a) * T, v = galOmega(a) * a, c = Math.cos(th), q = Math.sin(th); return { x: a * c, z: a * q, vx: -v * q, vz: v * c };
 }
+function galPull(o) { const q = o.x * o.x + o.z * o.z; if (q < 1e-8) return 0; const v = gvc(Math.sqrt(q)); return -v * v / q; }
 function galStep(o, dt) {
-  const k = () => { const r = Math.hypot(o.x, o.z); if (r < 1e-4) return 0; const v = gvc(r); return -v * v / (r * r); }; let g = k();
-  o.vx += o.x * g * dt / 2; o.vz += o.z * g * dt / 2; o.x += o.vx * dt; o.z += o.vz * dt; g = k(); o.vx += o.x * g * dt / 2; o.vz += o.z * g * dt / 2;
+  if (Math.abs(dt) > .03 && o.x * o.x + o.z * o.z < 2.3) { for (let i = 0; i < 4; i++) galStep(o, dt / 4); return; } // close to the heart the way bends sharply: finer steps
+  let g = galPull(o) * dt / 2; o.vx += o.x * g; o.vz += o.z * g; o.x += o.vx * dt; o.z += o.vz * dt; g = galPull(o) * dt / 2; o.vx += o.x * g; o.vz += o.z * g;
 }
 const galMu = s => s.star.mu + (s.star2 && !s.star2.draft ? s.star2.mu : 0);
-function galStrike(A, B) { // momentum passes between the two stars by their fields
-  const a = galState(A), b = galState(B), ma = galMu(A), mb = galMu(B); let nx = b.x - a.x, nz = b.z - a.z; const l = Math.hypot(nx, nz) || 1; nx /= l; nz /= l;
+function galStrike(A, B, T) { // momentum passes between the two stars by their fields
+  const a = galState(A, T), b = galState(B, T), ma = galMu(A), mb = galMu(B); let nx = b.x - a.x, nz = b.z - a.z; const l = Math.hypot(nx, nz) || 1; nx /= l; nz /= l;
   const wx = a.vx - b.vx, wz = a.vz - b.vz, v = Math.hypot(wx, wz) || 1e-9; let cl = wx * nx + wz * nz; if (cl < .2 * v) { nx = wx / v; nz = wz / v; cl = v; } const J = 2 * cl / (1 / ma + 1 / mb);
   A.gal.f = { ...a, vx: a.vx - J / ma * nx, vz: a.vz - J / ma * nz }; B.gal.f = { ...b, vx: b.vx + J / mb * nx, vz: b.vz + J / mb * nz }; return v / KMS;
 }
-const gPair = (a, b) => a.id < b.id ? a.id + b.id : b.id + a.id, gTouch = new Set();
-function galAdvance(dT) { // the thrown stars fly on; the others keep to their circles
-  const T1 = S.galT, T0 = T1 - dT, all = galAll(), F = all.filter(s => s.gal.f); if (!F.length || dT <= 0 || S.scene !== 'galaxy' && S.scene !== 'system' || S.demo) return;
-  const n = Math.min(3000, Math.ceil(dT / .1)), h = dT / n;
+const GH = .1, GFAR_T = 260, gTouch = new Set(); let GNO = 0, GFORE = null; // the step of the look ahead and how far it goes, million years
+const gNo = s => s.gno || (s.gno = ++GNO), gPair = (a, b) => { const p = gNo(a), q = gNo(b); return p < q ? p * 65536 + q : q * 65536 + p; };
+function galFly(W, T0, n, h, seen) { // n steps of the sky W: the thrown stars fly on, the others keep to their circles. W.real — it happens; otherwise it is only looked at
+  const { all, near, swung, touch, real } = W, F = []; for (const x of all) x.fi = x.gal.f ? F.push(x) - 1 : -1; const join = x => { if (x.fi < 0) x.fi = F.push(x) - 1; };
   for (let i = 1; i <= n; i++) {
     const T = T0 + h * i; for (const s of F) galStep(s.gal.f, h);
     for (const s of F) {
-      const f = s.gal.f, r = Math.hypot(f.x, f.z);
-      if (r < .45 && !s.gal.core) { s.gal.core = true; galMark(s, 'core'); } else if (r > 1.6) s.gal.core = false;
-      if (r > 19 && !s.gal.gone && Math.hypot(f.vx, f.vz) > gEsc(r)) { s.gal.gone = true; galMark(s, 'out'); }
-      for (const o of all) { if (o === s) continue; const p = galState(o, T), d = Math.hypot(p.x - f.x, p.z - f.z), k = gPair(s, o); if (gSwung.has(k)) { if (d > GZONE) { gSwung.delete(k); gNear.delete(k); } continue; } const m = gNear.get(k) || (gNear.set(k, { d, dn: false }), gNear.get(k)), by = o.gal.f && F.indexOf(o) < F.indexOf(s) && F.includes(o) ? false : wentBy(m, d); if (gTouch.has(k)) { if (d > GTOUCH * 1.3) gTouch.delete(k); continue; } if (by) { const q = o.gal.f || p, gain = galTurn(f, galMu(s), gR(s), q, galMu(o), gR(o)); if (!o.gal.f && Math.hypot(q.vx - galState(o, T).vx, q.vz - galState(o, T).vz) > .3 * KMS) { o.gal.f = q; if (!F.includes(o)) F.push(o); } galBy(s, o, gain); gSwung.add(k); continue; } if (d < GTOUCH) { gTouch.add(k); const keep = S.galT; S.galT = T; const v = galStrike(s, o); S.galT = keep; if (!F.includes(o)) F.push(o); galMark(s, 'hit', o, v); } }
+      const f = s.gal.f, r = len2(f.x, f.z);
+      if (r < .45 && !s.gal.core) { s.gal.core = true; if (real) galMark(s, 'core'); } else if (r > 1.6) s.gal.core = false;
+      if (r > 19 && !s.gal.gone && len2(f.vx, f.vz) > gEsc(r)) { s.gal.gone = true; if (real) galMark(s, 'out'); }
+      for (const o of all) {
+        if (o === s) continue; const e = o.gal.f, gap = e ? Math.max(Math.abs(e.x - f.x), Math.abs(e.z - f.z)) : Math.abs(r - o.gal.a);
+        if (gap > GFAR) { if (gap < GFAR + .5) { const k = gPair(s, o); near.delete(k); swung.delete(k); touch.delete(k); } continue; } // too far to meet now
+        const p = galState(o, T), d = len2(p.x - f.x, p.z - f.z), k = gPair(s, o); if (swung.has(k)) { if (d > GZONE) { swung.delete(k); near.delete(k); } continue; }
+        let m = near.get(k); if (!m) near.set(k, m = { d: 1e9, dn: false }); const by = o.fi >= 0 && o.fi < s.fi ? false : wentBy(m, d, f, p); if (touch.has(k)) { if (d > GTOUCH * 1.3) touch.delete(k); continue; } const dm = nearGap(f, p, h);
+        if (by && dm >= GTOUCH) { const q = o.gal.f || p, vx = q.vx, vz = q.vz, gain = galTurn(f, galMu(s), gR(s), q, galMu(o), gR(o)); if (!o.gal.f && len2(q.vx - vx, q.vz - vz) > .3 * KMS) { o.gal.f = q; join(o); } if (real) galBy(s, o, gain); swung.add(k); continue; }
+        if (dm < GTOUCH) { touch.add(k); const v = galStrike(s, o, T); join(o); if (real) galMark(s, 'hit', o, v); }
+      }
     }
+    if (seen) seen(i);
   }
-  for (const s of F) { const L = s.gal.trail || (s.gal.trail = []), f = s.gal.f; if (!L.length || Math.hypot(L[L.length - 1][0] - f.x, L[L.length - 1][2] - f.z) > .12) L.push([f.x, .05, f.z]); if (L.length > 170) L.shift(); }
+  return F;
+}
+function galAdvance(dT) {
+  if (dT <= 0 || S.scene !== 'galaxy' && S.scene !== 'system' || S.demo) return; const all = galAll(); if (!all.some(s => s.gal.f)) return; const n = Math.min(3000, Math.ceil(dT / .1));
+  for (const s of galFly({ all, near: gNear, swung: gSwung, touch: gTouch, real: true }, S.galT - dT, n, dT / n)) { const L = s.gal.trail || (s.gal.trail = []), f = s.gal.f; if (!L.length || len2(L[L.length - 1][0] - f.x, L[L.length - 1][2] - f.z) > .12) L.push([f.x, .05, f.z]); if (L.length > 170) L.shift(); }
+}
+/* once some stars are flying they strike each other on their own, and the aim must know it: the sky without the aimed star, looked ahead as far as asked */
+function galFore(s, span) {
+  const all = galAll().filter(x => x !== s), fly = all.filter(x => x.gal.f); if (!fly.length) return null;
+  const key = [S.galT, gNo(s), all.length, ...fly.map(x => gNo(x) + ':' + x.gal.f.x + ':' + x.gal.f.vx)].join();
+  if (!GFORE || GFORE.key !== key) { GFORE = { key, all, T0: S.galT, n: 0, way: new Map(), gals: all.map(x => ({ ...x.gal, f: x.gal.f ? { ...x.gal.f } : null })), near: new Map([...gNear].map(([k, m]) => [k, { ...m }])), swung: new Set(gSwung), touch: new Set(gTouch) }; all.forEach((x, i) => foreMark(GFORE, x, GFORE.gals[i].f, 0)); }
+  foreGrow(GFORE, span); return GFORE;
+}
+function foreMark(W, x, f, i) { if (!f) return; let w = W.way.get(x); if (!w) W.way.set(x, w = { i0: i, p: new Float32Array(4 * (GFAR_T / GH + 2)) }); const k = 4 * i, p = w.p; p[k] = f.x; p[k + 1] = f.z; p[k + 2] = f.vx; p[k + 3] = f.vz; }
+function foreGrow(W, span) {
+  const n = Math.ceil(Math.min(span, GFAR_T) / GH + .5) - W.n, n0 = W.n, all = W.all; if (span <= 0 || n <= 0) return; const keep = all.map(x => x.gal); all.forEach((x, i) => { x.gal = W.gals[i]; });
+  try { galFly(W, W.T0 + n0 * GH, n, GH, i => { for (const x of all) foreMark(W, x, x.gal.f, n0 + i); }); W.n += n; } finally { all.forEach((x, i) => { x.gal = keep[i]; }); }
+}
+function foreMore(s, ms) { // look further for a few milliseconds → how far it is seen by now
+  const W = galFore(s, 0); if (!W) return GFAR_T; const t = performance.now(); while (W.n * GH < GFAR_T && performance.now() - t < ms) foreGrow(W, W.n * GH + 4); return Math.min(GFAR_T, W.n * GH);
+}
+function galAt(s, o, t) { // where another star will be after t million years, if this one does not touch it
+  const W = galFore(s, GFAR_T), w = W && W.way.get(o), i = w ? Math.min(W.n - 1, Math.floor(t / GH)) : 0, k = 4 * i, u = t / GH - i, p = w && w.p; if (!w || i < w.i0) return galState(o, S.galT + t);
+  return { x: lerp(p[k], p[k + 4], u), z: lerp(p[k + 1], p[k + 5], u), vx: lerp(p[k + 2], p[k + 6], u), vz: lerp(p[k + 3], p[k + 7], u) };
 }
 function galMark(s, k, o, v) { // something happened to a star in flight
-  const G = S.gshot, mine = G && G.s === s, f = s.gal.f, here = S.scene === 'galaxy', q = here && gcam.project([f.x, .05, f.z]);
-  if (k === 'hit') { Snd.crash(Math.max(s.star.R, o.star.R) / EARTH.R, here ? 1 : .4); S.crashAt = S.time; }
+  const G = S.gshot; if (k === 'hit' && G && G.s === o) [s, o] = [o, s]; const C = S.gc, near = C && k === 'hit' && isPair(C, s, o), mine = G && G.s === s, f = s.gal.f, here = S.scene === 'galaxy', q = here && gcam.project([f.x, .05, f.z]);
+  if (k === 'hit') { Snd.crash(Math.max(s.star.R, o.star.R) / EARTH.R, here ? mine || near ? 1 : .3 : .2); S.crashAt = S.time; }
   deed(k === 'hit' ? 'ghit' : k === 'core' ? 'core' : 'gout');
-  if (q) {
-    const big = k === 'hit' ? 1 : .55, col = k === 'out' ? C_AWAY : k === 'core' ? [255, 214, 160] : C_AMBER; FX.flash = FX.flashPeak = big; FX.flashCol = col; FX.flashAt = { x: q.x, y: q.y }; FX.shake = 18 * big; FX.ring(q.x, q.y, col, Math.max(W, H) * .5 * big, 1.2, 6); if (k !== 'hit') Snd.boom(big); S.waves.push({ c: [f.x, .05, f.z], t0: S.time, dur: 1.3, r: 5 * big, col });
+  if (near) starHit(C); else if (q && !C) {
+    const big = (k === 'hit' ? 1 : .55) * (mine ? 1 : .35), col = k === 'out' ? C_AWAY : k === 'core' ? [255, 214, 160] : C_AMBER; FX.flash = FX.flashPeak = big; FX.flashCol = col; FX.flashAt = { x: q.x, y: q.y }; if (mine) FX.shake = 18 * big; FX.ring(q.x, q.y, col, Math.max(W, H) * .5 * big, 1.2, 6); if (k !== 'hit') Snd.boom(big); S.waves.push({ c: [f.x, .05, f.z], t0: S.time, dur: 1.3, r: 5 * big, col });
     for (let i = 0; i < 160 * big; i++) { const a = rand(0, TAU), w = rand(60, 900) * DPR; FX.spark(q.x, q.y, Math.cos(a) * w, Math.sin(a) * w * .8, mixc(col, [255, 255, 255], Math.random()), rand(.4, 1.6), rand(1, 3), .95); }
   } else if (k !== 'hit') Snd.boom(.3);
-  if (k === 'hit') toast(`<b>${escHTML(sysName(s))} ✸ ${escHTML(sysName(o))}</b> · ${sig(v, 3)} ${t('u_kms')}${mine ? account(s, 'hit', o, G) : ''}`, 6); else if (k === 'out') toast(t('f_gone', escHTML(sysName(s))) + (mine ? account(s, 'out', null, G) : ''), 7);
+  if (!mine && !near) { save(); return; } // others strike each other on their own: a small flash far away, no words, and the player's own shot goes on
+  const note = k === 'hit' ? `<b>${escHTML(sysName(s))} ✸ ${escHTML(sysName(o))}</b> · ${sig(v, 3)} ${t('u_kms')}${mine && !G.chain ? account(s, 'hit', o, G) : ''}` : k === 'out' ? t('f_gone', escHTML(sysName(s))) + (mine && !G.chain ? account(s, 'out', null, G) : '') : ''; if (note) told(() => toast(note, k === 'hit' ? 6 : 7));
+  if (mine && k === 'hit') G.struck = true; // the blow has the last word: flying past others is not told after it
   if (G && k !== 'core') { G.until = S.galT + 25; S.galRate = Math.min(S.galRate, 6); } save();
 }
 function galBy(s, o, gain) { // flown past
-  const G = S.gshot; if (!G || G.s !== s || Math.abs(gain) < 1 || S.scene !== 'galaxy') return; const p = galState(o), q = gcam.project([p.x, .05, p.z]); if (q) FX.ring(q.x, q.y, C_AWAY, 90 * DPR, .9, 3); Snd.whoosh(1, .8); G.swings = (G.swings || 0) + 1; toast(`<b>⤿ ${escHTML(sysName(o))}</b> · ${gain >= 0 ? '+' : '−'}${sig(Math.abs(gain), 3)} ${t('u_kms')}`, 5); if (gain > 20) deed('sling');
+  const G = S.gshot; if (!G || G.s !== s || G.struck || G.chain || S.gc || Math.abs(gain) < 1 || S.scene !== 'galaxy') return; const p = galState(o), q = gcam.project([p.x, .05, p.z]); if (q) FX.ring(q.x, q.y, C_AWAY, 90 * DPR, .9, 3); Snd.whoosh(1, .8); G.swings = (G.swings || 0) + 1; toast(`<b>⤿ ${escHTML(sysName(o))}</b> · ${gain >= 0 ? '+' : '−'}${sig(Math.abs(gain), 3)} ${t('u_kms')}`, 5); if (gain > 20) deed('sling');
 }
 function galPredict(s, vx, vz, span = 260, more = []) {
-  const o = { ...galState(s), vx, vz }, others = [...galAll(), ...more].filter(x => x !== s).map(x => ({ s: x, f: x.gal.f ? { ...x.gal.f } : null, m: { d: 1e9, dn: false }, sw: gSwung.has(gPair(s, x)) })), swings = [], ms = galMu(s), pts = [[o.x, .05, o.z]], T0 = S.galT, h = .1; let ev = null, near = null, tr = 0, i = 0;
+  const o = { ...galState(s), vx, vz }, fore = galFore(s, span), others = [...galAll(), ...more].filter(x => x !== s).map(x => ({ s: x, w: fore && fore.way.get(x), f: x.gal.f && !(fore && fore.way.has(x)) ? { ...x.gal.f } : null, a: x.gal.a, m: { d: 1e9, dn: false }, sw: gSwung.has(gPair(s, x)) })), swings = [], ms = galMu(s), pts = [[o.x, .05, o.z]], T0 = S.galT, h = GH; let ev = null, near = null, tr = 0, i = 0;
   const apartAt = others.map(() => false);
   for (i = 1; i * h <= span && !ev; i++) {
-    galStep(o, h); const r = Math.hypot(o.x, o.z); if (i % 4 === 0) pts.push([o.x, .05, o.z]);
-    others.forEach((x, j) => { if (x.f) galStep(x.f, h); const p = x.f || galState(x.s, T0 + i * h), d = Math.hypot(p.x - o.x, p.z - o.z); if (x.sw) { if (d > GZONE) { x.sw = false; x.m = { d, dn: false }; } return; } if (d > GTOUCH * 1.3) apartAt[j] = true; const by = wentBy(x.m, d); if (by && apartAt[j]) { const v = p.vx, u = p.vz, gain = galTurn(o, ms, gR(s), p, galMu(x.s), gR(x.s)); if (!x.f && Math.hypot(p.vx - v, p.vz - u) > .3 * KMS) x.f = p; if (Math.abs(gain) > 1) swings.push({ o: x.s, t: i * h, gain }); x.sw = true; return; } if (apartAt[j]) { if (d < GTOUCH * .97) ev = { k: 'hit', o: x.s, t: i * h, p: [p.x, .05, p.z] }; if (!near || d < near.d) near = { o: x.s, d, t: i * h, p: [p.x, .05, p.z], q: [o.x, .05, o.z] }; } });
+    galStep(o, h); const r = len2(o.x, o.z); if (i % 4 === 0) pts.push([o.x, .05, o.z]);
+    const far = Math.max(GFAR, near ? Math.min(near.d, 2.2) : 2.2); others.forEach((x, j) => { const w = !x.f && x.w && i >= x.w.i0 && x.w.p, q = 4 * i; if (x.f) galStep(x.f, h); if ((x.f ? Math.max(Math.abs(x.f.x - o.x), Math.abs(x.f.z - o.z)) : w ? Math.max(Math.abs(w[q] - o.x), Math.abs(w[q + 1] - o.z)) : Math.abs(r - x.a)) > far) { x.sw = false; x.m.d = 1e9; x.m.dn = false; apartAt[j] = true; return; } const p = x.f || (w ? { x: w[q], z: w[q + 1], vx: w[q + 2], vz: w[q + 3] } : galState(x.s, T0 + i * h)), d = Math.hypot(p.x - o.x, p.z - o.z); if (x.sw) { if (d > GZONE) { x.sw = false; x.m = { d, dn: false }; } return; } if (d > GTOUCH * 1.3) apartAt[j] = true; const dm = nearGap(o, p, h), by = wentBy(x.m, d, o, p); if (by && apartAt[j] && dm >= GTOUCH * .995) { const v = p.vx, u = p.vz, gain = galTurn(o, ms, gR(s), p, galMu(x.s), gR(x.s)); if (!x.f && Math.hypot(p.vx - v, p.vz - u) > .3 * KMS) x.f = p; if (Math.abs(gain) > 1) swings.push({ o: x.s, t: i * h, gain }); x.sw = true; return; } if (apartAt[j]) { if (dm < GTOUCH * .995) ev = { k: 'hit', o: x.s, t: i * h, p: [p.x, .05, p.z] }; if (!near || d < near.d) near = { o: x.s, d, t: i * h, p: [p.x, .05, p.z], q: [o.x, .05, o.z] }; } });
     if (r > 19 && Math.hypot(o.vx, o.vz) > gEsc(r)) { ev = { k: 'out', t: i * h }; break; }
   }
   pts.push([o.x, .05, o.z]); return { pts, ev, near, swings, t1: Math.min(span, i * h), h: 4 * h };
 }
 const isWild = s => !!s.gal.wild, galDist = (s, o) => { const p = galState(s), q = galState(o); return Math.hypot(p.x - q.x, p.z - q.z); };
-function galSeed() { // nobody to aim at yet: three ordinary stars of the disk come forward. Their R and T follow from the mass as for real stars that burn hydrogen: R ~ M^.8, T ~ sqrt(R³/M)
-  if (alive().length > 1) return; const th = galState(theirs()), h = Math.atan2(th.z, th.x), k0 = Math.min(0, ...S.systems.map(s => s.sysN));
-  [[5.6, .9, .55], [9.6, -1.1, 1.7], [6.4, 2.7, 3.4]].forEach(([a, dq, m], i) => {
-    const n = k0 - 1 - i, star = makeBody({ kind: 'star', R: SUN.R * Math.pow(m, .8), T: SUN.T * Math.pow(m, .7), sysN: n, user: true, uid: 'w' + -n, tilt: rand(0, 7), born: -1e9 });
-    S.systems.push({ id: 's' + n, sysN: n, t: 0, star, touched: true, gal: { a, th0: h + dq - galOmega(a) * S.galT, wild: true } });
-  });
-}
 function startGalPush(s) {
-  if (S.scene !== 'galaxy' || S.mode !== 'view' || S.galForm < .999) return; galSeed(); if (s && (s.home || s.gal.gone)) s = null; $('toasts').innerHTML = ''; s = s || S.lastSys && alive().includes(S.lastSys) && S.lastSys || alive().filter(x => x !== S.them && !isWild(x)).pop() || (alive().includes(S.them) ? S.them : alive()[0]);
+  GLR.warm();
+  if (S.scene !== 'galaxy' || S.mode !== 'view' || S.galForm < .999) return; if (!S.seeded) galSeed(); if (s && (s.home || s.gal.gone)) s = null; $('toasts').innerHTML = ''; s = s || S.lastSys && alive().includes(S.lastSys) && S.lastSys || alive().filter(x => !x.them && !isWild(x)).pop() || (alive().includes(S.them) ? S.them : alive()[0]);
   const st = galState(s), v = Math.hypot(st.vx, st.vz), X = S.push = { gal: true, s, st, v0: GAL_V, k: null, target: null, film: S.time, ang: 0, x: .5, tilt: S.time }; S.gshot = null; S.mode = 'gpush'; S.galRate = 1;
   pushSet(X, Math.atan2(-st.z, -st.x) + .25 * Math.sign(st.x * st.vz - st.z * st.vx), .7); aimUpdate(X); refreshUI(); // at first across the disk, past the heart
 }
 function galAim(X) {
-  const was = X.P && X.P.ev; X.P = galPredict(X.s, X.st.vx + X.dvr * KMS, X.st.vz + X.dvt * KMS, 260, X.helper ? [X.helper] : []); const ev = X.P.ev; X.near = null; const n = X.P.near;
+  const was = X.P && X.P.ev; const seen = foreMore(X.s, 7); X.P = galPredict(X.s, X.st.vx + X.dvr * KMS, X.st.vz + X.dvt * KMS, seen, X.helper ? [X.helper] : []); if (seen < GFAR_T) X.dirty = true; /* the sky is looked ahead a little in each frame: the way grows, the hand does not wait */ const ev = X.P.ev; X.near = null; const n = X.P.near;
   if (!ev && n && n.d < 2.2) X.near = n;
-  if (X.magnet && X.drag && !X.helper && n && n.d < .95 && !(ev && ev.k === 'hit')) { const A = galShoot(X, n.o, n.t); if (A && Math.hypot(A.dvr - X.dvr, A.dvt - X.dvt) < .06 * Math.hypot(X.dvr, X.dvt) + 10 && A.P.ev && A.P.ev.k === 'hit') { const f = pushFrom(X, A.dvr, A.dvt); X.ang = f.ang; X.x = f.x; X.dvr = A.dvr; X.dvt = A.dvt; X.P = A.P; X.near = null; } }
+  if (seen >= GFAR_T && X.magnet && X.drag && !X.helper && n && n.d < .95 && !(ev && ev.k === 'hit')) { const A = galShoot(X, n.o, n.t); if (A && Math.hypot(A.dvr - X.dvr, A.dvt - X.dvt) < .06 * Math.hypot(X.dvr, X.dvt) + 10 && A.P.ev && A.P.ev.k === 'hit') { const f = pushFrom(X, A.dvr, A.dvt); X.ang = f.ang; X.x = f.x; X.dvr = A.dvr; X.dvt = A.dvt; X.P = A.P; X.near = null; } }
   const e = X.P.ev; if (e && e.k === 'hit' && !(was && was.k === 'hit')) { X.lock = X.film = S.time; Snd.tick(); Snd.zap(.25); }
   aimBar(X);
 }
 function galShoot(X, o, T) { // the push that brings the star to another star after T million years: shot after shot, corrected by the miss
-  const p = o.gal.f ? { ...o.gal.f } : galState(o, S.galT + T); if (o.gal.f) for (let i = 0, n = Math.ceil(T / .1); i < n; i++) galStep(p, T / n);
+  const p = galAt(X.s, o, T);
   let vx = (p.x - X.st.x) / T, vz = (p.z - X.st.z) / T;
   for (let it = 0; it < 25; it++) { const q = { x: X.st.x, z: X.st.z, vx, vz }, n = Math.ceil(T / .1); for (let i = 0; i < n; i++) galStep(q, T / n); const ex = p.x - q.x, ez = p.z - q.z; if (Math.hypot(ex, ez) < .03) { const dvr = (vx - X.st.vx) / KMS, dvt = (vz - X.st.vz) / KMS; return { dvr, dvt, dv: Math.hypot(dvr, dvt), get P() { return this._p || (this._p = galPredict(X.s, vx, vz)); } }; } vx += .7 * ex / T; vz += .7 * ez / T; if (!isFinite(vx)) return null; }
   return null;
@@ -7487,12 +7646,12 @@ function galFire(X) {
   const cost = Math.hypot(X.dvr, X.dvt); s.spent = (s.spent || 0) + cost + (X.helper ? birthCost(X.helper.star) : 0); s.pushed = (s.pushed || 0) + cost; s.made = (s.made || 0) + (X.helper ? 1 : 0); if (X.plans) for (const p of X.plans) if (p.kind === 'straight') s.straight = p.cost; if (X.helper) newStar(X.helper); gNear.clear(); planBar(null);
   s.gal.f = { x: st.x, z: st.z, vx: st.vx + X.dvr * KMS, vz: st.vz + X.dvt * KMS }; s.gal.trail = []; s.gal.gone = false; if (!s.them) s.touched = true;
   S.push = null; S.mode = 'view'; S.noTip = S.time + 3; $('toasts').innerHTML = ''; if (cost > 0 && q && tip) launchFX(q.x, q.y, Math.atan2(tip.y - q.y, tip.x - q.x), 1, C_AMBER); if (cost > 0) S.waves.push({ c: [st.x, .05, st.z], t0: S.time, dur: 1, r: 3, col: C_AMBER });
-  const T = ev ? ev.t : 90; S.gshot = { s, until: S.galT + T + (ev && ev.k === 'hit' ? 25 : 5) }; S.galRate = clamp(T / 7, 1, 16); refreshUI(); save();
+  const T = ev ? ev.t : 90; S.gshot = { s, until: S.galT + T + (ev && ev.k === 'hit' ? 25 : 5), goal: ev && ev.k === 'hit' ? ev.o : null, at: S.galT + T, t0: S.time }; S.galRate = clamp(T / 7, 1, 16); refreshUI(); save();
 }
 function drawGalaxyForce() { // after the markers
   if (S.scene !== 'galaxy') return; const X = S.push && S.push.gal && S.mode === 'gpush' ? S.push : null;
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
-  for (const s of galAll()) { const L = s.gal.f && s.gal.trail; if (!L || L.length < 2) continue; const c = s.star.phys.rgb; for (let k = 0; k < 6; k++) { const a = Math.floor(L.length * k / 6), b = Math.min(L.length, Math.floor(L.length * (k + 1) / 6) + 1); if (b - a > 1) polyline(gcam, [0, 0, 0], L.slice(a, b), c, 1 + k * .3, .08 + .14 * k); } }
+  for (const s of galAll()) { const L = s.gal.f && s.gal.trail; if (!L || L.length < 2) continue; const c = s.star.phys.rgb; for (let k = 0; k < 6; k++) { const a = Math.floor(L.length * k / 6), b = Math.min(L.length, Math.floor(L.length * (k + 1) / 6) + 1); if (b - a > 1) polyline(gcam, [0, 0, 0], L.slice(a, b), c, 1 + k * .3, (.08 + .14 * k) * mapK()); } }
   drawWaves(gcam);
   if (X) {
     if (S.time - X.tilt < 1) { gcam.pitch = lerp(gcam.pitch, 1.12, .07); gcam.dist = lerp(gcam.dist, 38 * clamp(.8 * H / W, 1, 1.75), .07); }
@@ -7507,7 +7666,7 @@ function drawGalaxyForce() { // after the markers
   }
   ctx.restore();
 }
-function galTick() { const G = S.gshot; if (G && S.galT >= G.until) { S.gshot = null; S.galRate = 1; if (S.scene === 'galaxy') refreshUI(); } if (G && S.scene !== 'galaxy') { S.gshot = null; S.galRate = 1; } }
+function galTick(dt) { loneTend(); starTick(dt); const G = S.gshot; if (S.gc) return; if (G && S.galT >= G.until) { S.gshot = null; S.galRate = 1; if (S.scene === 'galaxy') refreshUI(); } if (G && S.scene !== 'galaxy') { S.gshot = null; S.galRate = 1; } }
 
 /* ---------- the way in ---------- */
 function playNow() { // straight into the hand: the cue ball, an arrow, the Bagel not far
@@ -7529,7 +7688,7 @@ const perp = (v, u) => vsub(v, vmul(u, vdot(v, u))), H1 = () => Math.min(W, H), 
 /* ---------- time: the whole picture slows down — bodies, sparks, light; only the eye keeps its own pace ---------- */
 const PACE = { lead: .05, near: .3, slow: .28, hold: .5, free: .8 }; // how long before the touch it begins (s of the usual pace), how slow it is then, how slow after the touch, how long that holds (s of the wall clock), how long it lets go
 function slowed(r) {
-  S.rdt = r; if (S.cine && S.scene !== 'system') cineEnd(); const C = S.cine, P = PACE; if (!C || C.H.chain || C.H.skip || C.H.free) { S.slow = 1; return r; }
+  if (S.gc) return starTime(r); S.rdt = r; if (S.cine && S.scene !== 'system') cineEnd(); const C = S.cine, P = PACE; if (!C || C.H.chain || C.H.skip || C.H.free) { S.slow = 1; return r; }
   if (C.hit) S.slow = lerp(P.slow, 1, ramp(C.ht, P.hold, P.free)); else S.slow = lerp(S.slow, C.H.ev.t - S.sys.t < P.lead * C.H.end ? P.near : 1, Math.min(1, r * 26));
   return r * S.slow;
 }
@@ -7545,7 +7704,7 @@ function cineStart(H) {
   GRAIN = 270; document.body.classList.add('cine'); Snd.setDrone(.02); Snd.rush(1.9, 1.1);
 }
 function cineEnd() { const C = S.cine; if (!C) return; S.cine = null; S.slow = 1; document.body.classList.remove('cine'); for (const f of C.then) f(); }
-const told = f => { S.cine ? S.cine.then.push(f) : f(); }; // words wait until the look is over
+const told = f => { const C = S.cine || S.gc; C ? C.then.push(f) : f(); }; // words wait until the look is over
 const eye = (pos, look, fov = WIDE) => { const v = vsub(pos, look), D = vlen(v) || 1; return { target: look, dist: D, yaw: Math.atan2(v[0], v[2]), pitch: Math.asin(clamp(v[1] / D, -.99, .99)), fov }; };
 const outOf = (p, b, r) => { const v = vsub(p, b.wp), l = vlen(v) || 1; return l < r ? vadd(b.wp, vmul(v, r / l)) : p; }; // never inside a body
 function cineView(C) { // where the eye wants to be now
@@ -7554,7 +7713,7 @@ function cineView(C) { // where the eye wants to be now
   return eye(vadd(A, vadd(vmul(C.u, -bk * ra), vmul(top, h * Math.pow(bk / b0, .7) * ra))), vadd(A, vmul(vnorm(vlerp(C.u, e, C.hit ? ramp(x, 0, .8) : 0)), (1 - .8 * kick) * ra + Math.min(gap, 9 * ra) * .5)));
 }
 function cineCam() { // → true: the camera is led here
-  const dt = S.rdt, C = S.cine; if (C && (S.camAnim || S.scene !== 'system' || S.mode !== 'view' || S.sys !== C.sys || C.a.parent !== C.o.parent)) { const A = S.camAnim; if (A && A.y1 !== undefined) A.y1 = cam.yaw + Math.atan2(Math.sin(C.yaw0 - cam.yaw), Math.cos(C.yaw0 - cam.yaw)); if (A) { A.tr = C.a; A.off = vsub(cam.target, A.tr.wp); } cineEnd(); } // back to the side the player was looking from
+  const dt = S.rdt, C = S.cine; if (C && (S.camAnim || S.scene !== 'system' || S.mode !== 'view' || S.sys !== C.sys || C.a.parent !== C.o.parent || S.shot !== C.H || C.t > 12 && !S.paused)) { const A = S.camAnim; if (A && A.y1 !== undefined) A.y1 = cam.yaw + Math.atan2(Math.sin(C.yaw0 - cam.yaw), Math.cos(C.yaw0 - cam.yaw)); if (A) { A.tr = C.a; A.off = vsub(cam.target, A.tr.wp); } cineEnd(); } // back to the side the player was looking from
   if (!S.cine) { GRAIN = 320; frameMs = 16; if (cam.fov !== FOV0) { cam.fov = lerp(cam.fov, FOV0, Math.min(1, dt * 7)); if (Math.abs(cam.fov - FOV0) < 1e-3) cam.fov = FOV0; } return false; }
   frameMs = lerp(frameMs, dt * 1000, .25); if (frameMs > 21) GRAIN = Math.max(180, GRAIN - 20); C.t += dt; if (C.hit) C.ht += dt;
   const k = easeIO(Math.min(1, C.t / C.dur)), V = cineView(C), F = C.from, near = (x, y) => y + Math.round((x - y) / TAU) * TAU;
@@ -7579,7 +7738,8 @@ function cineTick(H, rem, dt) {
 }
 const cineAfter = (H, dt) => { S.speed = H.last = lerp(S.speed, H.end * 1.1, Math.min(1, dt * 5)); }; // no leap after the touch: they part as they came
 document.addEventListener('pointerdown', e => { // a tap skips: before the touch the slow bit, after it the rest of the look
-  const C = S.cine; if (!C || e.target !== cv) return; C.H.skip = true; if (C.hit && S.later) S.later.at = S.time; e.stopPropagation(); e.preventDefault();
+  const C = S.cine; if (!C || e.target !== cv) return; if (S.paused) { S.paused = false; updateTimebar(); } else if (C.H.skip && !C.hit) cineEnd(); C.H.skip = true; // a second tap gives the view back at once
+  if (C.hit && S.later) S.later.at = S.time; e.stopPropagation(); e.preventDefault();
 }, true);
 
 /* ---------- the blow ---------- */
@@ -7658,29 +7818,54 @@ function orbitFine(b, pq) { // a long way after a strong push: as many pieces as
 }
 
 /* =====================================================================
+ *  Genesis Force · the player is never left in the dark (two faults the author met on 30.12.2026)
+ *  Whatever goes wrong, the picture and the buttons come back: numbers that are no numbers are not let in,
+ *  a frame that fails again and again ends the look, a lost video card is started anew.
+ * ===================================================================== */
+const GOOD = { c: null, g: null, sys: null, t: 0, fails: 0 }, VIEW = ['dist', 'yaw', 'pitch', 'fov'];
+const wholeView = c => VIEW.every(k => isFinite(c[k])) && c.target.every(isFinite), wholeRail = o => RAIL.every(k => k === 'retroOrbit' || typeof o[k] === 'number' && isFinite(o[k]));
+function safeFrame() { // the first thing of every frame: the last good view and hour are kept, a broken one is put back
+  let bad = false;
+  for (const [c, k] of [[cam, 'c'], [gcam, 'g']]) if (wholeView(c)) { const G = GOOD[k] || (GOOD[k] = {}); for (const v of VIEW) G[v] = c[v]; G.target = c.target.slice(); } else { bad = true; if (GOOD[k]) Object.assign(c, GOOD[k], { target: GOOD[k].target.slice() }); }
+  if (S.sys) { if (isFinite(S.sys.t)) { GOOD.sys = S.sys; GOOD.t = S.sys.t; } else { bad = true; S.sys.t = GOOD.sys === S.sys ? GOOD.t : 0; } }
+  if (!isFinite(S.speed) || S.speed < 0 || !isFinite(S.galRate) || !isFinite(S.slow)) bad = true;
+  if (bad) rescue();
+}
+function rescue() { // every look ends, the hands are free again
+  console.warn('Genesis Force: the view is put back'); S.shot = S.later = null; S.freeze = 0; S.slow = 1; cineEnd(); if (S.gc) starEnd(true); document.body.classList.remove('cine'); if (!isFinite(S.galRate)) S.galRate = 1; if (!isFinite(S.speed) || S.speed < 0) setSpeed(10);
+  if (S.scene !== 'system' || !S.sys) return; const rec = p => { p.children = p.children.filter(b => b.rogue || wholeRail(b)); p.children.forEach(rec); }; rec(S.sys.star); if (S.sys.star2) rec(S.sys.star2);
+  S.camAnim = null; if (S.mode === 'view') { S.sel = null; updatePositions(S.sys); focusOverview(); refreshUI(); }
+}
+const stumble = () => { if (++GOOD.fails % 12 === 0) rescue(); }; // the frame could not be drawn a dozen times in a row
+
+/* =====================================================================
  *  Genesis Force · stars passing by each other, and a new star that turns another one
  *  The same turn of the relative velocity as for planets. Real stars almost never come close enough, so the map is squeezed:
  *  the touch on the map (GTOUCH) is the touch of the two spheres, and the distance grows from there as the fourth power.
  * ===================================================================== */
 const alive = () => galAll().filter(s => !s.gal.gone);
-const GZONE = 3.2 * GTOUCH, gR = s => s.star.R, gNear = new Map(), gSwung = new Set(); // gSwung: pairs that have just passed by, they do not meet again until they part
+const GZONE = 3.2 * GTOUCH, GFAR = 1.12 * GZONE, gR = s => s.star.R, gNear = new Map(), gSwung = new Set(); // gSwung: pairs that have just passed by, they do not meet again until they part
 const passKm = (Ra, Rb, d) => (Ra + Rb) * Math.pow(Math.max(d, GTOUCH) / GTOUCH, 4), passKpc = (Ra, Rb, r) => GTOUCH * Math.pow(r / (Ra + Rb), .25);
-function galTurn(a, ma, Ra, b, mb, Rb) { // two states at their nearest point → both velocities turned; the gain of a, km/s
-  const nx = a.x - b.x, nz = a.z - b.z, d = Math.hypot(nx, nz), wx = a.vx - b.vx, wz = a.vz - b.vz, w = Math.hypot(wx, wz) / KMS, m = ma + mb, s = nx * wz - nz * wx < 0 ? -1 : 1, de = 2 * Math.asin(1 / (1 + passKm(Ra, Rb, d) * w * w / m)), [x, z] = rot2(wx, wz, s * de), v0 = Math.hypot(a.vx, a.vz);
-  a.vx += (x - wx) * mb / m; a.vz += (z - wz) * mb / m; b.vx -= (x - wx) * ma / m; b.vz -= (z - wz) * ma / m; return (Math.hypot(a.vx, a.vz) - v0) / KMS;
+const sinceNear = (a, b) => { const wx = a.vx - b.vx, wz = a.vz - b.vz, w = wx * wx + wz * wz; return w ? ((a.x - b.x) * wx + (a.z - b.z) * wz) / w : 0; }; // how long ago the two were nearest
+function nearGap(a, b, h) { const u = clamp(sinceNear(a, b), 0, h); return Math.hypot(a.x - b.x - (a.vx - b.vx) * u, a.z - b.z - (a.vz - b.vz) * u); } // the smallest distance within the last step: it does not depend on where the steps fall
+function galTurn(a, ma, Ra, b, mb, Rb) { // two states just past their nearest point → both turned as if exactly there; the gain of a, km/s
+  const u = clamp(sinceNear(a, b), 0, .3), nx = a.x - b.x, nz = a.z - b.z, d = nearGap(a, b, .3), ax = a.vx, az = a.vz, bx = b.vx, bz = b.vz, wx = a.vx - b.vx, wz = a.vz - b.vz, w = Math.hypot(wx, wz) / KMS, m = ma + mb, s = nx * wz - nz * wx < 0 ? -1 : 1, de = 2 * Math.asin(1 / (1 + passKm(Ra, Rb, d) * w * w / m)), [x, z] = rot2(wx, wz, s * de), v0 = Math.hypot(a.vx, a.vz);
+  a.vx += (x - wx) * mb / m; a.vz += (z - wz) * mb / m; b.vx -= (x - wx) * ma / m; b.vz -= (z - wz) * ma / m; a.x += (a.vx - ax) * u; a.z += (a.vz - az) * u; b.x += (b.vx - bx) * u; b.z += (b.vz - bz) * u; return (Math.hypot(a.vx, a.vz) - v0) / KMS;
 }
-function wentBy(m, d) { // m: { d, dn } — the last look at this pair; true at the first step after the nearest point
+function wentBy(m, d, a, b) { // m: { d, dn } — the last look at this pair; true at the first step after the nearest point
+  if (m.d > 1e8) { m.d = d; m.dn = sinceNear(a, b) < 0; return false; } // the first look: do they come closer?
   const by = m.dn && d > m.d && m.d < GZONE; m.dn = d < m.d; m.d = d; return by;
 }
 const helperStar = M => { const R = SUN.R * Math.pow(M, .57); return { R, T: starT(R, M) }; }; // the helper: a hot blue star; to throw out of the galaxy takes the heaviest there are
-function leadTo(st, from, o, T) { // the velocity that brings a star from here to another star in T million years
-  const p = o.gal.f ? { ...o.gal.f } : galState(o, S.galT + from + T); if (o.gal.f) for (let i = 0, n = Math.ceil((from + T) / .25); i < n; i++) galStep(p, (from + T) / n);
+function leadTo(s, st, from, o, T) { // the velocity that brings a star from here to another star in T million years
+  const p = galAt(s, o, from + T);
   let vx = (p.x - st.x) / T, vz = (p.z - st.z) / T; const n = Math.ceil(T / .25);
   for (let it = 0; it < 18; it++) { const q = { x: st.x, z: st.z, vx, vz }; for (let i = 0; i < n; i++) galStep(q, T / n); const ex = p.x - q.x, ez = p.z - q.z; if (Math.hypot(ex, ez) < .04) return [vx, vz]; vx += .7 * ex / T; vz += .7 * ez / T; if (!isFinite(vx)) return null; } return null;
 }
 function* galSearch(X, goal, got) {
   const s = X.s, st = X.st, v0 = Math.hypot(st.vx, st.vz), C = [];
   const good = P => P.ev && P.ev.k === goal.k && (goal.k !== 'hit' || P.ev.o === goal.o);
+  while (foreMore(s, 4) < GFAR_T) yield;
   if (goal.k === 'hit') for (const T of [8, 12, 18, 26, 36, 50, 70, 95, 125]) { const A = galShoot(X, goal.o, T); if (A && A.dv < GAL_V * Math.pow(2.5, PEXP)) C.push(A); yield; }
   else for (const m of [1.01, 1.05, 1.12, 1.25]) for (const a of [0, .25, -.25, .6, -.6]) { const k = gEsc(Math.hypot(st.x, st.z)) * m / v0, [x, z] = rot2(st.vx * k, st.vz * k, a), dvr = (x - st.vx) / KMS, dvt = (z - st.vz) / KMS; C.push({ dvr, dvt, dv: Math.hypot(dvr, dvt), get P() { return this._p || (this._p = galPredict(s, x, z)); } }); }
   C.sort((a, b) => a.dv - b.dv); for (const A of C) { const P = A.P; yield; if (good(P)) { got({ kind: 'straight', dvr: A.dvr, dvt: A.dvt, cost: A.dv, P }); break; } }
@@ -7688,7 +7873,7 @@ function* galSearch(X, goal, got) {
   const ms = galMu(s), H = makeBody({ kind: 'star', ...helperStar(clamp(C.length ? 1.3 * C[0].dv : 120, 20, goal.k === 'out' ? 300 : 120)), user: true, uid: 's_' + randi(1, 1e9), tilt: 4, sysN: maxSysN(S.systems) + 1 }), mh = H.mu, m = ms + mh, fa = mh / m, L = [], z = { x: st.x, z: st.z, vx: st.vx, vz: st.vz }; let tm = 0;
   for (let i = 0; i < 16; i++) {
     const t = 5 + 3.2 * i; for (let n = Math.ceil((t - tm) / .1), h = (t - tm) / n, k = 0; k < n; k++) galStep(z, h); tm = t; const W = [];
-    if (goal.k === 'hit') for (const T of [6, 10, 16, 24, 36, 55]) { const v = leadTo(z, tm, goal.o, T); if (v) W.push([v[0], v[1], T]); yield; } else { const k = gEsc(Math.hypot(z.x, z.z)) / Math.hypot(z.vx, z.vz); for (const q of [1.01, 1.06, 1.15]) for (const a of [0, .3, -.3, .6, -.6, 1, -1]) W.push([...rot2(z.vx * k * q, z.vz * k * q, a), 20]); }
+    if (goal.k === 'hit') for (const T of [6, 10, 16, 24, 36, 55]) { const v = leadTo(s, z, tm, goal.o, T); if (v) W.push([v[0], v[1], T]); yield; } else { const k = gEsc(Math.hypot(z.x, z.z)) / Math.hypot(z.vx, z.vz); for (const q of [1.01, 1.06, 1.15]) for (const a of [0, .3, -.3, .6, -.6, 1, -1]) W.push([...rot2(z.vx * k * q, z.vz * k * q, a), 20]); }
     for (const [vx, vz, T] of W) for (const k of [.4, .7, 1.1, 1.8]) for (const sg of [1, -1]) {
       const Dx = (vx - z.vx) / fa, Dz = (vz - z.vz) / fa, D = Math.hypot(Dx, Dz), half = Math.atan(1 / k), w = D / (2 * Math.sin(half)), r = m / Math.pow(w / KMS, 2) * (1 / Math.sin(half) - 1), d = passKpc(gR(s), H.R, r); if (!(d > GTOUCH * 1.06 && d < GZONE * .93)) continue;
       const [ux, uz] = rot2(Dx / D, Dz / D, -sg * (PI / 2 + half)), [nx, nz] = rot2(ux, uz, -sg * PI / 2), g = { x: z.x - nx * d, z: z.z - nz * d, vx: z.vx - ux * w, vz: z.vz - uz * w }, v = Math.hypot(g.vx, g.vz); if (v > .96 * gEsc(Math.hypot(g.x, g.z))) continue;
@@ -7704,6 +7889,178 @@ function* galSearch(X, goal, got) {
 }
 function newStar(sys) { // the star that was only planned is born
   S.nSys = Math.max(S.nSys, sys.sysN); sys.star.born = S.time; sys.gal.f = { ...sys.gal.f }; S.systems.push(sys); const f = sys.gal.f, q = gcam.project([f.x, .05, f.z]); S.waves.push({ c: [f.x, .05, f.z], t0: S.time, dur: 1.2, r: 3, col: C_HELP }); if (q) { FX.ring(q.x, q.y, C_HELP, 200 * DPR, 1, 4); FX.flash = FX.flashPeak = .4; FX.flashCol = C_HELP; FX.flashAt = { x: q.x, y: q.y }; } Snd.boom(.6);
+}
+
+/* =====================================================================
+ *  Genesis Force · who lives in the galaxy (the author's wish of 30.12.2026)
+ *  Ours are seen from afar by a soft light-green halo; theirs — each folk by a sharp one of its own colour and shape;
+ *  the lone stars have none: thirty-odd real stars of every size, from white dwarfs to supergiants, to aim at.
+ *  A lone star that has left the galaxy is not mourned: another one lights up, first of all in a cloud left by a blow.
+ * ===================================================================== */
+const LONE = 34, LONE_KINDS = [ // R and mass of the Sun, from … to; T follows from the two
+  [.2, .5, .2, .5], [.85, 1.5, .9, 1.5], [2.2, 5.5, 3.5, 12], [14, 45, 1.1, 2.6], [.009, .014, .55, 1.05], [70, 220, 1.2, 6], [.2, .6, .2, .6], [22, 70, 18, 34], [.85, 1.5, .9, 1.5], [380, 1450, 11, 24], [16, 42, 5, 9.5], [.5, .85, .5, .85]
+];
+const lone = s => isWild(s) && allBodies(s).length < 2, loneCount = () => S.systems.reduce((n, s) => n + (isWild(s) && !s.gal.gone ? 1 : 0), 0);
+function loneAt(i, R = Math.random) { // an even share of the disk for each, then a free place near it
+  for (let q = 0; q < 40; q++) {
+    const a = Math.sqrt(lerp(5, 214, ((i + .5) / LONE + (q ? R() : .012 * R())) % 1)), th = i * 2.39996 + (q ? TAU * R() : .5 * R()), x = a * Math.cos(th), z = a * Math.sin(th);
+    if (loneFree(x, z, 1.25 - .02 * q)) return { a, th0: th - galOmega(a) * S.galT };
+  } return null;
+}
+const loneFree = (x, z, d) => [{ gal: S.home ? S.home.gal : { a: 8.2, th0: 2.3 } }, ...alive()].every(o => { const p = galState(o); return Math.hypot(p.x - x, p.z - z) > d; });
+function addLone(gal, kind, R = Math.random) {
+  if (!gal) return null; const used = new Set(S.systems.map(s => s.sysN)); let n = -1; while (used.has(n)) n--; const [r0, r1, m0, m1] = LONE_KINDS[(kind ?? -n - 1) % LONE_KINDS.length], u = R(), r = SUN.R * r0 * Math.pow(r1 / r0, u), m = m0 * Math.pow(m1 / m0, clamp(u + .3 * (R() - .5), 0, 1));
+  const star = makeBody({ kind: 'star', R: r, T: starT(r, m), sysN: n, user: true, uid: 'w' + -n, tilt: 7 * R(), born: -1e9 }), s = { id: 's' + n, sysN: n, t: 0, star, touched: true, gal: { ...gal, wild: true } }; S.systems.push(s); return s;
+}
+function galSeed() { // all at once, the same for every player: the first look at the galaxy, or a world saved before they came
+  S.seeded = true; const R = mulberry32(3012); for (let i = 0, n = LONE - loneCount(); i < LONE && n > 0; i++, n--) addLone(loneAt(i, R), i, R);
+}
+function loneTend() { // every frame of the galaxy
+  if (S.demo || S.scene !== 'galaxy' || S.galForm < .999) return; if (!S.seeded) { galSeed(); return; }
+  if (S.mode !== 'view' || S.gc || S.gshot || S.trans || S.time < (S.loneNext || 0)) return; S.loneNext = S.time + .9;
+  S.systems = S.systems.filter(s => !(lone(s) && s.gal.gone && Math.hypot(s.gal.f.x, s.gal.f.z) > 26)); if (loneCount() >= LONE) return;
+  const b = S.births.find(b => { if (b.used) return false; const p = birthAt(b); return loneFree(p[0], p[2], .9); }); if (b) b.used = 1;
+  const s = addLone(b ? { a: b.a, th0: b.th0 } : loneAt(randi(0, LONE - 1)), randi(0, 98)); if (!s) return; s.star.born = S.time; const g = galState(s); S.waves.push({ c: [g.x, .05, g.z], t0: S.time, dur: 1.4, r: 1.6, col: s.star.phys.rgb }); save();
+}
+
+/* ---------- the marks on the map ---------- */
+const OURS = [150, 255, 188], loneR = R => 1.7 + .5 * Math.pow(Math.max(0, Math.log10(R / SUN.R) + 2), 1.6), h01 = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
+const GLOWS = new Map();
+function glowOf(col) { // a round glow of this colour, painted once
+  const k = col.map(v => v >> 3).join(); let c = GLOWS.get(k); if (c) return c; c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+  g.addColorStop(0, rgbStr(mixc(col, [255, 255, 255], .8), 1)); g.addColorStop(.13, rgbStr(mixc(col, [255, 255, 255], .45), .95)); g.addColorStop(.24, rgbStr(col, .5)); g.addColorStop(.5, rgbStr(col, .13)); g.addColorStop(1, rgbStr(col, 0)); x.fillStyle = g; x.fillRect(0, 0, 128, 128); GLOWS.set(k, c); return c;
+}
+function haze(p, r, stops) { const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r); for (const [k, c, a] of stops) g.addColorStop(k, rgbStr(c, a)); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, TAU); ctx.fill(); }
+function oursHalo(p, z, big) { // it breathes slowly and has no edge
+  const b = .5 + .5 * Math.sin(S.time * 1.05), r = (big ? 68 : 34) * DPR * z * (1 + .07 * b), a = (big ? 1 : .75) * (.84 + .16 * b);
+  haze(p, r, [[0, OURS, .6 * a], [.16, OURS, .42 * a], [.36, OURS, .28 * a], [.58, OURS, .17 * a], [.8, OURS, .06 * a], [1, OURS, 0]]);
+}
+const FOLK_HALO = [
+  (c, r, t) => { // thorns that start with the beat of a heart
+    const beat = x => Math.exp(-7 * (((x % 1) + 1) % 1)), k = beat(t * 1.15) + .6 * beat(t * 1.15 - .24), n = 18; ctx.beginPath();
+    for (let i = 0; i < n; i++) { const a = TAU * i / n + t * .16, L = r * ((i % 3 ? .62 : 1) + .16 * h01(i, Math.floor(t * 11))) * (1 + .3 * k), w = TAU / n * .3, q = r * .36; ctx.moveTo(q * Math.cos(a - w), q * Math.sin(a - w)); ctx.lineTo(L * Math.cos(a), L * Math.sin(a)); ctx.lineTo(q * Math.cos(a + w), q * Math.sin(a + w)); }
+    return .8 + .5 * k; },
+  (c, r, t) => { // four sickles cutting round
+    ctx.beginPath(); for (let i = 0; i < 4; i++) { const a = TAU * i / 4 - t * 2.1, P = (q, d) => [q * r * Math.cos(a + d), q * r * Math.sin(a + d)], tip = P(1.12, 1.25), b0 = P(.36, -.35), b1 = P(.36, .55); ctx.moveTo(...b0); ctx.quadraticCurveTo(...P(1.12, .1), ...tip); ctx.quadraticCurveTo(...P(.72, .55), ...b1); ctx.closePath(); }
+    return .95; },
+  (c, r, t) => { // lightning running round
+    const q = Math.floor(t * 13); ctx.save(); ctx.lineJoin = 'miter'; ctx.strokeStyle = rgbStr(mixc(c, [255, 255, 255], .55), .95); ctx.lineWidth = 1.3 * DPR; ctx.beginPath(); const n = 22; for (let i = 0; i <= n; i++) { const a = TAU * i / n + t * .5, L = r * (.56 + .22 * (h01(i % n, q) - .5)); i ? ctx.lineTo(L * Math.cos(a), L * Math.sin(a)) : ctx.moveTo(L * Math.cos(a), L * Math.sin(a)); }
+    for (let i = 0; i < 5; i++) { let a = TAU * h01(i, q >> 1), L = .56 * r; ctx.moveTo(L * Math.cos(a), L * Math.sin(a)); for (let k = 0; k < 3; k++) { a += .34 * (h01(i + 9 * k, q) - .5); L += r * (.13 + .1 * h01(k, i + q)); ctx.lineTo(L * Math.cos(a), L * Math.sin(a)); } } ctx.stroke(); ctx.strokeStyle = rgbStr(c, .4); ctx.lineWidth = 4 * DPR; ctx.stroke(); ctx.restore(); ctx.beginPath(); return 0; },
+  (c, r, t) => { // a sharp star turning against its own shadow, and blows going out from it
+    const star = (q, n, a0, k) => { for (let i = 0; i <= 2 * n; i++) { const a = a0 + PI * i / n, L = r * (i % 2 ? k : q); i ? ctx.lineTo(L * Math.cos(a), L * Math.sin(a)) : ctx.moveTo(L * Math.cos(a), L * Math.sin(a)); } }, u = t * .85 % 1;
+    ctx.save(); ctx.strokeStyle = rgbStr(c, .85 * (1 - u) * Math.min(1, u * 8)); ctx.lineWidth = (2.4 - 1.6 * u) * DPR; ctx.beginPath(); star(.55 + .95 * u, 6, -t * .5, (.55 + .95 * u) * .8); ctx.stroke(); ctx.restore(); ctx.beginPath(); star(1, 6, t * .9, .4); star(.8, 6, -t * 1.3, .34); return .75; }
+];
+function theirsHalo(p, z, k) {
+  const c = FOLK[k].glow, r = 31 * DPR * z; haze(p, r * 1.15, [[0, c, .7], [.3, c, .34], [.62, c, .12], [1, c, 0]]); ctx.save(); ctx.translate(p.x, p.y); const a = FOLK_HALO[k](c, r, S.time);
+  if (a) { const g = ctx.createRadialGradient(0, 0, r * .3, 0, 0, r * 1.25); g.addColorStop(0, rgbStr(mixc(c, [255, 255, 255], .45), Math.min(1, a))); g.addColorStop(.45, rgbStr(c, Math.min(1, .8 * a))); g.addColorStop(1, rgbStr(c, .25 * a)); ctx.fillStyle = g; ctx.fill(); } ctx.restore();
+}
+function drawMarks() {
+  const k = mapK(); if (k <= .02) return; const X = S.mode === 'gpush' && S.push, goal = X ? X.target || X.P && X.P.ev && X.P.ev.k === 'hit' && X.P.ev.o : S.gshot && S.gshot.goal, z = clamp(Math.pow(32 / gcam.dist, .5), .7, 1.7), L = [];
+  for (const m of galMarkers()) { const p = gcam.project(m.p); if (p && p.x > -90 * DPR && p.x < W + 90 * DPR && p.y > -90 * DPR && p.y < H + 90 * DPR) L.push({ s: m.s, x: p.x, y: p.y, col: m.s.star ? m.s.star.phys.rgb : [255, 236, 200] }); }
+  ctx.save(); ctx.globalAlpha = k; ctx.globalCompositeOperation = 'lighter';
+  for (const m of L) if (m.s.home) oursHalo(m, z, true); else if (m.s.them) theirsHalo(m, z, m.s.folk || 0); else if (!isWild(m.s)) oursHalo(m, z, false);
+  for (const m of L) { m.lone = isWild(m.s); m.r = m.lone ? loneR(m.s.star.R) * DPR * z : 6 * DPR; const age = m.lone ? S.time - m.s.star.born : 9, g = m.r * (m.lone ? 4.2 : 3.4) * (age < 1.6 ? 1 + 2.5 * Math.exp(-3 * age) : 1); ctx.drawImage(glowOf(m.col), m.x - g, m.y - g, 2 * g, 2 * g); if (m.lone && m.r > 5 * DPR) { ctx.strokeStyle = rgbStr(m.col, .2); ctx.lineWidth = DPR; ctx.beginPath(); ctx.moveTo(m.x - 1.25 * g, m.y); ctx.lineTo(m.x + 1.25 * g, m.y); ctx.moveTo(m.x, m.y - 1.25 * g); ctx.lineTo(m.x, m.y + 1.25 * g); ctx.stroke(); } }
+  ctx.globalCompositeOperation = 'source-over'; ctx.font = `600 ${11.5 * DPR}px 'Exo 2',sans-serif`;
+  for (const m of L) {
+    const hov = S.hover === m.s, big = hov || m.s === goal, us = m.s.home || !m.lone && !m.s.them, tone = us ? OURS : m.s.them ? FOLK[m.s.folk || 0].glow : m.col, ring = m.lone ? m.r * 1.5 + 4 * DPR : 9 * DPR;
+    if (!m.lone || big || X && m.s !== X.s) { ctx.strokeStyle = rgbStr(m.s.them ? mixc(tone, [255, 255, 255], .35) : tone, m.lone && !big ? .3 : .9); ctx.lineWidth = (hov ? 2 : m.lone && !big ? .8 : 1.2) * DPR; ctx.beginPath(); ctx.arc(m.x, m.y, ring * (hov ? 1.2 : 1), 0, TAU); ctx.stroke(); }
+    if (!m.lone || big) {
+      ctx.fillStyle = rgbStr(mixc(tone, [255, 255, 255], us ? .3 : m.s.them ? .62 : .75), .95); ctx.shadowColor = 'rgba(0,0,0,.95)'; ctx.shadowBlur = 7 * DPR; const lbl = m.s.home ? '⌂ ' + t('n_solar') : sysName(m.s), lw = ctx.measureText(lbl).width, d = m.s.them ? 40 * DPR * z : ring + 5 * DPR;
+      const lx = m.x + d + lw > W - 8 * DPR ? m.x - d - lw : m.x + d; ctx.fillText(lbl, lx, m.y + 4 * DPR); ctx.shadowBlur = 0; // keep the label on screen
+    }
+    S.gpick.push({ s: m.s, x: m.x, y: m.y, r: (m.lone ? 9 : 16) * DPR });
+  }
+  ctx.restore();
+}
+
+/* =====================================================================
+ *  Genesis Force · a star strikes a star, seen from near (the author's wish of 30.12.2026)
+ *  One flight without a cut: from the map of the galaxy the eye falls behind the thrown star, goes with it to the blow,
+ *  stays while the two part, and rises back to the map. The two balls are in the scale of the map: their touch is the touch of the map.
+ *  What the blow leaves: a cloud of gas and a handful of new stars that stay in the galaxy and turn with it.
+ * ===================================================================== */
+Object.assign(S, { gc: null, births: [] });
+const SP = { lead: .05, near: .32, slow: .17, hold: .55, free: 1.2 }, OUT = 3.3, RISE = 2.5, SETTLE = 4; // the pace of the blow, as PACE for planets; s: when the eye leaves, how long it rises; Myr: how soon the gas turns with the galaxy
+const twinOf = s => s.star2 && !s.star2.draft ? s.star2 : null, ballR = b => Math.pow(b.R / SUN.R, .18), rgb1 = b => b.phys.rgb.map(v => Math.pow(v / 255, 2.1)), at3 = g => [g.x, .05, g.z], isPair = (C, a, b) => C.s === a && C.o === b || C.s === b && C.o === a;
+const mapK = () => S.gc ? clamp(Math.log(gcam.dist / 7) / Math.log(Math.max(1.2, S.gc.from.dist * .85 / 7)), 0, 1) : 1; // 1 — the map with its marks, 0 — among the stars
+function sizeOf(s) { // a lone star is one ball; of a pair the bigger one goes in front, and the pair is as big as its front star reaches
+  const t = twinOf(s); if (!t) return { w: ballR(s.star), list: [{ b: s.star, r: ballR(s.star), off: 0 }] };
+  const [f, g] = t.R > s.star.R ? [t, s.star] : [s.star, t], r1 = ballR(f), r2 = ballR(g), sep = 1.6 * (r1 + r2), m = f.mu + g.mu; return { w: sep * g.mu / m + r1, list: [{ b: f, r: r1, off: sep * g.mu / m }, { b: g, r: r2, off: -sep * f.mu / m }] };
+}
+function meetOf(a, o, span) { // the touch, step by step as galAdvance goes → { t, n, w: the way and the speed they close at }
+  const p = { ...galState(a) }, q = o.gal.f ? { ...o.gal.f } : null, h = .02; let apart = !gTouch.has(gPair(a, o));
+  for (let t = h; t < span; t += h) { galStep(p, h); if (q) galStep(q, h); const g = q || galState(o, S.galT + t), dx = g.x - p.x, dz = g.z - p.z, d = Math.hypot(dx, dz); if (d > GTOUCH * 1.3) apart = true; if (apart && d < GTOUCH) { const wx = p.vx - g.vx, wz = p.vz - g.vz, w = Math.hypot(wx, wz) || 1e-6; return { t, n: [dx / d, 0, dz / d], u: [wx / w, 0, wz / w], w }; } }
+  return null;
+}
+
+/* ---------- time ---------- */
+function starTime(r) { const C = S.gc; S.rdt = r; if (S.scene !== 'galaxy') { starEnd(true); return r; } S.slow = C.skip ? 1 : C.hit ? lerp(SP.slow, 1, ramp(C.ht, SP.hold, SP.free)) : lerp(S.slow, C.rem < SP.lead * C.end ? SP.near : 1, Math.min(1, r * 26)); return r * S.slow; }
+function starTick(dt) { // the clock of the galaxy is led to the blow
+  const G = S.gshot, C = S.gc; if (C) { C.t += S.rdt; if (C.hit) { C.ht += S.rdt; C.bt += dt; } if (S.scene !== 'galaxy' || S.mode !== 'view') { starEnd(true); return; }
+    if (!C.hit) { const M = meetOf(C.s, C.o, C.rem + 8); if (!M) { C.lost = (C.lost || 0) + 1; if (C.lost > 3) starEnd(); return; } C.rem = M.t; C.n = M.n; S.galRate = lerp(S.galRate, C.end, Math.min(1, S.rdt * 7)); }
+    else { S.galRate = lerp(C.end, Math.min(6, Math.max(C.end, 3)), ramp(C.ht, C.out, RISE)); if (C.ht >= C.out + C.rise) starEnd(); } return; }
+  if (!G || !G.goal || G.seen || S.scene !== 'galaxy' || S.mode !== 'view' || S.trans || S.galForm < .999 || S.time < G.t0 + .5) return; const rem = G.at - S.galT; if (rem > 5 * S.galRate + 14) return; if (rem < -6 || G.goal.gal.gone) { G.seen = true; return; }
+  const M = meetOf(G.s, G.goal, Math.max(6, rem + 6)); if (!M) return; const end = clamp(Math.min(3.3 * GTOUCH / M.w, M.t / 2.2), .15, 14); if (M.t > end * 2.3 + S.galRate * .45) return; G.seen = true; if (!GLR.fireReady()) return; starStart(G, M, end);
+}
+
+/* ---------- the camera ---------- */
+function starStart(G, M, end) {
+  const A = sizeOf(G.s), B = sizeOf(G.goal), k = GTOUCH / (A.w + B.w), seg = L => L.list.forEach(x => { x.r *= k; x.off *= k; }); seg(A); seg(B);
+  let side = vnorm(vcross(M.u, [0, 1, 0])); const c = at3(galState(G.s)); if (vdot(side, vmul(c, -1)) < 0) side = vmul(side, -1); // the heart of the galaxy is kept on the far side of the picture
+  S.gc = { s: G.s, o: G.goal, A, B, ra: A.w * k, rb: B.w * k, u: M.u, n: M.n, side: vmul(side, -1), rem: M.t, end, t: 0, dur: 1.75, ht: 0, bt: 0, hit: false, out: OUT, rise: RISE, chain: G.chain || 0, then: [], ma: galMu(G.s) / (galMu(G.s) + galMu(G.goal)), seed: Math.random() * 40, tw: 1.5 / end, ph: S.galT + M.t, from: { target: gcam.target.slice(), dist: gcam.dist, yaw: gcam.yaw, pitch: gcam.pitch, fov: gcam.fov } };
+  document.body.classList.add('cine'); $('toasts').innerHTML = ''; Snd.setDrone(.02); Snd.rush(2.2, 1.25);
+}
+function starEnd(cut) { // cut: the player has gone elsewhere
+  const C = S.gc; if (!C) return; S.gc = null; S.slow = 1; document.body.classList.remove('cine'); Snd.setDrone(.9); gcam.fov = FOV0; gcam.target = [0, 0, 0]; if (cut) { gcam.dist = C.from.dist; gcam.yaw = C.from.yaw; gcam.pitch = C.from.pitch; }
+  if (S.scene === 'galaxy') { for (const f of C.then) f(); if (C.hit && !cut) starNext(C); refreshUI(); } save();
+}
+function starNext(C) { // what the blow has led to: if one of the two is to meet another star soon, that is watched too
+  let best = null; if (C.chain < 2 && !C.quit) for (const c of [C.s, C.o]) if (c.gal.f && !c.gal.gone) { const e = galPredict(c, c.gal.f.vx, c.gal.f.vz, 45).ev; if (e && e.k === 'hit' && (!best || e.t < best.t)) best = { s: c, o: e.o, t: e.t }; }
+  if (best) { S.galRate = clamp(best.t / 5, 1, 16); S.gshot = { s: best.s, goal: best.o, at: S.galT + best.t, until: S.galT + best.t + 25, t0: S.time, chain: C.chain + 1 }; } else if (S.gshot) { S.gshot.until = S.galT + 25; S.galRate = 6; }
+}
+const seen = (V, W, k) => { // from one view to another; over a great distance the near one keeps its place in the frame while the view flies
+  const a = Math.log(V.dist), b = Math.log(W.dist), dist = Math.exp(lerp(a, b, k)), q = Math.abs(a - b) < .3 ? k : (dist - V.dist) / (W.dist - V.dist), y = V.yaw + Math.atan2(Math.sin(W.yaw - V.yaw), Math.cos(W.yaw - V.yaw)) * k; return { target: vlerp(V.target, W.target, clamp(q, 0, 1)), dist, yaw: y, pitch: lerp(V.pitch, W.pitch, k), fov: lerp(V.fov, W.fov, k) }; };
+function starView(C) { // behind the thrown star, as with planets; after the blow farther and higher, till the whole cloud is seen
+  const A = C.pa, B = C.pb, ra = C.ra, rb = C.rb, d = vsub(B, A), l = vlen(d) || 1, e = vmul(d, 1 / l), gap = Math.max(0, l - ra - rb), x = C.ht, q = rb / ra, small = clamp((1.05 - q) / .6, 0, 1), h = lerp(q > 1.43 ? 2.4 : 3, 3.9, small), b0 = lerp(4.5, 1.3, small); // over a small prey the eye goes higher, or the giant would hide the blow
+  const kick = C.hit ? (1 - Math.exp(-x / .16)) * Math.exp(-Math.max(0, x - .6) / .4) : 0, bk = b0 * (1 - .3 * kick) + 3.4 * ramp(x, .85, 1.6), top = vnorm(vadd([0, 1, 0], vmul(C.side, .85)));
+  const V = eye(vadd(A, vadd(vmul(C.u, -bk * ra), vmul(top, h * Math.pow(bk / b0, .7) * ra))), vadd(A, vmul(vnorm(vlerp(C.u, e, C.hit ? ramp(x, 0, .8) : .35)), (1 - .5 * kick) * .8 * ra + Math.min(gap, 6 * ra) * lerp(.42, .2, small)))); if (!C.hit) return V;
+  const K = C.birth ? birthAt(C.birth) : vlerp(A, B, .5); return seen(V, { target: vlerp(K, vlerp(A, B, .5), .3), dist: 8.6 * GTOUCH, yaw: V.yaw, pitch: .52, fov: FOV0 }, ramp(x, 1.05, 2));
+}
+function starCam(dt) { // every frame of the galaxy
+  const C = S.gc; if (!C) { gcam.target = [0, 0, 0]; if (gcam.fov !== FOV0) gcam.fov = FOV0; return; }
+  if (!C.hit && C.t > 12) { starEnd(true); return; } C.pa = at3(galState(C.s)); C.pb = at3(galState(C.o)); const F = C.from; let V = seen(F, starView(C), easeIO(Math.min(1, C.t / C.dur))); if (C.hit) V = seen(V, { target: [0, 0, 0], dist: F.dist, yaw: F.yaw, pitch: F.pitch, fov: FOV0 }, ramp(C.ht, C.out, C.rise));
+  gcam.target = V.target; gcam.dist = V.dist; gcam.yaw = V.yaw; gcam.pitch = V.pitch; gcam.fov = V.fov; gcam.near = Math.min(.02, V.dist * .02);
+  if (C.hit) { const s = .00075 * FX.shake * V.dist; gcam.target = vadd(gcam.target, [rand(-s, s), rand(-s, s), rand(-s, s)]); FX.shake = Math.max(0, FX.shake - 17 * S.rdt * (1 - S.slow)); FX.flash = Math.max(0, FX.flash - 9 * S.rdt * (1 - S.slow)); }
+}
+document.addEventListener('pointerdown', e => { const C = S.gc; if (!C || e.target !== cv) return; if (C.skip && !C.hit) { starEnd(true); e.stopPropagation(); e.preventDefault(); return; } C.skip = true; if (C.hit && C.ht < C.out) { C.out = C.ht; C.rise = 1.3; C.quit = true; } e.stopPropagation(); e.preventDefault(); }, true); // a tap: before the touch — no slow time, after it — back to the map
+
+/* ---------- the blow ---------- */
+function starHit(C) {
+  const a = galState(C.s), b = galState(C.o), A = at3(a), B = at3(b), n = vnorm(vsub(B, A)), e1 = [0, 1, 0], e2 = vcross(n, e1), K = vadd(A, vmul(n, C.ra)), ma = C.ma, mb = 1 - ma, r = Math.hypot(K[0], K[2]) || 1, w = galOmega(r), q = gcam.project(K);
+  let dx = ((a.vx * ma + b.vx * mb) + w * K[2]) * SETTLE, dz = ((a.vz * ma + b.vz * mb) - w * K[0]) * SETTLE; const l = Math.hypot(dx, dz), k = l > .8 ? .8 / l : 1; dx *= k; dz *= k; // the gas flies on with the common speed of the two and soon turns with the galaxy
+  const x = K[0] + dx, z = K[2] + dz, a1 = Math.hypot(x, z) || .1; C.birth = { a: a1, th0: Math.atan2(z, x) - galOmega(a1) * S.galT, n, ca: rgb1(C.A.list[0].b), cb: rgb1(C.B.list[0].b), T0: S.galT, dx, dz, t0: S.time }; S.births.push(C.birth); if (S.births.length > 24) S.births.shift();
+  Object.assign(C, { hit: true, ht: 0, bt: 0, n, e1, e2 }); FX.flash = FX.flashPeak = 1; FX.flashCol = [214, 226, 255]; FX.flashAt = q ? { x: q.x, y: q.y } : null; FX.shake = 26; S.slow = SP.slow;
+}
+function birthAt(b) { const th = b.th0 + galOmega(b.a) * S.galT, p = [b.a * Math.cos(th), .05, b.a * Math.sin(th)]; if (b.T0 === undefined) return p; const x = S.galT - b.T0, k = Math.exp(-x / SETTLE), t = galOmega(b.a) * x, c = Math.cos(t), s = Math.sin(t); return [p[0] - (b.dx * c - b.dz * s) * k, .05, p[2] - (b.dx * s + b.dz * c) * k]; }
+const serBirths = () => S.births.map(b => ({ a: +b.a.toFixed(3), th0: +b.th0.toFixed(4), n: b.n.map(v => +v.toFixed(3)), ca: b.ca, cb: b.cb, used: b.used }));
+const backBirths = L => { S.births = (Array.isArray(L) ? L : []).filter(b => b && b.a > 0 && isFinite(b.th0) && [b.n, b.ca, b.cb].every(v => Array.isArray(v) && v.length === 3 && v.every(isFinite))).slice(-24); };
+
+/* ---------- light ---------- */
+function ballsNow(C) { // where the balls are and how the blow bends them
+  const e = gcam.pos, x = C.bt, D = vlen(vsub(C.pb, C.pa)), nn = vnorm(vsub(C.pb, C.pa)), n = C.hit ? C.n : nn, rise = 1 - Math.exp(-x / .03), out = [];
+  const q0 = C.hit ? rise * (.36 * Math.exp(-x / .17) + .15 * Math.exp(-x / 1.2) * Math.cos(9.5 * x)) - .1 * (1 - rise) : -.1 * Math.pow(GTOUCH / Math.max(D, GTOUCH), 3);
+  const put = (L, p, n, m, seed) => { const pair = L.list.length > 1, y = vnorm(vadd(vcross(n, [0, 1, 0]), [0, .35, 0])), ph = (S.galT - (C.hit ? C.birth.T0 : C.ph)) * C.tw * (C.hit ? 1.5 : 1), sw = C.hit ? 1 - .3 * Math.exp(-x / .7) * Math.sin(Math.min(PI, 5 * x)) : 1, dir = vadd(vmul(n, Math.cos(ph)), vmul(y, Math.sin(ph))); // a pair turns round its centre and comes to the touch with its front star
+    L.list.forEach((s, i) => { const q = q0 * lerp(.65, 1.15, m) * (i ? .25 : 1), c = pair ? vadd(p, vmul(dir, s.off * sw)) : p; out.push({ b: s.b, p: vsub(vadd(c, vmul(n, i ? 0 : s.r * Math.max(0, q))), e), r: s.r, ax: n, q, w: n, age: C.hit && !i ? x : -1, c: rgb1(s.b), turn: .22 * S.time + seed, grain: clamp(6.4 - 1.7 * Math.log10(s.b.R / SUN.R), 2.5, 9), seed: seed + 9 * i, crown: 1 }); }); };
+  put(C.A, C.pa, n, 1 - C.ma, C.seed); const ia = 0, ib = out.length; put(C.B, C.pb, vmul(n, -1), C.ma, C.seed + 17); return { L: out, a: out[ia], b: out[ib], gap: Math.max(0, D - C.ra - C.rb) };
+}
+function drawBang() { // over the picture of the galaxy, under the marks
+  const C = S.gc, e = gcam.pos; if (S.scene !== 'galaxy' || !C && !S.births.length || !GLR.fireReady()) return; let balls = [];
+  if (C) {
+    const Q = ballsNow(C), y = .6 * C.bt + .4 * C.ht, K = C.hit ? birthAt(C.birth) : vadd(C.pa, vmul(C.n, C.ra)), near = Math.exp(-Q.gap / (.1 * GTOUCH)), F = { t: S.time, balls: balls = Q.L, touch: vsub(K, e), light: C.hit ? 2.6 * Math.exp(-y / .13) + 1.1 * Math.exp(-y / .75) : .35 * near * near, n: C.n, sheet: C.hit ? 1.25 * Math.exp(-y / .62) * Math.min(1, y / .03) : 0, rs: GTOUCH * (.35 + 5.4 * easeOut(clamp(y / 1.9, 0, 1))), age: C.hit ? C.bt : -1, s: GTOUCH, ca: rgb1(C.A.list[0].b), cb: rgb1(C.B.list[0].b) };
+    GLR.drawFire(gcam, F); const wind = (C.hit ? Math.exp(-C.ht / .12) : 1) * (1 - mapK()); GLR.drawGas(gcam, { ...F, a: [...Q.a.p, Q.a.r], b: [...Q.b.p, Q.b.r], e1: C.e1 || [0, 1, 0], e2: C.e2 || [1, 0, 0], v: C.u, wind }, 1, 1); if (C.hit) for (let i = 0; i < 4; i++) GLR.drawGas(gcam, { ...F, age: Math.max(0, C.bt - i * .011), e1: C.e1, e2: C.e2 }, 0, 0); // four looks close together make a streak of each grain
+    if (wind > .02) for (let i = 0; i < 4; i++) GLR.drawGas(gcam, { ...F, t: S.time - i * .012, a: [...Q.a.p, Q.a.r], e1: [0, 1, 0], e2: [1, 0, 0], v: C.u, wind: wind * .7 }, 3, 3);
+  }
+  for (const b of S.births) { const age = b.t0 === undefined ? 1e3 : S.time - b.t0, f = { t: S.time, balls: C && C.birth === b ? balls : [], touch: vsub(birthAt(b), e), n: b.n, e1: [0, 1, 0], e2: vcross(b.n, [0, 1, 0]), ca: b.ca, cb: b.cb, s: GTOUCH, age, cloud: age < 90 ? Math.exp(-Math.max(0, age - 5) / 22) : 0 }; if (f.cloud > .02) GLR.drawGas(gcam, f, 2, 2); GLR.drawGas(gcam, f, 4, 4); }
 }
 
 /* ---------------- boot ---------------- */
@@ -7723,11 +8080,11 @@ function frame(now) {
   const frozen = S.demo && S.dpause; // demo paused: the whole world holds its breath
   const rawDt = frozen ? 0 : Math.max(0, (now - lastT) / 1000), dt = slowed(Math.min(.05, rawDt) * (window.__ts || 1)); lastT = now; // __ts: test fast-forward
   S.time += dt; S.humSet = false; TexQ.busy = 0; TexQ.t0 = performance.now();
-  if (QUAL.pend) { QUAL.pend = false; resize(); } // a resolution step lands before the frame is drawn, not after (no blank frame)
+  safeFrame(); if (QUAL.pend) { QUAL.pend = false; resize(); } // a resolution step lands before the frame is drawn, not after (no blank frame)
   try {
     processDirector(dt);
     if (S.formAnim) { S.galForm = Math.min(1, S.galForm + dt * .45); if (S.galForm >= 1) { S.formAnim = false; refreshUI(); } }
-    if (S.mode !== 'gpush') { const dg = Math.min(.25, rawDt) * (window.__ts || 1) * S.galRate; S.galT += dg; galAdvance(dg); galTick(); } // galaxy clock is not slowed by low fps
+    if (S.mode !== 'gpush') { const dg = Math.min(S.gc ? .05 : .25, rawDt) * (window.__ts || 1) * S.galRate * S.slow; S.galT += dg; galAdvance(dg); galTick(dt); } // galaxy clock is not slowed by low fps
     if (S.push && S.mode !== 'push' && S.mode !== 'gpush') S.push = null;
     shotTick(dt); if (S.freeze > 0) S.freeze -= dt;
     if (S.sys && S.scene === 'system' && !S.paused && S.cfgDrag !== 'orbit' && (S.demo || !['push', 'place', 'config', 'birth'].includes(S.mode)) && !(S.freeze > 0)) { const dts = S.speed * dt; advanceTime(S.sys, dts); for (const b of allBodies(S.sys)) advanceSpin(b, dts, dt); }
@@ -7749,8 +8106,8 @@ function frame(now) {
     if (!S.humSet && !(Birth.active && !Birth.active.flashed)) Snd.setHum(0, 1);
     if (S.scene === 'system') { renderCard(false); if (Math.floor(S.time * 4) !== Math.floor((S.time - dt) * 4)) updateTimebar(); }
     if (S.scene === 'galaxy') updateGalbar();
-    texIdle(rawDt); qualWatch(rawDt * 1000);
-  } catch (e) { console.error(e); }
+    texIdle(rawDt); qualWatch(rawDt * 1000); GOOD.fails = 0;
+  } catch (e) { console.error(e); stumble(); }
   requestAnimationFrame(frame);
 }
 function boot() {
