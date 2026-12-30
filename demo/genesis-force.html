@@ -775,7 +775,7 @@ const Snd = (() => {
   }
   const now = () => ac.currentTime;
   function noiseSrc(rate = 1) { const s = ac.createBufferSource(); s.buffer = nbuf; s.loop = true; s.playbackRate.value = rate; return s; }
-  function env(g, t0, a, peak, dec) { g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(peak, t0 + a); g.gain.exponentialRampToValueAtTime(0.0001, t0 + a + dec); }
+  function env(g, t0, a, peak, dec) { g.gain.value = 0.0001; g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(peak, t0 + a); g.gain.exponentialRampToValueAtTime(0.0001, t0 + a + dec); }
   function crackle(level = .5) {
     if (!ac || !on) return; const tn = now(); if (tn - lastCrack < .035) return; lastCrack = tn;
     const n = 1 + Math.floor(level * 3);
